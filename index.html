@@ -3252,7 +3252,7 @@ function lineGeometry(){const n=STATIONS.length;const u=W-240;const sp=Math.min(
 
 // ═══ Rames en direct : position estimée à partir des prochains passages PRIM (via le relais) ═══
 // Adresse du relais Cloudflare (voir relais-prim/LISEZMOI.md). Vide = fonction désactivée.
-let RELAIS_PRIM="";
+let RELAIS_PRIM="https://relais-prim.jeremy-reding.workers.dev";
 var LIVE={on:false,data:null,line:null,err:"",timer:null,anim:null};
 function hhmmss(ts){const d=new Date(ts),p=n=>String(n).padStart(2,"0");return p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds());}
 // correspondance noms PRIM → noms de l'outil
