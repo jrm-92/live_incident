@@ -3479,7 +3479,7 @@ function liveTrains(){
 }
 function drawLiveTrains(pos){
   const tr=liveTrains();if(!tr.length)return;
-  const w=_mR*5.2,h=_mR*2.3;
+  const w=_mR*6,h=_mR*2.3;
   ctx.save();
   tr.forEach(({a,b,f})=>{const A=pos[a],B=pos[b];if(!A||!B)return;
     const x=A.x+(B.x-A.x)*f,y=A.y+(B.y-A.y)*f,ang=Math.atan2(B.y-A.y,B.x-A.x);
@@ -3488,34 +3488,33 @@ function drawLiveTrains(pos){
     ctx.save();ctx.translate(x,y+oy);ctx.scale(dir,1);drawMiniMetro(w,h);ctx.restore();});
   ctx.restore();
 }
-// petit métro vu de profil (style MF01 : caisse blanche, toit et avant turquoise), nez vers la droite, centré sur 0,0
+// petit métro vu de profil (style MF01 : caisse blanche, toit et cabines turquoise), une cabine à chaque bout ;
+// sens de marche vers la droite : feu blanc à l'avant, feu rouge à l'arrière. Centré sur 0,0
 function drawMiniMetro(w,h){
-  const L=-w/2,R=w/2,T=-h/2,B=h/2,r=h*0.2,nose=h*0.62,TQ="#14A7A1",DK="#26303a";
+  const L=-w/2,R=w/2,T=-h/2,B=h/2,nose=h*0.62,TQ="#14A7A1",DK="#26303a";
   const body=()=>{ctx.beginPath();
-    ctx.moveTo(L+r,T);ctx.lineTo(R-nose,T);
+    ctx.moveTo(L+nose,T);ctx.lineTo(R-nose,T);
     ctx.bezierCurveTo(R-nose*0.35,T,R-h*0.02,T+h*0.18,R,T+h*0.5);
-    ctx.lineTo(R,B-r*0.5);ctx.quadraticCurveTo(R,B,R-r*0.5,B);
-    ctx.lineTo(L+r*0.5,B);ctx.quadraticCurveTo(L,B,L,B-r*0.5);ctx.lineTo(L,T+r);ctx.quadraticCurveTo(L,T,L+r,T);ctx.closePath();};
-  // halo blanc pour détacher le métro du plan
-  body();ctx.lineWidth=Math.max(2,h*0.22);ctx.strokeStyle="#fff";ctx.lineJoin="round";ctx.stroke();
+    ctx.lineTo(R,B-h*0.1);ctx.quadraticCurveTo(R,B,R-h*0.1,B);
+    ctx.lineTo(L+h*0.1,B);ctx.quadraticCurveTo(L,B,L,B-h*0.1);
+    ctx.lineTo(L,T+h*0.5);ctx.bezierCurveTo(L+h*0.02,T+h*0.18,L+nose*0.35,T,L+nose,T);ctx.closePath();};
+  body();ctx.lineWidth=Math.max(2,h*0.22);ctx.strokeStyle="#fff";ctx.lineJoin="round";ctx.stroke();  // halo blanc
   body();ctx.fillStyle="#F5F7F8";ctx.fill();
   ctx.save();body();ctx.clip();
-  ctx.fillStyle=TQ;ctx.fillRect(L,T,w,h*0.2);                       // toit turquoise
-  ctx.fillRect(R-nose*1.05,T,nose*1.05,h*0.78);                     // masque avant turquoise
-  ctx.fillStyle="#8B96A1";ctx.fillRect(L,B-h*0.16,w,h*0.16);        // bas de caisse
-  // pare-brise
-  ctx.beginPath();ctx.moveTo(R-nose*0.9,T+h*0.12);ctx.lineTo(R-nose*0.55,T+h*0.12);
-  ctx.quadraticCurveTo(R-h*0.08,T+h*0.2,R-h*0.03,T+h*0.52);ctx.lineTo(R-nose*0.9,T+h*0.52);ctx.closePath();ctx.fillStyle=DK;ctx.fill();
-  // portes et fenêtres
-  const x0=L+h*0.22,x1=R-nose*1.15,n=3,gap=h*0.12,ww=(x1-x0-gap*(n-1))/n;
+  ctx.fillStyle=TQ;ctx.fillRect(L,T,w,h*0.2);                         // toit
+  ctx.fillRect(R-nose*1.05,T,nose*1.05,h*0.78);ctx.fillRect(L,T,nose*1.05,h*0.78); // cabines
+  ctx.fillStyle="#8B96A1";ctx.fillRect(L,B-h*0.16,w,h*0.16);          // bas de caisse
+  const shield=sx=>{ctx.save();ctx.scale(sx,1);ctx.beginPath();ctx.moveTo(R-nose*0.9,T+h*0.12);ctx.lineTo(R-nose*0.55,T+h*0.12);
+    ctx.quadraticCurveTo(R-h*0.08,T+h*0.2,R-h*0.03,T+h*0.52);ctx.lineTo(R-nose*0.9,T+h*0.52);ctx.closePath();ctx.fillStyle=DK;ctx.fill();ctx.restore();};
+  shield(1);shield(-1);                                               // pare-brise avant et arrière
+  const x0=L+nose*1.15,x1=R-nose*1.15,n=3,gap=h*0.12,ww=(x1-x0-gap*(n-1))/n;
   for(let i=0;i<n;i++){const xi=x0+i*(ww+gap);
     rrect(xi,T+h*0.26,ww,h*0.3,h*0.05);ctx.fillStyle=DK;ctx.fill();
-    ctx.fillStyle="#B9C2CA";ctx.fillRect(xi+ww+gap*0.35,T+h*0.22,Math.max(1,gap*0.3),h*0.56);}
+    if(i<n-1){ctx.fillStyle="#B9C2CA";ctx.fillRect(xi+ww+gap*0.35,T+h*0.22,Math.max(1,gap*0.3),h*0.56);}}
   ctx.restore();
-  // contour
-  body();ctx.lineWidth=Math.max(1,h*0.06);ctx.strokeStyle="#4A5560";ctx.stroke();
-  // feux avant
-  ctx.beginPath();ctx.arc(R-h*0.12,B-h*0.3,h*0.055,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();
+  body();ctx.lineWidth=Math.max(1,h*0.06);ctx.strokeStyle="#4A5560";ctx.stroke();                 // contour
+  ctx.beginPath();ctx.arc(R-h*0.12,B-h*0.3,h*0.06,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();    // feu avant
+  ctx.beginPath();ctx.arc(L+h*0.12,B-h*0.3,h*0.06,0,Math.PI*2);ctx.fillStyle="#E2001A";ctx.fill(); // feu arrière
 }
 function drawStationMarker(x,y,isTerm,col,fill){const r=isTerm?_mR*1.5:_mR;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=fill||"#fff";ctx.fill();ctx.strokeStyle=col||LINE_COLOR;ctx.lineWidth=Math.max(2.5*SCALE,r*0.52);ctx.stroke();}
 // Stations à afficher sur deux lignes (liste manuelle, ordre = [ligne du haut, ligne du bas])
