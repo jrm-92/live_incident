@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="icon" href="live_incident.png">
 <meta name="theme-color" content="#0A0082">
 <meta name="format-detection" content="telephone=no">
@@ -604,10 +607,37 @@
   @media(min-width:1000px){#imgStrip{display:none !important;}}
   @media(max-width:999px){#bankGrid,#bankBox label.import-btn{display:none !important;}
   }
+
+  /* ── Diffusion en direct ── */
+  .diff-zone{margin-top:16px;padding-top:12px;border-top:1px solid var(--border);}
+  .diff-zone .btn.primary{width:100%;}
+  .diff-link{display:flex;gap:6px;margin:8px 0 6px;}
+  .diff-link input{flex:1;min-width:0;font-size:13px;padding:8px 10px;}
+  .diff-status{font-size:13px;color:var(--ok);font-weight:700;margin:0 0 8px;}
+  .diff-status.err{color:#E2001A;}
+  /* page de consultation (lien de diffusion) */
+  body.viewer{background:#fff;overflow:hidden;}
+  body.viewer #topbar,body.viewer #home,body.viewer #listView,body.viewer .stepper,body.viewer .col-steps,body.viewer .dock-head,body.viewer .dock-foot,body.viewer #imgStrip,body.viewer #selBar,body.viewer .toast{display:none !important;}
+  body.viewer main{max-width:none !important;padding:0 !important;margin:0;}
+  body.viewer .editor-grid{display:block !important;}
+  body.viewer #previewDock{display:block !important;position:static;}
+  body.viewer #previewDock>.card{border:0;box-shadow:none;padding:0;background:transparent;margin:0;}
+  body.viewer .viewport{max-width:min(100vw,calc((100dvh - 30px)*16/9)) !important;margin:0 auto !important;}
+  body.viewer .frame{border:0 !important;box-shadow:none !important;border-radius:0 !important;}
+  body.viewer canvas#preview{pointer-events:none;}
+  #viewerBar{display:none;}
+  body.viewer #viewerBar{display:flex;position:fixed;left:0;right:0;bottom:0;height:30px;align-items:center;justify-content:center;gap:10px;font:600 12px/1 Lato,Arial,sans-serif;color:#5b6478;background:#f3f5fa;border-top:1px solid #dce0ec;padding:0 10px;}
+  #viewerBar .dot{width:9px;height:9px;border-radius:50%;background:#00A650;flex:none;}
+  #viewerBar.err .dot{background:#E2001A;}
+  #viewerMsg{display:none;}
+  body.viewer #viewerMsg:not(.hidden){display:flex;position:fixed;inset:0;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:#fff;color:#0A0082;font:800 22px/1.3 Lato,Arial,sans-serif;text-align:center;padding:24px;z-index:50;}
+  #viewerMsg small{font-weight:600;font-size:15px;color:#5b6478;}
 </style>
 </head>
 <body>
 <a class="sr-only" href="#main">Aller au contenu</a>
+<div id="viewerBar" role="status" aria-live="polite"><span class="dot"></span><span id="viewerTxt">Connexion…</span></div>
+<div id="viewerMsg" class="hidden"><span id="viewerMsgTxt">Chargement du visuel…</span><small id="viewerMsgSub"></small></div>
 <header class="topbar" id="topbar">
   <button class="icon-btn hidden" id="navBack" type="button" aria-label="Retour">‹</button>
   <span class="brand-chip" id="brandChip"><img src="live_incident_clair.png" alt="Live Incident"></span>
@@ -942,6 +972,16 @@
           </select>
         </div>
         <div class="msg hidden" id="exportMsg" role="status" aria-live="polite"></div>
+        <div class="diff-zone">
+          <h2 class="sec">Diffusion en direct</h2>
+          <p class="note" style="margin-top:0">Un lien de consultation qui se met à jour tout seul (rames en direct, modifications du visuel) sur téléphone, tablette ou écran.</p>
+          <button class="btn primary" id="diffStart" type="button">📡 Diffuser en direct</button>
+          <div class="diff-on hidden" id="diffOn">
+            <div class="diff-link"><input type="text" id="diffUrl" readonly aria-label="Lien de consultation"><button class="btn small" id="diffCopy" type="button">Copier</button><button class="btn small" id="diffOpen" type="button">Ouvrir</button></div>
+            <p class="diff-status" id="diffStatus" role="status" aria-live="polite"></p>
+            <button class="btn small danger-ghost" id="diffStop" type="button">Arrêter la diffusion</button>
+          </div>
+        </div>
       </div>
 
       <div class="stepnav hidden" id="stepnav">
@@ -2170,6 +2210,7 @@ function goStep(n,opts){
 }
 function setHint(msg){$("navHint").textContent=msg||"";}
 function fitEditor(){
+  if(VIEWER)return;
   const c=document.querySelector("#app .col-steps");if(!c||view!=="app")return;
   const t=c.getBoundingClientRect().top+window.scrollY;
   document.documentElement.style.setProperty("--colTop",Math.round(t)+"px");
@@ -2413,13 +2454,13 @@ function renderRecap(){
 function snapshot(){
   return{lineId:currentLineId,type:els.type.value,titre:els.titre.value,infos:els.infos.value,stations:[...selectedStations],segs:trafficSegs.map(x=>[...x]),voie:trafficVoie,sp:{...spPos},ifmt:{...infoFmt},tfmt:{...titleFmt},titreRich:titleRich?JSON.parse(JSON.stringify(titleRich)):null,infosRich:infoRich?JSON.parse(JSON.stringify(infoRich)):null,inter:currentInterName()||desiredInter,
     off:JSON.parse(JSON.stringify(OFF)),hidden:[...HIDDEN],textBoxes:textBoxes.map(b=>({...b})),
-    strokes:strokes.map(s=>({color:s.color,w:s.w,pts:s.pts.map(p=>({x:Math.round(p.x),y:Math.round(p.y)}))})),stickers:stickers.map(s=>({...s})),step};
+    strokes:strokes.map(s=>({color:s.color,w:s.w,pts:s.pts.map(p=>({x:Math.round(p.x),y:Math.round(p.y)}))})),stickers:stickers.map(s=>({...s})),step,diff:DIFF?{...DIFF}:null};
 }
 function thumbOf(srcCanvas){
   try{const c=document.createElement("canvas");c.width=480;c.height=270;c.getContext("2d").drawImage(srcCanvas||els.canvas,0,0,480,270);return c.toDataURL("image/jpeg",.7);}catch(e){return"";}
 }
-function touchDraft(){if(restoring||!currentLineId||!modelChosen)return;clearTimeout(draftT);draftT=setTimeout(saveDraft,700);}
-function flushDraft(){if(draftT){clearTimeout(draftT);draftT=null;saveDraft();}}
+function touchDraft(){if(VIEWER||restoring||!currentLineId||!modelChosen)return;clearTimeout(draftT);draftT=setTimeout(saveDraft,700);diffSchedule();}
+function flushDraft(){if(VIEWER)return;if(draftT){clearTimeout(draftT);draftT=null;saveDraft();}}
 function saveDraft(){
   draftT=null;
   if(restoring||!currentLineId||!modelChosen)return;
@@ -2484,6 +2525,7 @@ function loadSnapshot(s,draftId,startStep){
   els.titre.value=s.titre||"";els.infos.value=s.infos||"";lastAutoTitle=autoTitle()===els.titre.value.trim()?els.titre.value.trim():"";desiredInter=s.inter||"";
   applyModelUI();updateStep1UI();updateTextHints();
   curDraftId=draftId;
+  if(!VIEWER){DIFF=s.diff&&s.diff.id&&s.diff.cle?{id:s.diff.id,cle:s.diff.cle}:null;diffUI();}
   restoring=false;
   let st=Math.max(1,Math.min(4,startStep));while(st>1&&firstBlock(st-1))st--;
   step=st;showView("app");renderStep();
@@ -2690,6 +2732,67 @@ window.addEventListener("popstate",e=>{
 window.addEventListener("pagehide",flushDraft);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flushDraft();});
 
+
+// ═══ Diffusion en direct : lien de consultation qui se met à jour tout seul ═══
+var VIEWER=null,DIFF=null;let diffT=null,diffBusy=false,diffAgain=false;
+const diffLink=id=>location.origin+location.pathname+"?voir="+id;
+function diffPayload(){const v=snapshot();delete v.diff;v.step=4;return JSON.stringify({visuel:v});}
+function diffUI(msg,err){
+  const on=!!DIFF;$("diffStart").classList.toggle("hidden",on);$("diffOn").classList.toggle("hidden",!on);
+  if(on)$("diffUrl").value=diffLink(DIFF.id);
+  if(msg!==undefined){const st=$("diffStatus");st.textContent=msg;st.classList.toggle("err",!!err);}
+}
+async function diffCall(method,path,body){
+  const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+path,{method,headers:Object.assign({"Content-Type":"application/json"},DIFF&&method!=="POST"?{"X-Cle":DIFF.cle}:{}),body});
+  let d={};try{d=await r.json();}catch(_){}
+  if(!r.ok||d.erreur)throw new Error(d.erreur||("HTTP "+r.status));
+  return d;
+}
+async function diffStart(){
+  if(!RELAIS_PRIM){toast("Le relais n'est pas configuré.");return;}
+  $("diffStart").disabled=true;
+  try{const d=await diffCall("POST","/diffusion",diffPayload());DIFF={id:d.id,cle:d.cle};touchDraft();clearTimeout(diffT);flushDraft();diffUI("✓ Diffusion active — à jour à "+hhmmss(Date.now()));}
+  catch(e){toast("Diffusion impossible : "+e.message);}
+  finally{$("diffStart").disabled=false;}
+}
+function diffSchedule(){if(!DIFF||VIEWER)return;clearTimeout(diffT);diffUI("Modification en attente d'envoi…");diffT=setTimeout(diffPush,2500);}
+async function diffPush(){
+  if(!DIFF)return;if(diffBusy){diffAgain=true;return;}
+  diffBusy=true;
+  try{await diffCall("PUT","/diffusion/"+DIFF.id,diffPayload());diffUI("✓ Diffusion à jour à "+hhmmss(Date.now())+" (les écrans suivent en moins d'une minute)");}
+  catch(e){diffUI("⚠ Envoi impossible : "+e.message+" — nouvel essai à la prochaine modification",true);}
+  finally{diffBusy=false;if(diffAgain){diffAgain=false;diffPush();}}
+}
+async function diffStop(){
+  if(!DIFF)return;if(!confirm("Arrêter la diffusion ? Les écrans afficheront « Diffusion terminée ».")) return;
+  try{await diffCall("DELETE","/diffusion/"+DIFF.id);}catch(e){toast("Arrêt : "+e.message);}
+  DIFF=null;diffUI("");touchDraft();flushDraft();
+}
+$("diffStart").addEventListener("click",diffStart);
+$("diffStop").addEventListener("click",diffStop);
+$("diffCopy").addEventListener("click",async()=>{const u=$("diffUrl").value;try{await navigator.clipboard.writeText(u);toast("Lien copié.");}catch(_){$("diffUrl").select();document.execCommand("copy");toast("Lien copié.");}});
+$("diffOpen").addEventListener("click",()=>window.open($("diffUrl").value,"_blank","noopener"));
+// ── page de consultation ──
+let viewerMaj=0,viewerT=null;
+function viewerMsg(t,sub){$("viewerMsg").classList.toggle("hidden",!t);$("viewerMsgTxt").textContent=t||"";$("viewerMsgSub").textContent=sub||"";}
+function viewerBar(t,err){$("viewerTxt").textContent=t;$("viewerBar").classList.toggle("err",!!err);}
+async function viewerPoll(){
+  try{
+    const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/diffusion/"+VIEWER,{cache:"no-store"});
+    const d=await r.json();
+    if(r.status===404){viewerMsg("Diffusion introuvable","Le lien est peut-être incomplet ou la diffusion a expiré.");viewerBar("Diffusion introuvable",true);return;}
+    if(!r.ok||d.erreur)throw new Error(d.erreur||("HTTP "+r.status));
+    if(d.fin){viewerMsg("Diffusion terminée","Ce visuel n'est plus diffusé.");viewerBar("Diffusion terminée",true);LIVE.on&&liveToggle(false);return;}
+    if(d.maj!==viewerMaj&&d.visuel){viewerMaj=d.maj;loadSnapshot(d.visuel,null,4);viewerMsg("");if(!LIVE.on)liveToggle(true);}
+    viewerBar("En direct · visuel mis à jour à "+hhmmss(d.maj).slice(0,5)+(LIVE.data?" · rames "+hhmmss(LIVE.data.ts):""));
+  }catch(e){viewerBar("Connexion perdue, nouvel essai dans 30 s… ("+(e.message||e)+")",true);}
+}
+function startViewer(id){
+  VIEWER=id;document.body.classList.add("viewer");document.title="Live Incident — consultation";
+  viewerMsg("Chargement du visuel…");viewerBar("Connexion…");
+  viewerPoll();viewerT=setInterval(viewerPoll,30000);
+  setInterval(()=>{if(LIVE.data&&viewerMaj)viewerBar("En direct · visuel mis à jour à "+hhmmss(viewerMaj).slice(0,5)+" · rames "+hhmmss(LIVE.data.ts));},5000);
+}
 function initApp(){
   try{history.replaceState({d:0,v:"home",s:1},"");}catch(e){}
   buildModelList();buildLineList();buildBank();renderStkList();
@@ -2697,6 +2800,8 @@ function initApp(){
   updateCounts();updateTextHints();
   try{if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){const sv=document.querySelector(".hero-svg");if(sv&&sv.pauseAnimations)sv.pauseAnimations();}}catch(e){}
   showView("home",{noPush:true});
+  {const v=new URLSearchParams(location.search).get("voir");if(v&&/^[a-z0-9]{6,20}$/.test(v))startViewer(v);}
+  diffUI();
 }
 
 /* ── Banque d'images : éléments à placer sur le visuel (schéma explicatif) ── */

@@ -24,3 +24,18 @@ Ensuite, donner cette adresse à Claude. Il la renseigne dans `index.html` (cons
 - Le relais n'accepte que les appels venant de `https://jrm-92.github.io` (liste `ORIGINES` dans `worker.js`).
 - Les réponses sont gardées en mémoire 20 secondes, pour limiter le nombre d'appels à PRIM.
 - Les positions affichées sont **estimées** à partir des temps d'attente annoncés en station. Ce ne sont pas des positions GPS.
+
+## Diffusion en direct (lien de consultation)
+
+Le relais mémorise les visuels diffusés dans un stockage Cloudflare **KV** (gratuit).
+
+1. Menu de gauche : **Storage & databases** puis **Workers KV**. Cliquer sur **Create** (ou « Create instance ») et nommer l'espace `diffusions`.
+2. Retourner sur le Worker `relais-prim`, onglet **Bindings**, puis **Add binding** :
+   - Type : **KV namespace**
+   - Variable name : `DIFFUSIONS` (en majuscules)
+   - KV namespace : `diffusions`
+   - Cliquer sur **Add binding** (ou Deploy).
+3. **Edit code** : recoller la dernière version de `worker.js`, puis **Deploy**.
+
+Le lien de consultation a la forme `https://jrm-92.github.io/live_incident/?voir=XXXXXXXXXX`. Une diffusion sans mise à jour pendant 30 jours est effacée automatiquement.
+Chaque écran ouvert interroge le relais toutes les 30 secondes. L'offre gratuite de Cloudflare suffit pour plusieurs dizaines d'écrans.
