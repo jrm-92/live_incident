@@ -2436,6 +2436,7 @@ let lastAutoTitle="";
 function autoTitle(){
   const m=curModel();
   if(m&&m.defTitle)return m.defTitle;
+  if(m&&(m.kind==="closed"||m.kind==="served"))return selectedStations.size?((m.kind==="closed"&&selectedStations.size===1)?"Station fermée":"Stations fermées"):"";
   if(!m||m.kind!=="traffic"||selectedStations.size<2)return "";
   const head=m.v==="Interruption de trafic"?"Trafic interrompu":m.label;
   const tv=effVoie(),arr=tv==="1"?" → ":tv==="2"?" ← ":" ↔ ";
@@ -3378,7 +3379,7 @@ els.canvas.addEventListener("pointermove",e=>{
   if(_raf)cancelAnimationFrame(_raf);_raf=requestAnimationFrame(()=>{_raf=null;draw();});
 },{capture:true});
 // Bloc titre (« ! TRAFIC INTERROMPU » + « Entre … ») : déplaçable directement dans l'aperçu
-const DRAG_IDS=["infos","title"];
+const DRAG_IDS=["infos","title","stations"];
 const blockAt=p=>DRAG_IDS.find(id=>{const b=BBOX[id];return !!b&&p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;})||null;
 els.canvas.addEventListener("pointerdown",e=>{
   if(editMode||drawTool||view!=="app"||step<2)return;
@@ -3941,6 +3942,7 @@ function draw(){
   {
   }
   // liste des stations fermées : panneaux nominatifs RATP, croix rouge à gauche du nom
+  BBOX.stations=null;
   if(chosen.length&&(isFerme||isFerme20)){
     yB+=40*SCALE;
     const _sts=OFF.stations.s||1;
@@ -3958,7 +3960,7 @@ function draw(){
     const maxPlaqueW=cols===3?(usableW-colGap*2)/3:cols===2?(usableW-colGap)/2:usableW;
     while(plaqueW>maxPlaqueW && fs>13*SCALE){fs*=0.93;padX*=0.97;recompute();}
     while(needH>maxListH && fs>12*SCALE){fs*=0.94;padY*=0.96;gapRow*=0.96;recompute();}
-    const totalW=plaqueW*cols+colGap*(cols-1),xStart=180*SCALE+(OFF.stations.dx||0),y0=yB+(OFF.stations.dy||0);
+    const totalW=plaqueW*cols+colGap*(cols-1),xStart=(W-totalW)/2+(OFF.stations.dx||0),y0=yB+(OFF.stations.dy||0);
     const drawPlaque=(s,x,y)=>{
       rrect(x,y,plaqueW,plaqueH,7*SCALE);
       ctx.fillStyle=isFerme20?"#16235e":"#16235e";ctx.fill();
@@ -3976,7 +3978,7 @@ function draw(){
     for(let i=0;i<chosen.length;i++){const col=Math.floor(i/perCol),row=i%perCol;
       drawPlaque(chosen[i],xStart+col*(plaqueW+colGap),y0+row*(plaqueH+gapRow));}
     yB=y0+needH+gapRow;
-    regBox('stations',xStart,y0,plaqueW*cols+colGap*(Math.max(cols-1,0)),needH);
+    _hoverBox('stations',xStart-16*SCALE,y0-16*SCALE,totalW+32*SCALE,needH+32*SCALE);
   }
 
   // === Schéma d'interstation (asset) : juste sous le bloc texte (milieu) ===
