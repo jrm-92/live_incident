@@ -483,7 +483,7 @@
 
   .home-actions{display:flex;flex-direction:column;gap:12px;}
   @media(min-width:900px){
-    .home-actions{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+    .home-actions{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:18px;}
     #home .about{grid-column:1/-1;}
   }
   /* « Qu'est-ce que Live Incident ? » déroulant */
@@ -627,16 +627,42 @@
   body.viewer canvas#preview{pointer-events:none;}
   #viewerBar{display:none;}
   body.viewer #viewerBar{display:flex;position:fixed;left:0;right:0;bottom:0;height:30px;align-items:center;justify-content:center;gap:10px;font:600 12px/1 Lato,Arial,sans-serif;color:#5b6478;background:#f3f5fa;border-top:1px solid #dce0ec;padding:0 10px;}
+  #viewerBack.hidden{display:none;}
   #viewerBar .dot{width:9px;height:9px;border-radius:50%;background:#00A650;flex:none;}
   #viewerBar.err .dot{background:#E2001A;}
   #viewerMsg{display:none;}
   body.viewer #viewerMsg:not(.hidden){display:flex;position:fixed;inset:0;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:#fff;color:#0A0082;font:800 22px/1.3 Lato,Arial,sans-serif;text-align:center;padding:24px;z-index:50;}
+
+  .home-act.live{text-decoration:none;color:inherit;}
+  /* lien général « En direct » : choix de la ligne */
+  #directList{display:none;}
+  body.direct-list #directList{display:block;max-width:1100px;margin:0 auto;padding:20px 16px 60px;}
+  body.direct-list>*:not(#directList):not(script):not(.toast){display:none !important;}
+  .dl-head{display:flex;align-items:center;gap:16px;margin-bottom:18px;}
+  .dl-logo{height:56px;width:auto;}
+  .dl-head h1{margin:0;font-size:26px;color:var(--night);}
+  .dl-head p{margin:2px 0 0;color:var(--muted);font-size:15px;}
+  .dl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;}
+  .dl-card{display:flex;align-items:center;gap:12px;min-height:72px;padding:10px 14px;border-radius:14px;border:1.5px solid var(--border-strong);background:#fff;color:var(--ink);text-decoration:none;position:relative;}
+  .dl-card:hover{border-color:var(--night);}
+  .dl-card .st{font-size:13px;color:var(--muted);line-height:1.3;}
+  .dl-card .st b{display:block;font-size:15px;color:var(--ink);}
+  .dl-card.inc{border-color:#E2001A;background:#fff5f6;}
+  .dl-card.inc .st b{color:#E2001A;}
+  .dl-card.inc .st b::before{content:"● ";}
+  .dl-foot{margin-top:16px;font-size:13px;color:var(--muted);}
+  #viewerBar a{color:#0A0082;font-weight:800;text-decoration:none;margin-right:6px;}
   #viewerMsg small{font-weight:600;font-size:15px;color:#5b6478;}
 </style>
 </head>
 <body>
 <a class="sr-only" href="#main">Aller au contenu</a>
-<div id="viewerBar" role="status" aria-live="polite"><span class="dot"></span><span id="viewerTxt">Connexion…</span></div>
+<div id="viewerBar" role="status" aria-live="polite"><a href="?direct" id="viewerBack" class="hidden">‹ Lignes</a><span class="dot"></span><span id="viewerTxt">Connexion…</span></div>
+<section id="directList" aria-labelledby="directTitle">
+  <div class="dl-head"><img src="live_incident_transparent.png" alt="Live Incident" class="dl-logo"><div><h1 id="directTitle">En direct</h1><p>Choisissez votre ligne</p></div></div>
+  <div class="dl-grid" id="dlGrid"></div>
+  <p class="dl-foot" id="dlFoot">Chargement…</p>
+</section>
 <div id="viewerMsg" class="hidden"><span id="viewerMsgTxt">Chargement du visuel…</span><small id="viewerMsgSub"></small></div>
 <header class="topbar" id="topbar">
   <button class="icon-btn hidden" id="navBack" type="button" aria-label="Retour">‹</button>
@@ -690,6 +716,7 @@
     <button class="home-act primary" id="actNew" type="button"><span class="ico">＋</span><span><b>Créer un visuel</b><small>Modèle, ligne, stations, texte, image</small></span></button>
     <button class="home-act" id="actDrafts" type="button"><span class="ico">✎</span><span><b>Mes brouillons</b><small>Reprendre un visuel en cours</small></span><span class="count" id="cntDrafts">0</span></button>
     <button class="home-act" id="actRecents" type="button"><span class="ico">⟳</span><span><b>Mes visuels récents</b><small>Dupliquer un visuel déjà généré</small></span><span class="count" id="cntRecents">0</span></button>
+    <a class="home-act live" id="actDirect" href="?direct"><span class="ico">📡</span><span><b>Consulter en direct</b><small>Incident en cours et rames, par ligne</small></span></a>
     </div>
     <details class="about" id="about">
       <summary><span class="about-q">Qu'est-ce que Live Incident&nbsp;?</span><span class="chev" aria-hidden="true">▾</span></summary>
@@ -980,6 +1007,7 @@
             <div class="diff-link"><input type="text" id="diffUrl" readonly aria-label="Lien de consultation"><button class="btn small" id="diffCopy" type="button">Copier</button><button class="btn small" id="diffOpen" type="button">Ouvrir</button></div>
             <p class="diff-status" id="diffStatus" role="status" aria-live="polite"></p>
             <button class="btn small danger-ghost" id="diffStop" type="button">Arrêter la diffusion</button>
+            <p class="note" id="diffGeneral"></p>
           </div>
         </div>
       </div>
@@ -2739,7 +2767,7 @@ const diffLink=id=>location.origin+location.pathname+"?voir="+id;
 function diffPayload(){const v=snapshot();delete v.diff;v.step=4;return JSON.stringify({visuel:v});}
 function diffUI(msg,err){
   const on=!!DIFF;$("diffStart").classList.toggle("hidden",on);$("diffOn").classList.toggle("hidden",!on);
-  if(on)$("diffUrl").value=diffLink(DIFF.id);
+  if(on){$("diffUrl").value=diffLink(DIFF.id);$("diffGeneral").textContent="Elle apparaît aussi sur le lien général « En direct » : "+location.origin+location.pathname+"?direct (ligne "+currentLineId+").";}
   if(msg!==undefined){const st=$("diffStatus");st.textContent=msg;st.classList.toggle("err",!!err);}
 }
 async function diffCall(method,path,body){
@@ -2773,13 +2801,15 @@ $("diffStop").addEventListener("click",diffStop);
 $("diffCopy").addEventListener("click",async()=>{const u=$("diffUrl").value;try{await navigator.clipboard.writeText(u);toast("Lien copié.");}catch(_){$("diffUrl").select();document.execCommand("copy");toast("Lien copié.");}});
 $("diffOpen").addEventListener("click",()=>window.open($("diffUrl").value,"_blank","noopener"));
 // ── page de consultation ──
-let viewerMaj=0,viewerT=null;
+let viewerMaj=0,viewerT=null,VIEW_LINE=null;
 function viewerMsg(t,sub){$("viewerMsg").classList.toggle("hidden",!t);$("viewerMsgTxt").textContent=t||"";$("viewerMsgSub").textContent=sub||"";}
 function viewerBar(t,err){$("viewerTxt").textContent=t;$("viewerBar").classList.toggle("err",!!err);}
 async function viewerPoll(){
   try{
-    const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/diffusion/"+VIEWER,{cache:"no-store"});
+    const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+(VIEW_LINE?"/direct/"+encodeURIComponent(VIEW_LINE):"/diffusion/"+VIEWER),{cache:"no-store"});
     const d=await r.json();
+    if(VIEW_LINE&&d.aucun){if(viewerMaj!=="aucun"){viewerMaj="aucun";loadSnapshot(calmSnapshot(VIEW_LINE),null,4);viewerMsg("");if(!LIVE.on)liveToggle(true);}
+      viewerBar("Ligne "+VIEW_LINE+" · aucun incident diffusé"+(LIVE.data?" · rames "+hhmmss(LIVE.data.ts):""));return;}
     if(r.status===404){viewerMsg("Diffusion introuvable","Le lien est peut-être incomplet ou la diffusion a expiré.");viewerBar("Diffusion introuvable",true);return;}
     if(!r.ok||d.erreur)throw new Error(d.erreur||("HTTP "+r.status));
     if(d.fin){viewerMsg("Diffusion terminée","Ce visuel n'est plus diffusé.");viewerBar("Diffusion terminée",true);LIVE.on&&liveToggle(false);return;}
@@ -2791,7 +2821,29 @@ function startViewer(id){
   VIEWER=id;document.body.classList.add("viewer");document.title="Live Incident — consultation";
   viewerMsg("Chargement du visuel…");viewerBar("Connexion…");
   viewerPoll();viewerT=setInterval(viewerPoll,30000);
-  setInterval(()=>{if(LIVE.data&&viewerMaj)viewerBar("En direct · visuel mis à jour à "+hhmmss(viewerMaj).slice(0,5)+" · rames "+hhmmss(LIVE.data.ts));},5000);
+  setInterval(()=>{if(LIVE.data&&viewerMaj&&viewerMaj!=="aucun")viewerBar((VIEW_LINE?"Ligne "+VIEW_LINE+" · ":"")+"En direct · visuel mis à jour à "+hhmmss(viewerMaj).slice(0,5)+" · rames "+hhmmss(LIVE.data.ts));},5000);
+}
+// visuel « trafic normal » d'une ligne sans incident diffusé
+function calmSnapshot(id){
+  return{lineId:id,type:"",titre:"Aucun incident en cours",infos:"",stations:[],segs:[],voie:"both",
+    titreRich:[[{t:"Aucun incident en cours",b:false,i:false,u:false,c:"#00A650"}]],infosRich:null,tfmt:{size:44,frame:""},ifmt:{size:34,frame:""},step:4};
+}
+function startDirectLine(id){VIEW_LINE=id;$("viewerBack").classList.remove("hidden");startViewer("ligne"+id);document.title="Live Incident — ligne "+id+" en direct";}
+// lien général : liste des lignes et incident en cours de chacune
+async function directList(){
+  document.body.classList.add("direct-list");document.title="Live Incident — en direct";
+  const grid=$("dlGrid");
+  const draw=lignes=>{grid.innerHTML="";
+    LINE_ORDER.forEach(id=>{const L=LINES[id],inc=lignes&&lignes[id];
+      const a=el("a","dl-card"+(inc?" inc":""));a.href="?direct="+encodeURIComponent(id);a.style.setProperty("--lc",L.color);
+      let logo;if(LINE_LOGOS[id]){logo=el("img","disc-img");logo.src=LINE_LOGOS[id];logo.alt="Ligne "+id;}else{logo=el("div","disc",id);logo.style.background=L.color;logo.style.color=inkOn(L.color);}
+      const st=el("div","st");st.appendChild(el("b",null,inc?"Incident en cours":"Ligne "+id));st.appendChild(document.createTextNode(inc?(inc.titre||"Voir le détail"):termsText(id)));
+      a.appendChild(logo);a.appendChild(st);grid.appendChild(a);});};
+  draw(null);
+  const poll=async()=>{try{const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/direct",{cache:"no-store"});const d=await r.json();if(!r.ok||d.erreur)throw new Error(d.erreur||r.status);
+      draw(d.lignes||{});const n=Object.keys(d.lignes||{}).length;$("dlFoot").textContent=(n?n+" ligne(s) avec un incident diffusé":"Aucun incident diffusé pour le moment")+" · actualisé à "+hhmmss(Date.now()).slice(0,5);}
+    catch(e){$("dlFoot").textContent="Connexion impossible, nouvel essai dans 30 s… ("+(e.message||e)+")";}};
+  poll();setInterval(poll,30000);
 }
 function initApp(){
   try{history.replaceState({d:0,v:"home",s:1},"");}catch(e){}
@@ -2800,7 +2852,10 @@ function initApp(){
   updateCounts();updateTextHints();
   try{if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){const sv=document.querySelector(".hero-svg");if(sv&&sv.pauseAnimations)sv.pauseAnimations();}}catch(e){}
   showView("home",{noPush:true});
-  {const v=new URLSearchParams(location.search).get("voir");if(v&&/^[a-z0-9]{6,20}$/.test(v))startViewer(v);}
+  {const q=new URLSearchParams(location.search),v=q.get("voir"),dl=q.get("direct");
+   if(v&&/^[a-z0-9]{6,20}$/.test(v))startViewer(v);
+   else if(dl&&LINES[dl])startDirectLine(dl);
+   else if(q.has("direct"))directList();}
   diffUI();
 }
 

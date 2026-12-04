@@ -37,5 +37,7 @@ Le relais mémorise les visuels diffusés dans un stockage Cloudflare **KV** (gr
    - Cliquer sur **Add binding** (ou Deploy).
 3. **Edit code** : recoller la dernière version de `worker.js`, puis **Deploy**.
 
-Le lien de consultation a la forme `https://jrm-92.github.io/live_incident/?voir=XXXXXXXXXX`. Une diffusion sans mise à jour pendant 30 jours est effacée automatiquement.
+Lien général (toutes les lignes) : `https://jrm-92.github.io/live_incident/?direct` ; direct d'une ligne : `?direct=9`. La dernière diffusion mise à jour sur une ligne devient « l'incident en cours » de cette ligne.
+
+Le lien de consultation d'une diffusion précise a la forme `https://jrm-92.github.io/live_incident/?voir=XXXXXXXXXX`. Une diffusion sans mise à jour pendant 30 jours est effacée automatiquement.
 Chaque écran ouvert interroge le relais toutes les 30 secondes. L'offre gratuite de Cloudflare suffit pour plusieurs dizaines d'écrans.

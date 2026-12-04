@@ -8,6 +8,8 @@
 //   GET    /diffusion/<id>       lit la diffusion    -> { maj, fin, visuel }
 //   PUT    /diffusion/<id>       met à jour (en-tête X-Cle obligatoire)
 //   DELETE /diffusion/<id>       termine la diffusion (en-tête X-Cle obligatoire)
+//   GET    /direct               incident en cours sur chaque ligne -> { lignes: { "9": { id, maj, titre } } }
+//   GET    /direct/<ligne>       diffusion en cours sur une ligne   -> { id, maj, visuel } ou { aucun: true }
 
 const LIGNES = {
   "1": "C01371", "2": "C01372", "3": "C01373", "3bis": "C01386", "4": "C01374",
@@ -21,6 +23,29 @@ const cache = new Map();
 const TAILLE_MAX = 4 * 1024 * 1024; // 4 Mo par visuel
 const DUREE_DIFFUSION = 60 * 60 * 24 * 30; // une diffusion est effacée après 30 jours sans mise à jour
 const aleatoire = n => { const a = "abcdefghjkmnpqrstuvwxyz23456789", b = crypto.getRandomValues(new Uint8Array(n)); return [...b].map(x => a[x % a.length]).join(""); };
+
+// la dernière diffusion mise à jour d'une ligne devient « l'incident en cours » de cette ligne
+const titreCourt = v => String(v.titre || "").split("\n").map(x => x.trim()).filter(Boolean).slice(0, 2).join(" · ").slice(0, 160);
+async function pointer(env, id, rec) {
+  const l = rec.visuel && rec.visuel.lineId;
+  if (!l || !/^[0-9a-z]{1,6}$/i.test(l)) return;
+  await env.DIFFUSIONS.put("ligne:" + l, id, { expirationTtl: DUREE_DIFFUSION, metadata: { id, maj: rec.maj, titre: titreCourt(rec.visuel) } });
+}
+async function direct(env, json, ligne) {
+  if (!env.DIFFUSIONS) return json({ erreur: "Stockage DIFFUSIONS non relié au relais" }, 500);
+  if (!ligne) {
+    const out = {}; let cur;
+    do { const r = await env.DIFFUSIONS.list({ prefix: "ligne:", cursor: cur }); r.keys.forEach(k => { if (k.metadata) out[k.name.slice(6)] = k.metadata; }); cur = r.list_complete ? null : r.cursor; } while (cur);
+    return json({ lignes: out });
+  }
+  if (!/^[0-9a-z]{1,6}$/i.test(ligne)) return json({ erreur: "Ligne inconnue" }, 400);
+  const id = await env.DIFFUSIONS.get("ligne:" + ligne);
+  if (!id) return json({ aucun: true });
+  const brut = await env.DIFFUSIONS.get("d:" + id);
+  const rec = brut ? JSON.parse(brut) : null;
+  if (!rec || rec.fin || !rec.visuel || rec.visuel.lineId !== ligne) { await env.DIFFUSIONS.delete("ligne:" + ligne); return json({ aucun: true }); }
+  return json({ id, maj: rec.maj, fin: false, visuel: rec.visuel });
+}
 
 async function diffusion(req, env, json, chemin) {
   if (!env.DIFFUSIONS) return json({ erreur: "Stockage DIFFUSIONS non relié au relais" }, 500);
@@ -40,7 +65,9 @@ async function diffusion(req, env, json, chemin) {
     if (req.method !== "POST") return json({ erreur: "Méthode non autorisée" }, 405);
     let visuel; try { visuel = await lireCorps(); } catch (e) { return json({ erreur: e.message }, 400); }
     const nid = aleatoire(10), cle = aleatoire(24);
-    await env.DIFFUSIONS.put("d:" + nid, JSON.stringify({ cle, maj: Date.now(), fin: false, visuel }), { expirationTtl: DUREE_DIFFUSION });
+    const rec = { cle, maj: Date.now(), fin: false, visuel };
+    await env.DIFFUSIONS.put("d:" + nid, JSON.stringify(rec), { expirationTtl: DUREE_DIFFUSION });
+    await pointer(env, nid, rec);
     return json({ id: nid, cle });
   }
   const brut = await env.DIFFUSIONS.get("d:" + id);
@@ -51,9 +78,14 @@ async function diffusion(req, env, json, chemin) {
   if (req.method === "PUT") {
     try { rec.visuel = await lireCorps(); } catch (e) { return json({ erreur: e.message }, 400); }
     rec.maj = Date.now(); rec.fin = false;
-  } else if (req.method === "DELETE") { rec.fin = true; rec.maj = Date.now(); rec.visuel = null; }
+  } else if (req.method === "DELETE") {
+    const l = rec.visuel && rec.visuel.lineId;
+    if (l && (await env.DIFFUSIONS.get("ligne:" + l)) === id) await env.DIFFUSIONS.delete("ligne:" + l);
+    rec.fin = true; rec.maj = Date.now(); rec.visuel = null;
+  }
   else return json({ erreur: "Méthode non autorisée" }, 405);
   await env.DIFFUSIONS.put("d:" + id, JSON.stringify(rec), { expirationTtl: DUREE_DIFFUSION });
+  if (req.method === "PUT") await pointer(env, id, rec);
   return json({ ok: true, maj: rec.maj });
 }
 
@@ -92,6 +124,10 @@ export default {
     const json = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
     const url = new URL(req.url);
     if (url.pathname.startsWith("/diffusion")) return diffusion(req, env, json, url.pathname.replace(/\/$/, ""));
+    if (url.pathname === "/direct" || url.pathname.startsWith("/direct/")) {
+      if (req.method !== "GET") return json({ erreur: "Méthode non autorisée" }, 405);
+      return direct(env, json, url.pathname.replace(/^\/direct\/?/, "").replace(/\/$/, ""));
+    }
     const ligne = url.searchParams.get("ligne");
     const code = LIGNES[ligne];
     if (!code) return json({ erreur: "Ligne inconnue" }, 400);
