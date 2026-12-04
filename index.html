@@ -335,6 +335,8 @@
   .dock-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
   .dock-head h2{margin:0;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brand);font-weight:800;flex:1;}
   .dock-head .btn{min-height:40px;padding:6px 10px;font-size:13px;}
+  #liveBtn[aria-pressed="true"]{background:var(--night);border-color:var(--night);color:#fff;}
+  #liveBtn.err{border-color:#E2001A;color:#E2001A;}
   .dock-live{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);}
   .dock-live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);}
   .dock-body.collapsed{display:none;}
@@ -955,6 +957,7 @@
       <div class="card">
         <div class="dock-head">
           <h2>Aperçu</h2>
+          <button class="btn small" id="liveBtn" type="button" aria-pressed="false" title="Afficher la position estimée des rames (temps réel PRIM)">🚇 Rames en direct</button>
           <button class="btn small" id="dockFs" type="button">⤢ Plein écran</button>
           <button class="btn small" id="dockToggle" type="button" aria-expanded="true">Réduire</button>
         </div>
@@ -1063,7 +1066,7 @@ const LINES = {
   "9":{color:"#D2D200",forkNote:null,stations:["Pont de S\u00e8vres","Billancourt","Marcel Sembat","Porte de Saint-Cloud","Exelmans","Michel-Ange–Molitor","Michel-Ange–Auteuil","Jasmin","Ranelagh","La Muette","Rue de la Pompe","Trocad\u00e9ro","I\u00e9na","Alma–Marceau","Franklin D. Roosevelt","Saint-Philippe-du-Roule","Miromesnil","Saint-Augustin","Havre–Caumartin","Chauss\u00e9e d'Antin","Richelieu–Drouot","Grands Boulevards","Bonne Nouvelle","Strasbourg–Saint-Denis","R\u00e9publique","Oberkampf","Saint-Ambroise","Voltaire","Charonne","Rue des Boulets","Nation","Buzenval","Mara\u00eechers","Porte de Montreuil","Robespierre","Croix de Chavaux","Mairie de Montreuil"]},
   "10":{color:"#E3B32A",forkNote:null,stations:["Boulogne\u2013Pont de Saint-Cloud","Boulogne\u2013Jean Jaur\u00e8s","Michel-Ange\u2013Molitor","Porte d'Auteuil","Chardon-Lagache","Michel-Ange\u2013Auteuil","Mirabeau","\u00c9glise d'Auteuil","Javel\u2013Andr\u00e9 Citro\u00ebn","Charles Michels","Avenue \u00c9mile Zola","La Motte-Picquet\u2013Grenelle","S\u00e9gur","Duroc","Vaneau","S\u00e8vres\u2013Babylone","Mabillon","Od\u00e9on","Cluny\u2013La Sorbonne","Maubert\u2013Mutualit\u00e9","Cardinal Lemoine","Jussieu","Gare d'Austerlitz"]},
   "11":{color:"#8D5E2A",forkNote:null,stations:["Ch\u00e2telet","H\u00f4tel de Ville","Rambuteau","Arts et M\u00e9tiers","R\u00e9publique","Goncourt","Belleville","Pyr\u00e9n\u00e9es","Jourdain","Place des F\u00eates","T\u00e9l\u00e9graphe","Porte des Lilas","Mairie des Lilas","Serge Gainsbourg","Romainville\u2013Carnot","Montreuil\u2013H\u00f4pital","La Dhuys","Coteaux Beauclair","Rosny\u2013Bois-Perrier"]},
-  "12":{color:"#00814F",forkNote:null,stations:["Mairie d'Issy","Corentin Celton","Porte de Versailles","Convention","Vaugirard","Volontaires","Pasteur","Falgu\u00e8re","Montparnasse\u2013Bienvenu\u00e9","Notre-Dame-des-Champs","Rennes","S\u00e8vres\u2013Babylone","Rue du Bac","Solf\u00e9rino","Assembl\u00e9e Nationale","Concorde","Madeleine","Saint-Lazare","Trinit\u00e9\u2013d'Estienne d'Orves","Notre-Dame-de-Lorette","Saint-Georges","Pigalle","Abbesses","Lamarck\u2013Caulaincourt","Jules Joffrin","Marcadet\u2013Poissonniers","Marx Dormoy","Porte de la Chapelle","Front Populaire","Aim\u00e9 C\u00e9saire","Mairie d'Aubervilliers"]},
+  "12":{color:"#00814F",forkNote:null,stations:["Mairie d'Issy","Corentin Celton","Porte de Versailles","Convention","Vaugirard","Volontaires","Pasteur","Falgui\u00e8re","Montparnasse\u2013Bienvenu\u00e9","Notre-Dame-des-Champs","Rennes","S\u00e8vres\u2013Babylone","Rue du Bac","Solf\u00e9rino","Assembl\u00e9e Nationale","Concorde","Madeleine","Saint-Lazare","Trinit\u00e9\u2013d'Estienne d'Orves","Notre-Dame-de-Lorette","Saint-Georges","Pigalle","Abbesses","Lamarck\u2013Caulaincourt","Jules Joffrin","Marcadet\u2013Poissonniers","Marx Dormoy","Porte de la Chapelle","Front Populaire","Aim\u00e9 C\u00e9saire","Mairie d'Aubervilliers"]},
   "13":{color:"#98D4E2",forkNote:null,forkLeft:true,fork:{trunk:["Châtillon–Montrouge","Malakoff–Rue Étienne Dolet","Malakoff–Plateau de Vanves","Porte de Vanves","Plaisance","Pernety","Gaîté","Montparnasse–Bienvenuë","Duroc","Saint-François-Xavier","Varenne","Invalides","Champs-Élysées–Clemenceau","Miromesnil","Saint-Lazare","Liège","Place de Clichy","La Fourche"],branchA:["Guy Môquet","Porte de Saint-Ouen","Garibaldi","Mairie de Saint-Ouen","Carrefour Pleyel","Saint-Denis–Porte de Paris","Basilique de Saint-Denis","Saint-Denis–Université"],branchB:["Brochant","Porte de Clichy","Mairie de Clichy","Gabriel Péri","Les Agnettes","Asnières–Gennevilliers–Les Courtilles"]},stations:["Châtillon–Montrouge","Malakoff–Rue Étienne Dolet","Malakoff–Plateau de Vanves","Porte de Vanves","Plaisance","Pernety","Gaîté","Montparnasse–Bienvenuë","Duroc","Saint-François-Xavier","Varenne","Invalides","Champs-Élysées–Clemenceau","Miromesnil","Saint-Lazare","Liège","Place de Clichy","La Fourche","Guy Môquet","Porte de Saint-Ouen","Garibaldi","Mairie de Saint-Ouen","Carrefour Pleyel","Saint-Denis–Porte de Paris","Basilique de Saint-Denis","Saint-Denis–Université","Brochant","Porte de Clichy","Mairie de Clichy","Gabriel Péri","Les Agnettes","Asnières–Gennevilliers–Les Courtilles"]}
  , "14":{color:"#662483",forkNote:null,stations:["Saint-Denis–Pleyel","Mairie de Saint-Ouen","Saint-Ouen","Porte de Clichy","Pont Cardinet","Saint-Lazare","Madeleine","Pyramides","Châtelet","Gare de Lyon","Bercy","Cour Saint-Émilion","Bibliothèque François Mitterrand","Olympiades","Maison Blanche","Hôpital Bicêtre","Villejuif–Gustave Roussy","L'Haÿ-les-Roses","Chevilly-Larue","Thiais–Orly","Aéroport d'Orly"]},
 };
@@ -1826,6 +1829,7 @@ function applyModelUI(){
   updateVoieUI();
 }
 function setLine(id){
+  if(typeof LIVE!=="undefined"&&LIVE.on){LIVE.data=null;setTimeout(liveFetch,0);}
   currentLineId=id;STATIONS=LINES[id].stations;LINE_COLOR=LINES[id].color;
   const r=document.documentElement.style;
   r.setProperty("--line",LINE_COLOR);r.setProperty("--line-tint",lighten(LINE_COLOR,.86));r.setProperty("--line-ink",inkOn(LINE_COLOR));
@@ -3245,6 +3249,88 @@ document.addEventListener("keydown",e=>{
 });
 
 function lineGeometry(){const n=STATIONS.length;const u=W-240;const sp=Math.min(u/Math.max(n-1,1),200);return{n,sp,xS:(W-sp*(n-1))/2};}
+
+// ═══ Rames en direct : position estimée à partir des prochains passages PRIM (via le relais) ═══
+// Adresse du relais Cloudflare (voir relais-prim/LISEZMOI.md). Vide = fonction désactivée.
+let RELAIS_PRIM="";
+var LIVE={on:false,data:null,line:null,err:"",timer:null,anim:null};
+function hhmmss(ts){const d=new Date(ts),p=n=>String(n).padStart(2,"0");return p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds());}
+// correspondance noms PRIM → noms de l'outil
+const LIVE_ALIAS={"franklinroosevelt":"Franklin D. Roosevelt","aubervillierspantinchemins":"Aubervilliers–Pantin–Quatre Chemins"};
+function liveName(api,list){
+  const full=x=>x.normalize("NFD").toLowerCase().replace(/[^a-z]/g,""),short=x=>full(x.replace(/\(.*?\)/g,""));
+  const f=full(api),sh=short(api);
+  return list.find(n=>full(n)===f)||list.find(n=>full(n)===sh)||(LIVE_ALIAS[sh]&&list.includes(LIVE_ALIAS[sh])?LIVE_ALIAS[sh]:null)||(LIVE_ALIAS[f]&&list.includes(LIVE_ALIAS[f])?LIVE_ALIAS[f]:null);
+}
+async function liveFetch(){
+  if(!LIVE.on||!currentLineId)return;
+  const id=currentLineId;
+  try{
+    const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/?ligne="+encodeURIComponent(id),{cache:"no-store"});
+    const d=await r.json();
+    if(!r.ok||d.erreur)throw new Error(d.erreur||("HTTP "+r.status));
+    if(id!==currentLineId)return;
+    LIVE.data=d;LIVE.line=id;LIVE.err="";
+  }catch(e){LIVE.err="Rames en direct indisponibles ("+(e.message||e)+")";}
+  liveUI();scheduleDraw();
+}
+function liveUI(){const b=$("liveBtn");if(!b)return;b.setAttribute("aria-pressed",String(LIVE.on));b.classList.toggle("err",!!(LIVE.on&&LIVE.err));
+  b.title=LIVE.err||(LIVE.on&&LIVE.data?"Données PRIM de "+hhmmss(LIVE.data.ts)+" (mise à jour toutes les 30 s)":"Afficher la position estimée des rames (temps réel PRIM)");
+  if(LIVE.on&&LIVE.err&&typeof toast==="function")toast(LIVE.err);}
+function liveToggle(on){
+  if(on&&!RELAIS_PRIM){if(typeof toast==="function")toast("Le relais PRIM n'est pas encore configuré.");return;}
+  LIVE.on=on;clearInterval(LIVE.timer);clearInterval(LIVE.anim);LIVE.err="";
+  if(on){LIVE.data=null;liveFetch();LIVE.timer=setInterval(liveFetch,30000);LIVE.anim=setInterval(()=>{if(LIVE.data)scheduleDraw();},1000);}
+  liveUI();scheduleDraw();
+}
+$("liveBtn").addEventListener("click",()=>liveToggle(!LIVE.on));
+// parcours (liste de stations) menant à une destination, dans le sens de circulation
+function liveRoute(dest,stopsWithData){
+  const L=LINES[currentLineId];
+  let r=L.fork?(L.fork.branchB.includes(dest)?L.fork.trunk.concat(L.fork.branchB):L.fork.branchA.includes(dest)?L.fork.trunk.concat(L.fork.branchA):null):L.stations.slice();
+  if(!r){// destination sur le tronc d'une ligne à fourche : on prend le tronc
+    r=L.fork.trunk.slice();}
+  const i=r.indexOf(dest);if(i<0)return null;
+  // sens : la destination est en fin de parcours ; si elle est au milieu (terminus partiel), on choisit le côté où il y a des données
+  const fwd=r.slice(0,i+1),bwd=r.slice(i).reverse();
+  const cnt=a=>a.filter(n=>stopsWithData.has(n)).length;
+  return cnt(fwd)>=cnt(bwd)?fwd:bwd;
+}
+// rames estimées : [{a,b,f}] = entre la station a et la station b, à la fraction f du trajet
+function liveTrains(){
+  const d=LIVE.data;if(!d||LIVE.line!==currentLineId)return[];
+  const list=LINES[currentLineId].stations;
+  const el=Math.max(0,Math.min(120,(Date.now()-d.ts)/1000));
+  const byDest={};
+  for(const api in d.arrets){const st=liveName(api,list);if(!st)continue;
+    for(const [s,dest] of d.arrets[api]){const dn=liveName(dest,list);if(!dn)continue;
+      const t=s-el;(byDest[dn]=byDest[dn]||{});if(t>-25&&(byDest[dn][st]===undefined||t<byDest[dn][st]))byDest[dn][st]=t;}}
+  const T=100,out=[];
+  for(const dest in byDest){
+    const tm=byDest[dest],R=liveRoute(dest,new Set(Object.keys(tm)));if(!R)continue;
+    for(let k=1;k<R.length;k++){
+      const t=tm[R[k]],tp=tm[R[k-1]];
+      if(t===undefined)continue;
+      if(tp!==undefined&&!(t<tp-15))continue;
+      out.push({a:R[k-1],b:R[k],f:Math.max(0,Math.min(1,1-t/T))});
+    }
+  }
+  return out;
+}
+function drawLiveTrains(pos){
+  const tr=liveTrains();if(!tr.length)return;
+  const w=_mR*3.4,h=_mR*2.1;
+  ctx.save();
+  tr.forEach(({a,b,f})=>{const A=pos[a],B=pos[b];if(!A||!B)return;
+    const x=A.x+(B.x-A.x)*f,y=A.y+(B.y-A.y)*f,ang=Math.atan2(B.y-A.y,B.x-A.x);
+    const dir=Math.cos(ang)>=0?1:-1; // vers la droite : au-dessus de la ligne ; vers la gauche : en dessous
+    const oy=dir>0?-_mR*2.3:_mR*2.3;
+    ctx.save();ctx.translate(x,y+oy);
+    rrect(-w/2,-h/2,w,h,h*0.35);ctx.fillStyle="#0A0082";ctx.fill();ctx.lineWidth=Math.max(1.5,_mR*0.22);ctx.strokeStyle="#fff";ctx.stroke();
+    ctx.beginPath();const ax=dir*w*0.22;ctx.moveTo(ax+dir*h*0.32,0);ctx.lineTo(ax-dir*h*0.22,-h*0.3);ctx.lineTo(ax-dir*h*0.22,h*0.3);ctx.closePath();ctx.fillStyle="#fff";ctx.fill();
+    ctx.restore();});
+  ctx.restore();
+}
 function drawStationMarker(x,y,isTerm,col,fill){const r=isTerm?_mR*1.5:_mR;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=fill||"#fff";ctx.fill();ctx.strokeStyle=col||LINE_COLOR;ctx.lineWidth=Math.max(2.5*SCALE,r*0.52);ctx.stroke();}
 // Stations à afficher sur deux lignes (liste manuelle, ordre = [ligne du haut, ligne du bas])
 // Stations affichées sur plusieurs lignes (haut -> bas)
@@ -3599,6 +3685,7 @@ function draw(){
       Object.keys(pos).forEach(name=>{const p=pos[name];
         if(selectedStations.has(name)&&(redDeg[name]||0)===1)drawSPBadge(name,p.x,p.y,p.isTerm,p.below);});
     }
+    if(LIVE.on)drawLiveTrains(pos);
    if(_ps!==1)ctx.restore();
   }
 
@@ -3701,7 +3788,7 @@ function draw(){
 
   if(typeof drawStickers==='function')drawStickers();
   ctx.font=`${22*SCALE}px Lato, Arial`;ctx.fillStyle="#9aa0ad";ctx.textAlign="left";ctx.textBaseline="alphabetic";
-  ctx.fillText("Date et heure : "+nowStamp(),60*SCALE,H-44*SCALE);
+  ctx.fillText("Date et heure : "+nowStamp()+(LIVE.on&&LIVE.data?"  ·  Rames : position estimée d'après les prochains passages (PRIM), "+hhmmss(LIVE.data.ts):""),60*SCALE,H-44*SCALE);
 
   // === Bulle "BESOIN D'AIDE ?" — très arrondie (pill), queue à droite, largeur = QR ===
   if(SHOW_HELP_BUBBLE&&!HIDDEN.has('bubble')){
