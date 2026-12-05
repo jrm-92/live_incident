@@ -970,6 +970,7 @@
           <div class="fmt-bar" id="infosFmt" role="group" aria-label="Mise en forme du texte"></div>
           <div class="field-hint" id="infosHint"><span id="infosMsg"></span><span id="infosCount">0 / 500</span></div>
         </div>
+        <label class="chk-line hidden" id="annRow"><input type="checkbox" id="annOn" checked> Afficher l'annonce voyageurs « À dire » (générée automatiquement, par sens de circulation)</label>
         <div class="alt-zone hidden" id="altZone">
           <h2 class="sec">Solution alternative</h2>
           <p class="note" style="margin-top:0" id="altIntro">Itinéraires de remplacement calculés par Île-de-France Mobilités, sans la ligne coupée.</p>
@@ -1177,6 +1178,7 @@ let infoFmt={size:34,frame:""}; // taille des informations complémentaires
 let titleFmt={size:50,frame:""}; // taille / cadre du titre
 let titleRich=null; // titre mis en forme
 let infoRich=null;
+let ANN_ON=true; // bloc « Annonce voyageurs – À dire »
 let ALTS=null; // solutions alternatives affichées : {blocs:[{a,b,aller:[sol],retour:[sol]}]} // informations complémentaires mises en forme : [[{t,b,i,u}…] par paragraphe]
 
 function hexToRgb(h){const m=h.replace("#","");return{r:parseInt(m.substr(0,2),16),g:parseInt(m.substr(2,2),16),b:parseInt(m.substr(4,2),16)};}
@@ -2520,7 +2522,7 @@ function renderRecap(){
 
 /* ── Brouillons et visuels récents (stockage local de l'appareil) ─────── */
 function snapshot(){
-  return{lineId:currentLineId,type:els.type.value,titre:els.titre.value,infos:els.infos.value,stations:[...selectedStations],segs:trafficSegs.map(x=>[...x]),voie:trafficVoie,sp:{...spPos},ifmt:{...infoFmt},tfmt:{...titleFmt},alts:ALTS?JSON.parse(JSON.stringify(ALTS)):null,titreRich:titleRich?JSON.parse(JSON.stringify(titleRich)):null,infosRich:infoRich?JSON.parse(JSON.stringify(infoRich)):null,inter:currentInterName()||desiredInter,
+  return{lineId:currentLineId,type:els.type.value,titre:els.titre.value,infos:els.infos.value,stations:[...selectedStations],segs:trafficSegs.map(x=>[...x]),voie:trafficVoie,sp:{...spPos},ifmt:{...infoFmt},tfmt:{...titleFmt},ann:ANN_ON,alts:ALTS?JSON.parse(JSON.stringify(ALTS)):null,titreRich:titleRich?JSON.parse(JSON.stringify(titleRich)):null,infosRich:infoRich?JSON.parse(JSON.stringify(infoRich)):null,inter:currentInterName()||desiredInter,
     off:JSON.parse(JSON.stringify(OFF)),hidden:[...HIDDEN],textBoxes:textBoxes.map(b=>({...b})),
     strokes:strokes.map(s=>({color:s.color,w:s.w,pts:s.pts.map(p=>({x:Math.round(p.x),y:Math.round(p.y)}))})),stickers:stickers.map(s=>({...s})),step,diff:DIFF?{...DIFF}:null};
 }
@@ -2562,7 +2564,7 @@ function resetEdits(){
 function newVisual(){
   flushDraft();
   resetEdits();
-  curDraftId=null;modelChosen=false;pickTouched=false;lastAutoTitle="";trafficVoie="both";spPos={};infoFmt={size:34,frame:""};titleFmt={size:50,frame:""};ALTS=null;setTitre(null);setInfos(null);syncInfoFmtUI();
+  curDraftId=null;modelChosen=false;pickTouched=false;lastAutoTitle="";trafficVoie="both";spPos={};infoFmt={size:34,frame:""};titleFmt={size:50,frame:""};ALTS=null;ANN_ON=true;if($("annOn"))$("annOn").checked=true;setTitre(null);setInfos(null);syncInfoFmtUI();
   els.type.value="";els.titre.value="";els.infos.value="";desiredInter="";
   currentLineId=null;STATIONS=[];clearSegs();rows.clear();els.zlist.innerHTML="";
   els.titre.placeholder="Titre du visuel";$("titreEd").dataset.placeholder="Titre du visuel";
@@ -2592,6 +2594,7 @@ function loadSnapshot(s,draftId,startStep){
   syncInfoFmtUI();
   els.titre.value=s.titre||"";els.infos.value=s.infos||"";lastAutoTitle=autoTitle()===els.titre.value.trim()?els.titre.value.trim():"";desiredInter=s.inter||"";
   applyModelUI();updateStep1UI();updateTextHints();
+  ANN_ON=s.ann!==false;if($("annOn"))$("annOn").checked=ANN_ON;
   ALTS=s.alts&&Array.isArray(s.alts.blocs)?JSON.parse(JSON.stringify(s.alts)):null;if(typeof altUI==="function")altUI();
   curDraftId=draftId;
   if(!VIEWER){DIFF=s.diff&&s.diff.id&&s.diff.cle?{id:s.diff.id,cle:s.diff.cle}:null;diffUI();}
@@ -2804,7 +2807,8 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 
 
 // ═══ Solution alternative (itinéraires sans la ligne coupée, via le relais) ═══
-function altVisible(){const z=$("altZone");if(!z)return;const m=curModel();z.classList.toggle("hidden",!(m&&m.v==="Interruption de trafic"&&sortedSegs().some(([a,b])=>a!==b)));}
+function altVisible(){const z=$("altZone");if(!z)return;const m=curModel();
+  const r=$("annRow");if(r)r.classList.toggle("hidden",!(m&&(m.kind==="traffic"||m.kind==="closed")));z.classList.toggle("hidden",!(m&&m.v==="Interruption de trafic"&&sortedSegs().some(([a,b])=>a!==b)));}
 const altMode=m=>{m=String(m||"").toLowerCase();return m.includes("bus")?"Bus":m.includes("rer")?"RER":m.includes("tram")?"Tram":m.includes("métro")||m.includes("metro")?"Métro":m.includes("train")||m.includes("transilien")?"Train":(m?m.charAt(0).toUpperCase()+m.slice(1):"");};
 let ALT_RES=null;
 async function altFetch(a,b){const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/alternative?ligne="+encodeURIComponent(currentLineId)+"&de="+encodeURIComponent(a)+"&a="+encodeURIComponent(b),{cache:"no-store"});
@@ -2845,6 +2849,7 @@ function altApply(){
 }
 $("altClear").addEventListener("click",()=>{ALTS=null;altUI();scheduleDraw();touchDraft();});
 $("altBtn").addEventListener("click",altSearch);
+$("annOn").addEventListener("change",e=>{ANN_ON=e.target.checked;scheduleDraw();touchDraft();});
 // ═══ Diffusion en direct : lien de consultation qui se met à jour tout seul ═══
 var VIEWER=null,DIFF=null;let diffT=null,diffBusy=false,diffAgain=false;
 const diffLink=id=>location.origin+location.pathname+"?voir="+id;
@@ -3642,9 +3647,10 @@ const WRAP_SMALL={
 const TERM_BG="#0A0082";
 function splitName(name){return WRAP[name]||[name];}
 function rrect(x,y,w,h,r){r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
-function drawLabel(name,x,yLine,isTerm,below,extra){
+const BIG_LABEL=1.6; // stations bornes d'une interruption : nom agrandi
+function drawLabel(name,x,yLine,isTerm,below,extra,big){
   const parts=splitName(name),n=parts.length;
-  const baseFs=_lf,smallCount=WRAP_SMALL[name]||0;
+  const baseFs=_lf*(big?BIG_LABEL:1),smallCount=WRAP_SMALL[name]||0;
   const fsFor=i=>(i<smallCount?baseFs*0.6:baseFs);
   ctx.save();
   const off=_mR+(isTerm?13:12)*SCALE+(extra||0);
@@ -3663,7 +3669,8 @@ function drawLabel(name,x,yLine,isTerm,below,extra){
     ctx.fillStyle="#fff";
     for(let i=0;i<n;i++){ctx.font=`800 ${fsFor(i)}px Lato, Arial`;ctx.fillText(parts[i],dx,cy[i]);}
   }else{
-    ctx.fillStyle=NAVY;ctx.font=`600 ${baseFs}px Lato, Arial`;
+    ctx.fillStyle=NAVY;ctx.font=`${big?900:600} ${baseFs}px Lato, Arial`;
+    if(big){ctx.save();ctx.lineWidth=baseFs*0.28;ctx.strokeStyle="#fff";ctx.lineJoin="round";for(let i=0;i<n;i++)ctx.strokeText(parts[i],dx,cy[i]);ctx.restore();}
     for(let i=0;i<n;i++)ctx.fillText(parts[i],dx,cy[i]);
   }
   ctx.restore();
@@ -3692,11 +3699,15 @@ function buildPlan(){
   _lw=Math.max(7*SCALE,Math.min(sp*0.08,14*SCALE));
   // hauteur réservée aux libellés (selon la police adaptative + nom le plus long)
   ctx.font=`700 ${_lf}px Lato, Arial`;
-  let maxLabelW=0;LIST.forEach(s=>splitName(s).forEach(p=>{maxLabelW=Math.max(maxLabelW,ctx.measureText(p).width);}));
+  const _big=els.type.value==="Interruption de trafic";
+  let maxLabelW=0,maxLabelW0=0;LIST.forEach(s=>splitName(s).forEach(p=>{const w=ctx.measureText(p).width;maxLabelW0=Math.max(maxLabelW0,w);maxLabelW=Math.max(maxLabelW,w*(_big&&selectedStations.has(s)?BIG_LABEL*1.1:1));}));
   const labelReach=Math.min(maxLabelW*0.7071+(_mR+22*SCALE),320*SCALE)+(els.type.value==="Circuit des avertisseurs d'alarmes HS"&&selectedStations.size?aahsSize(sp,false).h:0);
   const gap=fork?Math.max(30*SCALE,Math.min(labelReach*0.25,55*SCALE)):0;
   const yL=Math.round(HDR*SCALE+40*SCALE+labelReach+gap+(OFF.plan?.dy||0));
-  const planBottom=fork?(yL+gap+labelReach):(yL+_mR*1.5+12*SCALE);
+  // noms sous la branche du bas : seulement ceux de cette branche (jamais agrandis)
+  let maxBelow=0;if(fork)L.fork.branchB.forEach(s=>splitName(s).forEach(p=>{maxBelow=Math.max(maxBelow,ctx.measureText(p).width);}));
+  const reachBelow=Math.min((fork?maxBelow:maxLabelW0)*0.7071+(_mR+22*SCALE),320*SCALE);
+  const planBottom=fork?(yL+gap+reachBelow):(yL+_mR*1.5+12*SCALE);
   // positions
   const planWidth=sp*Math.max(cols-1,1);
   const pos={},edges=[],termini=[];const xS=Math.round((W-planWidth)/2+(OFF.plan?.dx||0));
@@ -3884,6 +3895,124 @@ function drawTitleBlock(paras,yB,ts,maxW){
   return{top:y0,bottom:y0+o.h,cw:o.cw,w:o.w,k,small:!!(o.F&&o.F.fs<o.hf*0.999)};
 }
 
+
+// ═══ Annonce voyageurs « À dire » : texte généré par sens de circulation ═══
+// articles devant les noms de stations : de / du / des / d' — à / au / aux
+function stDe(n){n=String(n);if(/^Les\s/.test(n))return"des "+n.slice(4);if(/^Le\s/.test(n))return"du "+n.slice(3);if(/^(La\s|L')/.test(n))return"de "+n;if(/^[AEIOUYÉÈÊÂÎÔ]/i.test(n))return"d'"+n; /* pas de « d' » devant un h aspiré : de Havre-Caumartin */return"de "+n;}
+function stAp(n){n=String(n);if(/^Les\s/.test(n))return["aux ",n.slice(4)];if(/^Le\s/.test(n))return["au ",n.slice(3)];return["à ",n];}
+function stA(n){n=String(n);if(/^Les\s/.test(n))return"aux "+n.slice(4);if(/^Le\s/.test(n))return"au "+n.slice(3);return"à "+n;}
+// nom d'une ligne de report, avec son article : la ligne 6, le bus 32, le RER A, le tramway T3
+function ligneRef(e){const m=altModeName(e.mode),c=e.code||"";
+  return m==="Métro"?["la ","ligne "+c]:m==="Bus"?["le ","bus "+c]:m==="RER"?["le ","RER "+c]:m==="Tram"?["le ","tramway "+c]:["la ","ligne "+c];}
+function sensNoms(){
+  const L=LINES[currentLineId],st=L.stations,f=L.fork;
+  const br=f?f.branchA[f.branchA.length-1]+" / "+f.branchB[f.branchB.length-1]:null;
+  const lo=f?(f.trunk[0]===st[0]?f.trunk[0]:br):st[0],hi=f?(f.trunk[0]===st[0]?br:f.trunk[0]):st[st.length-1];
+  return{lo,hi};
+}
+function annonceCols(){
+  const m=curModel();if(!m||!currentLineId)return null;
+  const R=(t,b)=>({t,b:!!b,i:false,u:false,c:b?"#0A0082":null});
+  const S=n=>R(n,true);
+  const {lo,hi}=sensNoms();const flip=!!LINES[currentLineId].forkLeft;
+  const cols=[];
+  if(m.v==="Interruption de trafic"){
+    const segs=sortedSegs().filter(([a,b])=>a!==b);if(!segs.length)return null;
+    const entre=[];segs.forEach(([a,b],i)=>{if(i)entre.push(R(i===segs.length-1?", ainsi qu'entre ":", entre "));else entre.push(R("entre "));entre.push(S(a),R(" et "),S(b));});
+    const bloc=ALTS&&ALTS.blocs?ALTS.blocs:[];
+    const mk=(sens,arrow,term,cible,sols)=>{
+      const runs=[R("Mesdames et Messieurs, en raison d'un incident, le trafic est interrompu ")].concat(entre,[R(". Ce train aura pour terminus "),S(term),R(". ")]);
+      if(sols&&sols.length){{const [ar,nm]=stAp(cible);runs.push(R("Pour vous rendre "+ar),S(nm),R(", empruntez "));}
+        sols.slice(0,2).forEach((sol,k)=>{if(k)runs.push(R(" ou "));
+          if(!sol.etapes.length){runs.push(R("le chemin à pied"));return;}
+          sol.etapes.forEach((e,j)=>{if(j)runs.push(R(" puis "));const [art,c]=ligneRef(e);runs.push(R(art),S(c));});});
+        runs.push(R(". "));}
+      else runs.push(R("Nous vous invitons à emprunter les autres lignes du réseau. "));
+      runs.push(R("Merci de votre compréhension."));
+      return{sens,arrow,runs,reports:sols||[]};};
+    const first=segs[0],last=segs[segs.length-1];
+    const bA=bloc.find(x=>x.a===first[0]&&x.b===first[1]),bR=bloc.find(x=>x.a===last[0]&&x.b===last[1]);
+    // vers l'extrémité « haute » de la liste : terminus = première borne rencontrée
+    cols.push(mk(hi,flip?"←":"→",first[0],first[1],bA?bA.aller:[]));
+    cols.push(mk(lo,flip?"→":"←",last[1],last[0],bR?bR.retour:[]));
+    if(flip)cols.reverse();
+  }else if(m.kind==="traffic"){
+    const segs=sortedSegs().filter(([a,b])=>a!==b);if(!segs.length)return null;
+    const entre=[];segs.forEach(([a,b],i)=>{if(i)entre.push(R(", ainsi qu'entre "));else entre.push(R("entre "));entre.push(S(a),R(" et "),S(b));});
+    const verbe=m.v==="Ralentissement provisoire"?"le trafic est ralenti ":"ce train circule à vitesse réduite ";
+    const runs=[R("Mesdames et Messieurs, en raison d'un incident, "+verbe)].concat(entre,[R(". Nous vous prions de nous excuser pour la gêne occasionnée.")]);
+    const v=effVoie();
+    if(v==="1")cols.push({sens:flip?lo:hi,arrow:"→",runs,reports:[]});
+    else if(v==="2")cols.push({sens:flip?hi:lo,arrow:"←",runs,reports:[]});
+    else cols.push({sens:"Les deux sens",arrow:"↔",runs,reports:[]});
+  }else if(m.kind==="closed"){
+    const st=[...selectedStations].sort((a,b)=>STATIONS.indexOf(a)-STATIONS.indexOf(b));if(!st.length)return null;
+    const runs=[R("Mesdames et Messieurs, ")];
+    if(st.length===1)runs.push(R("la station "),S(st[0]),R(" est fermée. Ce train ne marquera pas l'arrêt "+stAp(st[0])[0]),S(stAp(st[0])[1]),R(". Merci de votre compréhension."));
+    else{runs.push(R("les stations "));st.forEach((n,i)=>{if(i)runs.push(R(i===st.length-1?" et ":", "));runs.push(S(n));});runs.push(R(" sont fermées. Ce train ne marquera pas l'arrêt à ces stations. Merci de votre compréhension."));}
+    cols.push({sens:"Les deux sens",arrow:"↔",runs,reports:[]});
+  }else return null;
+  return cols;
+}
+// ── bloc par sens : en-tête « Sens … », annonce « À dire », reports ──
+function drawDirBlock(y0){
+  let cols=ANN_ON?annonceCols():null;
+  if(!cols){ // annonce masquée : reports seuls (si présents)
+    if(!(ALTS&&ALTS.blocs&&ALTS.blocs.length))return null;
+    const bl=ALTS.blocs[0],{lo,hi}=sensNoms(),flip=!!LINES[currentLineId].forkLeft;
+    cols=[{sens:hi,arrow:flip?"←":"→",runs:null,reports:bl.aller||[]},{sens:lo,arrow:flip?"→":"←",runs:null,reports:bl.retour||[]}];if(flip)cols.reverse();
+    cols=cols.filter(c=>c.reports.length);if(!cols.length)return null;
+  }else cols.forEach(c=>{if(!(ALTS&&ALTS.blocs))c.reports=[];});
+  const u=SCALE,dx=OFF.alts.dx||0,gap=44*u,n=cols.length;
+  const cw=n===1?Math.min(2000*u,W-300*u):Math.min(1600*u,(W-2*120*u-gap)/2);
+  const x0=W/2-(n*cw+(n-1)*gap)/2+dx;
+  const top=y0+(OFF.alts.dy||0),avail=H-92*u-top;
+  if(avail<110*u)return null; // pas de place (contenu déjà en bas d'écran)
+  let hf,af,rf,pad,chipH,durW,rowGap,hh,lay,ch;
+  ctx.save();ctx.textBaseline="middle";
+  // mise en page ; on réduit tout si le bloc ne tient pas dans la hauteur disponible
+  const mesure=k=>{hf=30*u*k;af=27*u*k;rf=25*u*k;pad=24*u*k;chipH=38*u*k;durW=120*u*k;rowGap=12*u*k;hh=hf*1.7;
+  lay=cols.map(c=>{
+    let F=null;if(c.runs)F=fitRich([c.runs],cw-2*pad,7,af,af*0.7);
+    const rows=(c.reports||[]).map(sol=>{ctx.font=`900 ${rf*0.82}px Lato, Arial`;let chipsW=0;
+      const chips=(sol.etapes.length?sol.etapes:[{code:"à pied",couleur:"#5b6478"}]).map(e=>{const w=Math.max(chipH,ctx.measureText(e.code||"?").width+18*u);chipsW+=w+8*u;return{e,w};});
+      const tW=cw-2*pad-chipsW-durW-10*u;ctx.font=`600 ${rf}px Lato, Arial`;
+      const words=altTexte(sol).split(" ");const lines=[];let cur="";words.forEach(w=>{const t=cur?cur+" "+w:w;if(ctx.measureText(t).width<=tW||!cur)cur=t;else{lines.push(cur);cur=w;}});if(cur)lines.push(cur);
+      return{sol,chips,lines:lines.slice(0,2),h:Math.max(chipH,Math.min(2,lines.length)*rf*1.25)};});
+    const annH=F?(20*u+F.lines.length*F.fs*1.32):0;
+    const repH=rows.length?(36*u+rows.reduce((a,r)=>a+r.h+rowGap,0)):0;
+    return{c,F,rows,annH,repH,h:hh+pad*0.6+annH+(annH&&repH?14*u:0)+repH+pad*0.6};});
+  ch=Math.max(...lay.map(l=>l.h));};
+  let k=1;mesure(k);for(let i=0;i<24&&ch>avail&&k>0.36;i++){k*=0.93;mesure(k);}
+  lay.forEach((L,ci)=>{const x=x0+ci*(cw+gap);let y=top;
+    rrect(x,y,cw,ch,18*u);ctx.fillStyle="#fff";ctx.fill();ctx.lineWidth=3*u;ctx.strokeStyle="#0A145A";ctx.stroke();
+    ctx.save();rrect(x,y,cw,ch,18*u);ctx.clip();ctx.fillStyle="#0A145A";ctx.fillRect(x,y,cw,hh);ctx.restore();
+    // en-tête : « Sens … » avec la flèche du sens de marche
+    ctx.fillStyle="#fff";ctx.textAlign="center";ctx.font=`800 ${hf}px Lato, Arial`;
+    const ht=(L.c.arrow==="↔"?"":"Sens ")+L.c.sens;let t=ht;while(ctx.measureText(t+"   "+L.c.arrow).width>cw-2*pad&&t.length>6)t=t.slice(0,-2);
+    ctx.fillText((t===ht?t:t+"…")+(L.c.arrow==="↔"?"":"   "+L.c.arrow),x+cw/2,y+hh/2+1*u);
+    y+=hh+pad*0.6;
+    if(L.F){
+      ctx.textAlign="left";ctx.font=`900 ${17*u}px Montserrat, Lato, Arial`;ctx.fillStyle="#D90429";ctx.fillText("À DIRE",x+pad,y+6*u);y+=20*u;
+      L.F.lines.forEach((ln,i)=>{let xx=x+pad;const yy=y+L.F.fs*0.66+i*L.F.fs*1.32;
+        ln.forEach(k=>{ctx.font=k.f||richFont(k,L.F.fs);ctx.fillStyle=k.c||"#1e2230";ctx.fillText(k.t,xx,yy);xx+=k.w;});});
+      y+=L.F.lines.length*L.F.fs*1.32;
+      if(L.rows.length){y+=14*u;ctx.fillStyle="#dce0ec";ctx.fillRect(x+pad,y-7*u,cw-2*pad,2*u);}
+    }
+    if(L.rows.length){
+      ctx.textAlign="left";ctx.font=`900 ${17*u}px Montserrat, Lato, Arial`;ctx.fillStyle="#5b6478";ctx.fillText("REPORTS CONSEILLÉS",x+pad,y+10*u);y+=36*u;
+      L.rows.forEach(Rw=>{let cx=x+pad;const cy=y+Rw.h/2;
+        Rw.chips.forEach(({e,w})=>{const col=e.couleur&&e.couleur.length>1?e.couleur:"#0A0082";rrect(cx,cy-chipH/2,w,chipH,8*u);ctx.fillStyle=col;ctx.fill();
+          ctx.font=`900 ${rf*0.82}px Lato, Arial`;ctx.fillStyle=inkOn(/^#[0-9a-f]{6}$/i.test(col)?col:"#0A0082");ctx.textAlign="center";ctx.fillText(e.code||"?",cx+w/2,cy+1*u);cx+=w+8*u;});
+        ctx.font=`600 ${rf}px Lato, Arial`;ctx.fillStyle="#1e2230";ctx.textAlign="left";
+        const ly0=cy-(Rw.lines.length-1)*rf*1.25/2;Rw.lines.forEach((l,i)=>ctx.fillText(l,cx+6*u,ly0+i*rf*1.25));
+        ctx.textAlign="right";ctx.font=`800 ${rf}px Lato, Arial`;ctx.fillStyle="#0A0082";ctx.fillText("≈ "+Rw.sol.duree+" min",x+cw-pad,cy);
+        y+=Rw.h+rowGap;});
+    }
+  });
+  ctx.restore();ctx.textAlign="center";
+  return{x:x0,y:top,w:n*cw+(n-1)*gap,h:ch};
+}
 // ── Dessin du bloc « solutions alternatives » ──
 const altModeName=m=>{m=String(m||"").toLowerCase();return m.includes("bus")?"Bus":m.includes("rer")?"RER":m.includes("tram")?"Tram":m.includes("métro")||m.includes("metro")?"Métro":m.includes("train")||m.includes("transilien")?"Train":(m?m.charAt(0).toUpperCase()+m.slice(1):"");};
 function altTexte(sol){
@@ -4004,6 +4133,13 @@ function draw(){
     ctx.fillStyle=inkOn(LINE_COLOR);ctx.font=`bold ${42*SCALE}px Lato, Arial`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(currentLineId,bx,by+2*SCALE);
   }
 
+  // Heure de mise à jour, bien visible à gauche de la pastille
+  {const mt=(typeof VIEWER!=="undefined"&&VIEWER&&typeof viewerMaj==="number")?viewerMaj:Date.now(),d=new Date(mt),p=n=>String(n).padStart(2,"0");
+   const xr=bx-br-30*SCALE;ctx.save();ctx.textAlign="right";ctx.textBaseline="middle";
+   ctx.font=`800 ${17*SCALE}px Montserrat, Lato, Arial`;ctx.fillStyle="#5b6478";ctx.fillText("MISE À JOUR",xr,by-30*SCALE);
+   ctx.font=`900 ${50*SCALE}px Lato, Arial`;ctx.fillStyle="#0A0082";ctx.fillText(p(d.getHours())+":"+p(d.getMinutes()),xr,by+8*SCALE);
+   ctx.font=`600 ${17*SCALE}px Lato, Arial`;ctx.fillStyle="#5b6478";ctx.fillText(p(d.getDate())+"/"+p(d.getMonth()+1)+"/"+d.getFullYear(),xr,by+42*SCALE);ctx.restore();}
+
   // === Plan de ligne (géométrie + tailles adaptatives calculées par buildPlan) ===
   const isFerme=(typeLow==="station(s) fermée(s)");
   const isFerme20=(typeLow==="station(s) fermée(s) > 20");
@@ -4045,7 +4181,7 @@ function draw(){
         ctx.strokeStyle="#fff";ctx.lineWidth=lw+3*SCALE;cr();ctx.strokeStyle="#E2001A";ctx.lineWidth=lw;cr();}
       });
     const _isAahs=typeLow==="circuit des avertisseurs d'alarmes hs";
-    Object.keys(pos).forEach(name=>{const p=pos[name];drawLabel(name,p.x,p.y,p.isTerm,p.below,(_isAahs&&selectedStations.has(name))?aahsSize(plan.sp,p.isTerm).h:0);});
+    Object.keys(pos).forEach(name=>{const p=pos[name];drawLabel(name,p.x,p.y,p.isTerm,p.below,(_isAahs&&selectedStations.has(name))?aahsSize(plan.sp,p.isTerm).h:0,_isInt&&!p.isTerm&&selectedStations.has(name)&&(redDeg[name]||0)===1&&!(LINES[currentLineId].fork&&!LINES[currentLineId].fork.trunk.slice(0,-1).includes(name)));});
     if(_isAahs)Object.keys(pos).forEach(name=>{const p=pos[name];if(selectedStations.has(name))drawAAHS(p.x,p.y,p.isTerm,plan.sp,p.below);});
     // « SP » (service provisoire) : stations encadrant le tronçon d'une interruption de trafic
     if(typeLow==="interruption de trafic"){
@@ -4092,8 +4228,6 @@ function draw(){
   {
   }
   // solutions alternatives : deux colonnes (aller / retour) par tronçon, bloc déplaçable
-  if(ALTS&&ALTS.blocs&&ALTS.blocs.length){const r=drawAlts(yB+20*SCALE);if(r){_hoverBox('alts',r.x-16*SCALE,r.y-16*SCALE,r.w+32*SCALE,r.h+32*SCALE);yB=r.y+r.h+30*SCALE-(OFF.alts.dy||0);}}
-  else BBOX.alts=null;
   // liste des stations fermées : panneaux nominatifs RATP, croix rouge à gauche du nom
   BBOX.stations=null;
   if(chosen.length&&(isFerme||isFerme20)){
@@ -4134,6 +4268,7 @@ function draw(){
     _hoverBox('stations',xStart-16*SCALE,y0-16*SCALE,totalW+32*SCALE,needH+32*SCALE);
   }
 
+  {const r=drawDirBlock(yB+20*SCALE);if(r){_hoverBox('alts',r.x-16*SCALE,r.y-16*SCALE,r.w+32*SCALE,r.h+32*SCALE);yB=r.y+r.h+30*SCALE-(OFF.alts.dy||0);}else BBOX.alts=null;}
   // === Schéma d'interstation (asset) : juste sous le bloc texte (milieu) ===
   let yFlow=yB+30*SCALE;
   const interImg=getInterImg();
