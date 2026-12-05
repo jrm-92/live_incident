@@ -975,6 +975,7 @@
           <p class="note" style="margin-top:0" id="altIntro">Itinéraires de remplacement calculés par Île-de-France Mobilités, sans la ligne coupée.</p>
           <button class="btn" id="altBtn" type="button">Proposer une solution alternative</button>
           <div id="altRes"></div>
+          <div class="hidden" id="altOnVis"><p class="note">✓ Des solutions sont affichées sur le visuel (bloc déplaçable à la souris).</p><button class="btn small" id="altClear" type="button">Retirer du visuel</button></div>
         </div>
         <div class="field hidden" id="interRow">
           <label class="fld" for="interSel">Schéma d'interstation <span class="opt">(facultatif)</span></label>
@@ -1175,7 +1176,8 @@ let spPos={}; // SP : "avant" (avant gare) ou "apres" (après gare), par station
 let infoFmt={size:34,frame:""}; // taille des informations complémentaires
 let titleFmt={size:50,frame:""}; // taille / cadre du titre
 let titleRich=null; // titre mis en forme
-let infoRich=null; // informations complémentaires mises en forme : [[{t,b,i,u}…] par paragraphe]
+let infoRich=null;
+let ALTS=null; // solutions alternatives affichées : {blocs:[{a,b,aller:[sol],retour:[sol]}]} // informations complémentaires mises en forme : [[{t,b,i,u}…] par paragraphe]
 
 function hexToRgb(h){const m=h.replace("#","");return{r:parseInt(m.substr(0,2),16),g:parseInt(m.substr(2,2),16),b:parseInt(m.substr(4,2),16)};}
 function lighten(hex,a){const c=hexToRgb(hex);const f=v=>Math.round(v+(255-v)*a);return`rgb(${f(c.r)},${f(c.g)},${f(c.b)})`;}
@@ -1188,7 +1190,7 @@ let HIDDEN=new Set();
 const SHOW_HELP_BUBBLE=false; // bulle « Besoin d'aide ? » + QR retirés du visuel
 const SHOW_REFERENCE_IMAGE=false; // image de consignes sous le plan, retirée du visuel
 const DELETABLE=['bubble'];
-const OFF={logo:{dx:0,dy:0,s:1},badge:{dx:0,dy:0,s:1},plan:{dx:0,dy:0,s:1},title:{dx:0,dy:0,s:1},stations:{dx:0,dy:0,s:1},infos:{dx:0,dy:0,s:1},bubble:{dx:0,dy:0,s:0.65}};
+const OFF={logo:{dx:0,dy:0,s:1},badge:{dx:0,dy:0,s:1},plan:{dx:0,dy:0,s:1},title:{dx:0,dy:0,s:1},stations:{dx:0,dy:0,s:1},infos:{dx:0,dy:0,s:1},alts:{dx:0,dy:0,s:1},bubble:{dx:0,dy:0,s:0.65}};
 const BBOX={};
 const HC={logo:'#004f9e',badge:'#e2001a',plan:'#00814F',title:'#662483',stations:'#F28E42',bubble:'#B7E600'};
 const HNAMES={logo:'Logo',badge:'Pastille ligne',plan:'Plan de ligne',title:'Titre & infos',stations:'Liste stations',bubble:'Bulle QR'};
@@ -2518,7 +2520,7 @@ function renderRecap(){
 
 /* ── Brouillons et visuels récents (stockage local de l'appareil) ─────── */
 function snapshot(){
-  return{lineId:currentLineId,type:els.type.value,titre:els.titre.value,infos:els.infos.value,stations:[...selectedStations],segs:trafficSegs.map(x=>[...x]),voie:trafficVoie,sp:{...spPos},ifmt:{...infoFmt},tfmt:{...titleFmt},titreRich:titleRich?JSON.parse(JSON.stringify(titleRich)):null,infosRich:infoRich?JSON.parse(JSON.stringify(infoRich)):null,inter:currentInterName()||desiredInter,
+  return{lineId:currentLineId,type:els.type.value,titre:els.titre.value,infos:els.infos.value,stations:[...selectedStations],segs:trafficSegs.map(x=>[...x]),voie:trafficVoie,sp:{...spPos},ifmt:{...infoFmt},tfmt:{...titleFmt},alts:ALTS?JSON.parse(JSON.stringify(ALTS)):null,titreRich:titleRich?JSON.parse(JSON.stringify(titleRich)):null,infosRich:infoRich?JSON.parse(JSON.stringify(infoRich)):null,inter:currentInterName()||desiredInter,
     off:JSON.parse(JSON.stringify(OFF)),hidden:[...HIDDEN],textBoxes:textBoxes.map(b=>({...b})),
     strokes:strokes.map(s=>({color:s.color,w:s.w,pts:s.pts.map(p=>({x:Math.round(p.x),y:Math.round(p.y)}))})),stickers:stickers.map(s=>({...s})),step,diff:DIFF?{...DIFF}:null};
 }
@@ -2551,7 +2553,7 @@ function saveRecent(name,thumb){
 }
 function updateCounts(){$("cntDrafts").textContent=String(LS.get(K_DR,[]).length);$("cntRecents").textContent=String(LS.get(K_RC,[]).length);}
 function resetEdits(){
-  ["logo","badge","plan","title","stations","infos"].forEach(k=>{OFF[k]={dx:0,dy:0,s:1};});OFF.bubble={dx:0,dy:0,s:0.65};
+  ["logo","badge","plan","title","stations","infos","alts"].forEach(k=>{OFF[k]={dx:0,dy:0,s:1};});OFF.bubble={dx:0,dy:0,s:0.65};
   HIDDEN.clear();textBoxes=[];strokes.length=0;_history.length=0;stickers=[];stkSel=-1;selIdx.clear();stkDrag=null;if(typeof renderStkList==='function')renderStkList();
   selItem=null;_selType=null;_selIdx=-1;_tbIdx=-1;_tbState='idle';_drag=null;_drawStroke=null;
   $("textBoxOverlay").style.display="none";hideFloatTextPanel();$("floatDrawPanel").style.display="none";
@@ -2560,7 +2562,7 @@ function resetEdits(){
 function newVisual(){
   flushDraft();
   resetEdits();
-  curDraftId=null;modelChosen=false;pickTouched=false;lastAutoTitle="";trafficVoie="both";spPos={};infoFmt={size:34,frame:""};titleFmt={size:50,frame:""};setTitre(null);setInfos(null);syncInfoFmtUI();
+  curDraftId=null;modelChosen=false;pickTouched=false;lastAutoTitle="";trafficVoie="both";spPos={};infoFmt={size:34,frame:""};titleFmt={size:50,frame:""};ALTS=null;setTitre(null);setInfos(null);syncInfoFmtUI();
   els.type.value="";els.titre.value="";els.infos.value="";desiredInter="";
   currentLineId=null;STATIONS=[];clearSegs();rows.clear();els.zlist.innerHTML="";
   els.titre.placeholder="Titre du visuel";$("titreEd").dataset.placeholder="Titre du visuel";
@@ -2571,7 +2573,7 @@ function loadSnapshot(s,draftId,startStep){
   if(!LINES[s.lineId]){toast("Cette ligne n'existe plus.");return;}
   restoring=true;
   resetEdits();
-  const base={logo:{dx:0,dy:0,s:1},badge:{dx:0,dy:0,s:1},plan:{dx:0,dy:0,s:1},title:{dx:0,dy:0,s:1},stations:{dx:0,dy:0,s:1},infos:{dx:0,dy:0,s:1},bubble:{dx:0,dy:0,s:0.65}};
+  const base={logo:{dx:0,dy:0,s:1},badge:{dx:0,dy:0,s:1},plan:{dx:0,dy:0,s:1},title:{dx:0,dy:0,s:1},stations:{dx:0,dy:0,s:1},infos:{dx:0,dy:0,s:1},alts:{dx:0,dy:0,s:1},bubble:{dx:0,dy:0,s:0.65}};
   Object.keys(OFF).forEach(k=>{OFF[k]=s.off&&s.off[k]?{...s.off[k]}:base[k];});
   (s.hidden||[]).forEach(h=>HIDDEN.add(h));
   textBoxes=(s.textBoxes||[]).map(b=>({...b}));
@@ -2590,6 +2592,7 @@ function loadSnapshot(s,draftId,startStep){
   syncInfoFmtUI();
   els.titre.value=s.titre||"";els.infos.value=s.infos||"";lastAutoTitle=autoTitle()===els.titre.value.trim()?els.titre.value.trim():"";desiredInter=s.inter||"";
   applyModelUI();updateStep1UI();updateTextHints();
+  ALTS=s.alts&&Array.isArray(s.alts.blocs)?JSON.parse(JSON.stringify(s.alts)):null;if(typeof altUI==="function")altUI();
   curDraftId=draftId;
   if(!VIEWER){DIFF=s.diff&&s.diff.id&&s.diff.cle?{id:s.diff.id,cle:s.diff.cle}:null;diffUI();}
   restoring=false;
@@ -2803,53 +2806,44 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 // ═══ Solution alternative (itinéraires sans la ligne coupée, via le relais) ═══
 function altVisible(){const z=$("altZone");if(!z)return;const m=curModel();z.classList.toggle("hidden",!(m&&m.v==="Interruption de trafic"&&sortedSegs().some(([a,b])=>a!==b)));}
 const altMode=m=>{m=String(m||"").toLowerCase();return m.includes("bus")?"Bus":m.includes("rer")?"RER":m.includes("tram")?"Tram":m.includes("métro")||m.includes("metro")?"Métro":m.includes("train")||m.includes("transilien")?"Train":(m?m.charAt(0).toUpperCase()+m.slice(1):"");};
-function altPhrase(s){
-  if(!s.etapes.length)return{runs:[{t:"À pied",b:true}],tail:" (≈ "+s.duree+" min)"};
-  const runs=[];
-  s.etapes.forEach((e,i)=>{if(i)runs.push({t:", puis "});runs.push({t:altMode(e.mode)+" "+e.code,b:true});
-    runs.push({t:(i===0?" de "+e.depuis:"")+" jusqu'à "+e.vers});});
-  return{runs,tail:" (≈ "+s.duree+" min)"};
-}
+let ALT_RES=null;
+async function altFetch(a,b){const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/alternative?ligne="+encodeURIComponent(currentLineId)+"&de="+encodeURIComponent(a)+"&a="+encodeURIComponent(b),{cache:"no-store"});
+  const d=await r.json();if(!r.ok||d.erreur)throw new Error(d.erreur||("HTTP "+r.status));return d.solutions||[];}
+function altUI(){const box=$("altOnVis");if(box)box.classList.toggle("hidden",!(ALTS&&ALTS.blocs&&ALTS.blocs.length));}
 async function altSearch(){
   const res=$("altRes"),segs=sortedSegs().filter(([a,b])=>a!==b);
   if(!RELAIS_PRIM){toast("Le relais n'est pas configuré.");return;}
-  res.innerHTML="<p class='note'>Recherche des itinéraires…</p>";$("altBtn").disabled=true;
+  res.innerHTML="<p class='note'>Recherche des itinéraires dans les deux sens…</p>";$("altBtn").disabled=true;
   const blocs=[];
-  try{
-    for(const [a,b] of segs){
-      const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/alternative?ligne="+encodeURIComponent(currentLineId)+"&de="+encodeURIComponent(a)+"&a="+encodeURIComponent(b),{cache:"no-store"});
-      const d=await r.json();if(!r.ok||d.erreur)throw new Error(d.erreur||("HTTP "+r.status));
-      blocs.push({a,b,sols:d.solutions||[]});
-    }
-  }catch(e){res.innerHTML="";res.appendChild(el("p","note","Recherche impossible : "+(e.message||e)));$("altBtn").disabled=false;return;}
-  $("altBtn").disabled=false;res.innerHTML="";
-  let n=0;
+  try{for(const [a,b] of segs){const [aller,retour]=await Promise.all([altFetch(a,b),altFetch(b,a)]);blocs.push({a,b,aller,retour});}}
+  catch(e){res.innerHTML="";res.appendChild(el("p","note","Recherche impossible : "+(e.message||e)));$("altBtn").disabled=false;return;}
+  $("altBtn").disabled=false;res.innerHTML="";ALT_RES=blocs;
   blocs.forEach((bl,bi)=>{
-    res.appendChild(el("div","alt-seg","Entre "+bl.a+" et "+bl.b));
-    if(!bl.sols.length){res.appendChild(el("p","note","Aucun itinéraire trouvé."));return;}
-    bl.sols.forEach((s,si)=>{
-      const lab=el("label","alt-opt");const cb=document.createElement("input");cb.type="checkbox";cb.checked=si<2;cb.dataset.b=bi;cb.dataset.s=si;lab.appendChild(cb);
-      const tx=el("span");
-      s.etapes.forEach(e=>{const c=el("span","alt-chip",e.code||"?");c.style.background=e.couleur&&e.couleur!=="#"?e.couleur:"#0A0082";tx.appendChild(c);});
-      const p=altPhrase(s);const t=el("span");p.runs.forEach(r=>t.appendChild(r.b?el("b",null,r.t):document.createTextNode(r.t)));tx.appendChild(t);
-      tx.appendChild(el("small",null,"≈ "+s.duree+" min"+(s.marche?" dont "+s.marche+" min à pied":"")));
-      lab.appendChild(tx);res.appendChild(lab);n++;});
+    [["aller",bl.a,bl.b],["retour",bl.b,bl.a]].forEach(([k,x,y])=>{
+      res.appendChild(el("div","alt-seg",x+" → "+y));
+      if(!bl[k].length){res.appendChild(el("p","note","Aucun itinéraire trouvé."));return;}
+      bl[k].forEach((sol,si)=>{
+        const lab=el("label","alt-opt");const cb=document.createElement("input");cb.type="checkbox";cb.checked=si<2;cb.dataset.b=bi;cb.dataset.k=k;cb.dataset.s=si;lab.appendChild(cb);
+        const tx=el("span");
+        (sol.etapes.length?sol.etapes:[{code:"à pied",couleur:"#5b6478"}]).forEach(e=>{const c=el("span","alt-chip",e.code||"?");c.style.background=e.couleur&&e.couleur.length>1?e.couleur:"#0A0082";c.style.color=inkOn(c.style.background.startsWith("#")?c.style.background:"#0A0082");tx.appendChild(c);});
+        tx.appendChild(document.createTextNode(" "+altTexte(sol)));
+        tx.appendChild(el("small",null,"≈ "+sol.duree+" min"+(sol.marche?" dont "+sol.marche+" min à pied":"")));
+        lab.appendChild(tx);res.appendChild(lab);});
+    });
   });
-  if(n){const add=el("button","btn primary","Ajouter au message");add.id="altAdd";add.type="button";add.addEventListener("click",()=>altAdd(blocs));res.appendChild(add);}
+  const add=el("button","btn primary","Afficher sur le visuel");add.id="altAdd";add.type="button";add.addEventListener("click",altApply);res.appendChild(add);
 }
-function altAdd(blocs){
-  const chosen=[...$("altRes").querySelectorAll("input[type=checkbox]")].filter(c=>c.checked).map(c=>({b:+c.dataset.b,s:+c.dataset.s}));
-  if(!chosen.length){toast("Cochez au moins une solution.");return;}
-  const paras=(infoRich?JSON.parse(JSON.stringify(infoRich)):[]);
-  if(paras.length&&paras[paras.length-1].length)paras.push([]);
-  const R=(t,b)=>({t,b:!!b,i:false,u:false,c:null});
-  blocs.forEach((bl,bi)=>{const mine=chosen.filter(c=>c.b===bi);if(!mine.length)return;
-    paras.push([{t:"",ico:"annonce",b:false,i:false,u:false},R(" Solutions alternatives entre "+bl.a+" et "+bl.b+" :",true)]);
-    mine.forEach(c=>{const p=altPhrase(bl.sols[c.s]);paras.push([R("• ")].concat(p.runs.map(r=>R(r.t,r.b))).concat([R(p.tail)]));});
-  });
-  setInfos(paras);els.infos.dispatchEvent(new Event("input"));touchDraft();scheduleDraw();
-  toast("Solutions ajoutées au message (visuel et direct).");
+function altApply(){
+  if(!ALT_RES)return;
+  const ck=[...$("altRes").querySelectorAll("input[type=checkbox]")];
+  const blocs=ALT_RES.map((bl,bi)=>({a:bl.a,b:bl.b,
+    aller:bl.aller.filter((_,si)=>ck.some(c=>+c.dataset.b===bi&&c.dataset.k==="aller"&&+c.dataset.s===si&&c.checked)),
+    retour:bl.retour.filter((_,si)=>ck.some(c=>+c.dataset.b===bi&&c.dataset.k==="retour"&&+c.dataset.s===si&&c.checked))}))
+    .filter(bl=>bl.aller.length||bl.retour.length);
+  if(!blocs.length){toast("Cochez au moins une solution.");return;}
+  ALTS={blocs};altUI();scheduleDraw();touchDraft();toast("Solutions affichées sur le visuel (et dans le direct).");
 }
+$("altClear").addEventListener("click",()=>{ALTS=null;altUI();scheduleDraw();touchDraft();});
 $("altBtn").addEventListener("click",altSearch);
 // ═══ Diffusion en direct : lien de consultation qui se met à jour tout seul ═══
 var VIEWER=null,DIFF=null;let diffT=null,diffBusy=false,diffAgain=false;
@@ -3487,7 +3481,7 @@ els.canvas.addEventListener("pointermove",e=>{
   if(_raf)cancelAnimationFrame(_raf);_raf=requestAnimationFrame(()=>{_raf=null;draw();});
 },{capture:true});
 // Bloc titre (« ! TRAFIC INTERROMPU » + « Entre … ») : déplaçable directement dans l'aperçu
-const DRAG_IDS=["infos","title","stations"];
+const DRAG_IDS=["alts","infos","title","stations"];
 const blockAt=p=>DRAG_IDS.find(id=>{const b=BBOX[id];return !!b&&p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;})||null;
 els.canvas.addEventListener("pointerdown",e=>{
   if(editMode||drawTool||view!=="app"||step<2)return;
@@ -3889,6 +3883,54 @@ function drawTitleBlock(paras,yB,ts,maxW){
   ctx.restore();ctx.textAlign="center";
   return{top:y0,bottom:y0+o.h,cw:o.cw,w:o.w,k,small:!!(o.F&&o.F.fs<o.hf*0.999)};
 }
+
+// ── Dessin du bloc « solutions alternatives » ──
+const altModeName=m=>{m=String(m||"").toLowerCase();return m.includes("bus")?"Bus":m.includes("rer")?"RER":m.includes("tram")?"Tram":m.includes("métro")||m.includes("metro")?"Métro":m.includes("train")||m.includes("transilien")?"Train":(m?m.charAt(0).toUpperCase()+m.slice(1):"");};
+function altTexte(sol){
+  if(!sol.etapes.length)return"À pied";
+  return sol.etapes.map((e,i)=>(i?"puis ":"")+altModeName(e.mode)+" "+e.code+" jusqu'à "+e.vers).join(", ");
+}
+function drawAlts(y0){
+  const u=SCALE,dx=OFF.alts.dx||0,gap=40*u,cw=Math.min(1560*u,(W-2*150*u-gap)/2),x0=W/2-cw-gap/2+dx;
+  const hf=30*u,rf=26*u,pad=22*u,chipH=36*u,durW=130*u,rowGap=14*u;
+  let y=y0+(OFF.alts.dy||0);const top=y;
+  ctx.save();ctx.textBaseline="middle";
+  // titre du bloc
+  ctx.font=`800 ${hf}px Lato, Arial`;ctx.fillStyle="#0A0082";ctx.textAlign="center";
+  const ico=ICO_IMG.annonce;const tt="Solutions alternatives";const tw=ctx.measureText(tt).width;
+  if(ico&&ico.complete&&ico.naturalWidth)ctx.drawImage(ico,W/2+dx-tw/2-hf*1.35,y,hf*1.1,hf*1.1);
+  ctx.fillText(tt,W/2+dx,y+hf*0.58);y+=hf*1.6;
+  ALTS.blocs.forEach(bl=>{
+    const cols=[{t:bl.a+"  →  "+bl.b,sols:bl.aller||[]},{t:bl.b+"  →  "+bl.a,sols:bl.retour||[]}];
+    // mesure des lignes de chaque colonne
+    const lay=cols.map(c=>{const rows=c.sols.map(sol=>{
+        ctx.font=`800 ${rf*0.8}px Lato, Arial`;let chipsW=0;const chips=(sol.etapes.length?sol.etapes:[{code:"🚶",couleur:"#5b6478"}]).map(e=>{const w=Math.max(chipH,ctx.measureText(e.code||"?").width+18*u);chipsW+=w+8*u;return{e,w};});
+        const tW=cw-2*pad-chipsW-durW-10*u;ctx.font=`600 ${rf}px Lato, Arial`;
+        const words=altTexte(sol).split(" ");const lines=[];let cur="";words.forEach(w=>{const c=cur?cur+" "+w:w;if(ctx.measureText(c).width<=tW||!cur)cur=c;else{lines.push(cur);cur=w;}});if(cur)lines.push(cur);
+        return{sol,chips,lines,h:Math.max(chipH,lines.length*rf*1.25)};});
+      return{c,rows,h:hf*1.9+rows.reduce((a,r)=>a+r.h+rowGap,0)+pad*0.6};});
+    const ch=Math.max(...lay.map(l=>l.h),hf*1.9+rf*2);
+    lay.forEach((L,ci)=>{const x=x0+ci*(cw+gap);
+      rrect(x,y,cw,ch,18*u);ctx.fillStyle="#fff";ctx.fill();ctx.lineWidth=3*u;ctx.strokeStyle="#0A0082";ctx.stroke();
+      ctx.save();rrect(x,y,cw,ch,18*u);ctx.clip();ctx.fillStyle="#0A0082";ctx.fillRect(x,y,cw,hf*1.6);ctx.restore();
+      ctx.font=`800 ${hf}px Lato, Arial`;ctx.fillStyle="#fff";ctx.textAlign="center";
+      let ht=L.c.t;while(ctx.measureText(ht).width>cw-2*pad&&ht.length>8)ht=ht.slice(0,-2);ctx.fillText(ht===L.c.t?ht:ht+"…",x+cw/2,y+hf*0.82);
+      let ry=y+hf*1.9;
+      if(!L.rows.length){ctx.font=`600 ${rf}px Lato, Arial`;ctx.fillStyle="#5b6478";ctx.textAlign="left";ctx.fillText("Aucune solution retenue",x+pad,ry+rf*0.6);}
+      L.rows.forEach(R=>{let cx=x+pad;const cy=ry+R.h/2;
+        R.chips.forEach(({e,w})=>{rrect(cx,cy-chipH/2,w,chipH,8*u);ctx.fillStyle=e.couleur&&e.couleur.length>1?e.couleur:"#0A0082";ctx.fill();
+          ctx.font=`900 ${rf*0.8}px Lato, Arial`;ctx.fillStyle=inkOn(ctx.fillStyle.length===7?ctx.fillStyle:"#0A0082");ctx.textAlign="center";ctx.fillText(e.code||"?",cx+w/2,cy+1*u);cx+=w+8*u;});
+        ctx.font=`600 ${rf}px Lato, Arial`;ctx.fillStyle="#1e2230";ctx.textAlign="left";
+        const ly0=cy-(R.lines.length-1)*rf*1.25/2;R.lines.forEach((l,i)=>ctx.fillText(l,cx+6*u,ly0+i*rf*1.25));
+        ctx.textAlign="right";ctx.font=`800 ${rf}px Lato, Arial`;ctx.fillStyle="#0A0082";ctx.fillText("≈ "+R.sol.duree+" min",x+cw-pad,cy-(R.sol.marche?rf*0.35:0));
+        if(R.sol.marche){ctx.font=`600 ${rf*0.68}px Lato, Arial`;ctx.fillStyle="#5b6478";ctx.fillText("dont "+R.sol.marche+" min à pied",x+cw-pad,cy+rf*0.55);}
+        ry+=R.h+rowGap;});
+    });
+    y+=ch+24*u;
+  });
+  ctx.restore();ctx.textAlign="center";
+  return{x:x0,y:top,w:2*cw+gap,h:y-top-24*u};
+}
 // Pancarte « AAHS » (circuit des avertisseurs d'alarmes hors service) au-dessus d'une station
 function aahsSize(sp,isTerm){
   const r=isTerm?_mR*1.5:_mR;
@@ -4049,6 +4091,9 @@ function draw(){
   }else BBOX.infos=null;
   {
   }
+  // solutions alternatives : deux colonnes (aller / retour) par tronçon, bloc déplaçable
+  if(ALTS&&ALTS.blocs&&ALTS.blocs.length){const r=drawAlts(yB+20*SCALE);if(r){_hoverBox('alts',r.x-16*SCALE,r.y-16*SCALE,r.w+32*SCALE,r.h+32*SCALE);yB=r.y+r.h+30*SCALE-(OFF.alts.dy||0);}}
+  else BBOX.alts=null;
   // liste des stations fermées : panneaux nominatifs RATP, croix rouge à gauche du nom
   BBOX.stations=null;
   if(chosen.length&&(isFerme||isFerme20)){
