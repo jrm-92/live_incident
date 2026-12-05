@@ -2507,6 +2507,7 @@ function afterChange(){
   $("btnNext").disabled=v.block.length>0||exporting;
   setHint(v.block[0]||"");
   if(step===1)renderStepperOnly();
+  if(step===2&&typeof altVisible==="function")altVisible();
   scheduleDraw();
 }
 function renderStepperOnly(){
@@ -3711,7 +3712,7 @@ function buildPlan(){
   _lw=Math.max(7*SCALE,Math.min(sp*0.08,14*SCALE));
   // hauteur réservée aux libellés (selon la police adaptative + nom le plus long)
   ctx.font=`700 ${_lf}px Lato, Arial`;
-  const _big=els.type.value==="Interruption de trafic";
+  const _big=false;
   let maxLabelW=0,maxLabelW0=0;LIST.forEach(s=>splitName(s).forEach(p=>{const w=ctx.measureText(p).width;maxLabelW0=Math.max(maxLabelW0,w);maxLabelW=Math.max(maxLabelW,w*(_big&&selectedStations.has(s)?BIG_LABEL*1.1:1));}));
   const labelReach=Math.min(maxLabelW*0.7071+(_mR+22*SCALE),320*SCALE)+(els.type.value==="Circuit des avertisseurs d'alarmes HS"&&selectedStations.size?aahsSize(sp,false).h:0);
   const gap=fork?Math.max(30*SCALE,Math.min(labelReach*0.25,55*SCALE)):0;
@@ -3908,6 +3909,28 @@ function drawTitleBlock(paras,yB,ts,maxW){
 }
 
 
+
+// ── stations non desservies (interruption) : listées sous le titre ──
+function stationsNonDesservies(){
+  if(els.type.value!=="Interruption de trafic")return[];
+  const out=[];sortedSegs().forEach(([a,b])=>{if(a===b)return;const p=pathBetween(currentLineId,a,b);p.slice(1,-1).forEach(n=>{if(!out.includes(n))out.push(n);});});
+  return out;
+}
+function drawNonDesservies(list,y,maxW){
+  const u=SCALE,fs=24*u,dx=OFF.title.dx||0;ctx.save();ctx.textBaseline="middle";
+  const lab=list.length>1?list.length+" stations non desservies : ":"Station non desservie : ";
+  ctx.font=`700 ${fs}px Lato, Arial`;const lw=ctx.measureText(lab).width;
+  const items=list.map(n=>{ctx.font=`800 ${fs}px Lato, Arial`;return{n,w:ctx.measureText(n).width};});
+  const xw=fs*1.05,gap=fs*1.1;
+  // découpage en lignes centrées
+  const lines=[[]];let cur=lw;items.forEach(it=>{const w=xw+it.w+gap;if(cur+w>maxW&&lines[lines.length-1].length){lines.push([]);cur=0;}lines[lines.length-1].push(it);cur+=w;});
+  lines.forEach((L,li)=>{const tot=(li?0:lw)+L.reduce((a,it)=>a+xw+it.w+gap,0)-gap;let x=W/2+dx-tot/2;const yy=y+li*fs*1.5;
+    if(!li){ctx.font=`700 ${fs}px Lato, Arial`;ctx.fillStyle="#5b6478";ctx.textAlign="left";ctx.fillText(lab,x,yy);x+=lw;}
+    L.forEach(it=>{const r=fs*0.3;ctx.strokeStyle="#D90429";ctx.lineWidth=fs*0.14;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x+fs*0.1,yy-r);ctx.lineTo(x+fs*0.1+2*r,yy+r);ctx.moveTo(x+fs*0.1+2*r,yy-r);ctx.lineTo(x+fs*0.1,yy+r);ctx.stroke();
+      x+=xw;ctx.font=`800 ${fs}px Lato, Arial`;ctx.fillStyle="#0A0082";ctx.textAlign="left";ctx.fillText(it.n,x,yy);x+=it.w+gap;});});
+  ctx.restore();ctx.textAlign="center";
+  return y+(lines.length-1)*fs*1.5+fs*0.7;
+}
 // ═══ Annonce voyageurs « À dire » : texte généré par sens de circulation ═══
 // articles devant les noms de stations : de / du / des / d' — à / au / aux
 function stDe(n){n=String(n);if(/^Les\s/.test(n))return"des "+n.slice(4);if(/^Le\s/.test(n))return"du "+n.slice(3);if(/^(La\s|L')/.test(n))return"de "+n;if(/^[AEIOUYÉÈÊÂÎÔ]/i.test(n))return"d'"+n; /* pas de « d' » devant un h aspiré : de Havre-Caumartin */return"de "+n;}
@@ -3941,7 +3964,7 @@ function annonceCols(){
         runs.push(R(". "));}
       else runs.push(R("Nous vous invitons à emprunter les autres lignes du réseau. "));
       runs.push(R("Merci de votre compréhension."));
-      return{sens,arrow,runs,reports:sols||[],titre:"Pour rejoindre "+cible};};
+      return{sens,arrow,runs,reports:sols||[],titre:"Pour rejoindre "+cible,term};};
     const first=segs[0],last=segs[segs.length-1];
     const bA=bloc.find(x=>x.a===first[0]&&x.b===first[1]),bR=bloc.find(x=>x.a===last[0]&&x.b===last[1]);
     // vers l'extrémité « haute » de la liste : terminus = première borne rencontrée
@@ -3985,13 +4008,13 @@ function drawDirBlock(y0){
   // mise en page ; on réduit tout si le bloc ne tient pas dans la hauteur disponible
   const mesure=k=>{hf=30*u*k;af=27*u*k;rf=25*u*k;pad=24*u*k;chipH=38*u*k;durW=120*u*k;rowGap=12*u*k;hh=hf*1.7;
   lay=cols.map(c=>{
-    let F=null;if(c.runs)F=fitRich([c.runs],cw-2*pad,7,af,af*0.7);
+    let F=null;if(c.runs)F=fitRich([c.runs],cw-2*pad-af*1.25-12*u,7,af,af*0.7);
     const rows=(c.reports||[]).map(sol=>{ctx.font=`900 ${rf*0.82}px Lato, Arial`;let chipsW=0;
       const chips=(sol.etapes.length?sol.etapes:[{code:"à pied",couleur:"#5b6478"}]).map(e=>{const w=Math.max(chipH,ctx.measureText(e.code||"?").width+18*u);chipsW+=w+8*u;return{e,w};});
       const tW=cw-2*pad-chipsW-durW-10*u;ctx.font=`600 ${rf}px Lato, Arial`;
       const words=altTexte(sol).split(" ");const lines=[];let cur="";words.forEach(w=>{const t=cur?cur+" "+w:w;if(ctx.measureText(t).width<=tW||!cur)cur=t;else{lines.push(cur);cur=w;}});if(cur)lines.push(cur);
       return{sol,chips,lines:lines.slice(0,2),h:Math.max(chipH,Math.min(2,lines.length)*rf*1.25)};});
-    const annH=F?(20*u+F.lines.length*F.fs*1.32):0;
+    const annH=(F?F.lines.length*F.fs*1.32:0)+(c.term?af*0.95*1.85:0);
     const repH=rows.length?(36*u+rows.reduce((a,r)=>a+r.h+rowGap,0)):0;
     return{c,F,rows,annH,repH,h:hh+pad*0.6+annH+(annH&&repH?14*u:0)+repH+pad*0.6};});
   ch=Math.max(...lay.map(l=>l.h));};
@@ -4002,11 +4025,19 @@ function drawDirBlock(y0){
     // en-tête : « Sens … » avec la flèche du sens de marche
     ctx.fillStyle="#fff";ctx.textAlign="center";ctx.font=`800 ${hf}px Lato, Arial`;
     const ht=L.c.titre||((L.c.arrow==="↔"?"":"Sens ")+L.c.sens);let t=ht;while(ctx.measureText(t+"   "+L.c.arrow).width>cw-2*pad&&t.length>6)t=t.slice(0,-2);
-    ctx.fillText((t===ht?t:t+"…")+(L.c.arrow==="↔"?"":"   "+L.c.arrow),x+cw/2,y+hh/2+1*u);
+    ctx.fillText(t===ht?t:t+"…",x+cw/2,y+hh/2+1*u);
     y+=hh+pad*0.6;
+    if(L.c.term){ // terminus provisoire de la rame, avec sa plaque SP
+      const tf=af*0.95,ty=y+tf*0.7;ctx.textAlign="left";
+      ctx.font=`700 ${tf}px Lato, Arial`;ctx.fillStyle="#5b6478";const lab="Terminus provisoire : ";ctx.fillText(lab,x+pad,ty);let tx=x+pad+ctx.measureText(lab).width;
+      ctx.font=`900 ${tf}px Lato, Arial`;ctx.fillStyle="#D90429";ctx.fillText(L.c.term,tx,ty);tx+=ctx.measureText(L.c.term).width+12*u;
+      rrect(tx,ty-tf*0.62,tf*1.9,tf*1.24,5*u);ctx.fillStyle="#0A0082";ctx.fill();ctx.fillStyle="#fff";ctx.font=`900 ${tf*0.72}px Lato, Arial`;ctx.textAlign="center";ctx.fillText("SP",tx+tf*0.95,ty+1*u);
+      y+=tf*1.5;ctx.fillStyle="#dce0ec";ctx.fillRect(x+pad,y-tf*0.2,cw-2*pad,2*u);y+=tf*0.35;}
     if(L.F){
-      ctx.textAlign="left";ctx.font=`900 ${17*u}px Montserrat, Lato, Arial`;ctx.fillStyle="#D90429";ctx.fillText("À DIRE",x+pad,y+6*u);y+=20*u;
-      L.F.lines.forEach((ln,i)=>{let xx=x+pad;const yy=y+L.F.fs*0.66+i*L.F.fs*1.32;
+      const ic=ICO_IMG.annonce,isz=L.F.fs*1.25,ind=isz+12*u;
+      if(ic&&ic.complete&&ic.naturalWidth)ctx.drawImage(ic,x+pad,y+L.F.fs*0.66-isz/2,isz,isz);
+      ctx.textAlign="left";
+      L.F.lines.forEach((ln,i)=>{let xx=x+pad+ind;const yy=y+L.F.fs*0.66+i*L.F.fs*1.32;
         ln.forEach(k=>{ctx.font=k.f||richFont(k,L.F.fs);ctx.fillStyle=k.c||"#1e2230";ctx.fillText(k.t,xx,yy);xx+=k.w;});});
       y+=L.F.lines.length*L.F.fs*1.32;
       if(L.rows.length){y+=14*u;ctx.fillStyle="#dce0ec";ctx.fillRect(x+pad,y-7*u,cw-2*pad,2*u);}
@@ -4193,7 +4224,7 @@ function draw(){
         ctx.strokeStyle="#fff";ctx.lineWidth=lw+3*SCALE;cr();ctx.strokeStyle="#E2001A";ctx.lineWidth=lw;cr();}
       });
     const _isAahs=typeLow==="circuit des avertisseurs d'alarmes hs";
-    Object.keys(pos).forEach(name=>{const p=pos[name];drawLabel(name,p.x,p.y,p.isTerm,p.below,(_isAahs&&selectedStations.has(name))?aahsSize(plan.sp,p.isTerm).h:0,_isInt&&!p.isTerm&&selectedStations.has(name)&&(redDeg[name]||0)===1&&!(LINES[currentLineId].fork&&!LINES[currentLineId].fork.trunk.slice(0,-1).includes(name)));});
+    Object.keys(pos).forEach(name=>{const p=pos[name];drawLabel(name,p.x,p.y,p.isTerm,p.below,(_isAahs&&selectedStations.has(name))?aahsSize(plan.sp,p.isTerm).h:0,false);});
     if(_isAahs)Object.keys(pos).forEach(name=>{const p=pos[name];if(selectedStations.has(name))drawAAHS(p.x,p.y,p.isTerm,plan.sp,p.below);});
     // « SP » (service provisoire) : stations encadrant le tronçon d'une interruption de trafic
     if(typeLow==="interruption de trafic"){
@@ -4214,6 +4245,7 @@ function draw(){
   const _TB=drawTitleBlock(titleRich||plainToRich(titre||""),yB,_ts,_maxTW-(titleFmt.frame?90*SCALE:0));
   if(_TB){_tbw=_TB.w;yB=_TB.bottom+40*_TB.k+(titleFmt.frame?(/^m:/.test(titleFmt.frame)?30:22)*SCALE:0);textOver.titre=_TB.small?"small":false;
     drawFrameBox(titleFmt.frame,W/2-_TB.cw/2,_TB.top-6*SCALE,_TB.cw,_TB.bottom-_TB.top+12*SCALE);}
+  {const nd=stationsNonDesservies();if(nd.length){const r=drawNonDesservies(nd,yB-16*SCALE,_maxTW);yB=r+24*SCALE;}}
   ctx.restore();
   const _hoverBox=(id,bx,by,bw,bh)=>{regBox(id,bx,by,bw,bh);
     if(_dragHover===id&&!_cleanRender&&!editMode){ctx.save();ctx.setLineDash([14*SCALE,10*SCALE]);ctx.lineWidth=3*SCALE;ctx.strokeStyle="rgba(10,0,130,.55)";rrect(bx,by,bw,bh,12*SCALE);ctx.stroke();ctx.restore();}};
@@ -4306,7 +4338,7 @@ function draw(){
 
   if(typeof drawStickers==='function')drawStickers();
   ctx.font=`${22*SCALE}px Lato, Arial`;ctx.fillStyle="#9aa0ad";ctx.textAlign="left";ctx.textBaseline="alphabetic";
-  ctx.fillText("Date et heure : "+nowStamp()+(LIVE.on&&LIVE.data?"  ·  Rames : position estimée d'après les prochains passages (PRIM), "+hhmmss(LIVE.data.ts):""),60*SCALE,H-44*SCALE);
+  if(LIVE.on&&LIVE.data)ctx.fillText("Rames : position estimée d'après les prochains passages (PRIM), "+hhmmss(LIVE.data.ts),60*SCALE,H-44*SCALE);
 
   // === Bulle "BESOIN D'AIDE ?" — très arrondie (pill), queue à droite, largeur = QR ===
   if(SHOW_HELP_BUBBLE&&!HIDDEN.has('bubble')){
