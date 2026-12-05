@@ -3618,7 +3618,6 @@ function drawLiveTrains(pos,sp){
     const x=A.x+(B.x-A.x)*f,y=A.y+(B.y-A.y)*f,ang=Math.atan2(B.y-A.y,B.x-A.x);
     const dir=Math.cos(ang)>=0?1:-1; // vers la droite : au-dessus de la ligne ; vers la gauche : en dessous
     let oy=dir>0?-(_mR*1.5+h*0.62):(_mR*1.5+h*0.62);
-    if(dir<0){const z=spZ.find(z=>Math.abs(z.x-x)<w/2+30*SCALE);if(z)oy=Math.max(oy,z.below+8*SCALE+h/2-y);}
     ctx.save();ctx.translate(x,y+oy);ctx.scale(dir,1);drawMiniMetro(w,h);ctx.restore();});
   ctx.restore();
 }
@@ -3723,7 +3722,7 @@ function buildPlan(){
   // noms sous la branche du bas : seulement ceux de cette branche (jamais agrandis)
   let maxBelow=0;if(fork)L.fork.branchB.forEach(s=>splitName(s).forEach(p=>{maxBelow=Math.max(maxBelow,ctx.measureText(p).width);}));
   const reachBelow=Math.min((fork?maxBelow:maxLabelW0)*0.7071+(_mR+22*SCALE),320*SCALE);
-  const planBottom=fork?(yL+gap+reachBelow):(yL+_mR*1.5+12*SCALE);
+  const planBottom=fork?(yL+gap+reachBelow):(yL+_mR*1.5+12*SCALE+(typeof LIVE!=="undefined"&&LIVE.on&&els.type.value==="Interruption de trafic"?_mR*3.2:0));
   // positions
   const planWidth=sp*Math.max(cols-1,1);
   const pos={},edges=[],termini=[];const xS=Math.round((W-planWidth)/2+(OFF.plan?.dx||0));
@@ -4130,7 +4129,7 @@ function drawAAHS(x,yLine,isTerm,sp,below){
 // Avant gare : communication en bas ; après gare : communication en haut.
 function drawSPBadge(name,x,yLine,isTerm,below){
   const u=SCALE,bw=56*u,bh=44*u,apres=spPos[name]==="apres";
-  const gap=_mR*(isTerm?1.5:1)+9*u;
+  const gap=_mR*(isTerm?1.5:1)+9*u+(typeof LIVE!=="undefined"&&LIVE.on?_mR*3.2:0); // rames en direct : la plaque descend sous la voie des rames
   const cx=x,cy=below?yLine-gap-bh/2:yLine+gap+bh/2,x0=cx-bw/2,y0=cy-bh/2;
   ctx.save();
   rrect(x0,y0,bw,bh,4*u);ctx.fillStyle="#0A0082";ctx.fill();
