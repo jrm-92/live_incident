@@ -3941,7 +3941,7 @@ function annonceCols(){
         runs.push(R(". "));}
       else runs.push(R("Nous vous invitons à emprunter les autres lignes du réseau. "));
       runs.push(R("Merci de votre compréhension."));
-      return{sens,arrow,runs,reports:sols||[]};};
+      return{sens,arrow,runs,reports:sols||[],titre:"Pour rejoindre "+cible};};
     const first=segs[0],last=segs[segs.length-1];
     const bA=bloc.find(x=>x.a===first[0]&&x.b===first[1]),bR=bloc.find(x=>x.a===last[0]&&x.b===last[1]);
     // vers l'extrémité « haute » de la liste : terminus = première borne rencontrée
@@ -3972,7 +3972,7 @@ function drawDirBlock(y0){
   if(!cols){ // annonce masquée : reports seuls (si présents)
     if(!(ALTS&&ALTS.blocs&&ALTS.blocs.length))return null;
     const bl=ALTS.blocs[0],{lo,hi}=sensNoms(),flip=!!LINES[currentLineId].forkLeft;
-    cols=[{sens:hi,arrow:flip?"←":"→",runs:null,reports:bl.aller||[]},{sens:lo,arrow:flip?"→":"←",runs:null,reports:bl.retour||[]}];if(flip)cols.reverse();
+    cols=[{sens:hi,arrow:flip?"←":"→",runs:null,reports:bl.aller||[],titre:"Pour rejoindre "+bl.b},{sens:lo,arrow:flip?"→":"←",runs:null,reports:bl.retour||[],titre:"Pour rejoindre "+bl.a}];if(flip)cols.reverse();
     cols=cols.filter(c=>c.reports.length);if(!cols.length)return null;
   }else cols.forEach(c=>{if(!(ALTS&&ALTS.blocs))c.reports=[];});
   const u=SCALE,dx=OFF.alts.dx||0,gap=44*u,n=cols.length;
@@ -4001,7 +4001,7 @@ function drawDirBlock(y0){
     ctx.save();rrect(x,y,cw,ch,18*u);ctx.clip();ctx.fillStyle="#0A145A";ctx.fillRect(x,y,cw,hh);ctx.restore();
     // en-tête : « Sens … » avec la flèche du sens de marche
     ctx.fillStyle="#fff";ctx.textAlign="center";ctx.font=`800 ${hf}px Lato, Arial`;
-    const ht=(L.c.arrow==="↔"?"":"Sens ")+L.c.sens;let t=ht;while(ctx.measureText(t+"   "+L.c.arrow).width>cw-2*pad&&t.length>6)t=t.slice(0,-2);
+    const ht=L.c.titre||((L.c.arrow==="↔"?"":"Sens ")+L.c.sens);let t=ht;while(ctx.measureText(t+"   "+L.c.arrow).width>cw-2*pad&&t.length>6)t=t.slice(0,-2);
     ctx.fillText((t===ht?t:t+"…")+(L.c.arrow==="↔"?"":"   "+L.c.arrow),x+cw/2,y+hh/2+1*u);
     y+=hh+pad*0.6;
     if(L.F){
