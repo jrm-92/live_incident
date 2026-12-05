@@ -10,6 +10,7 @@
 //   DELETE /diffusion/<id>       termine la diffusion (en-tête X-Cle obligatoire)
 //   GET    /direct               incident en cours sur chaque ligne -> { lignes: { "9": { id, maj, titre } } }
 //   GET    /direct/<ligne>       diffusion en cours sur une ligne   -> { id, maj, visuel } ou { aucun: true }
+//   GET    /alternative?ligne=9&de=<station>&a=<station>   itinéraires de remplacement sans la ligne coupée
 //   GET    /infotrafic           perturbations officielles en cours (hors ascenseurs) -> { ts, lignes: { "9": [ { titre, texte, effet, gravite, couleur, debut, fin } ] } }
 
 const LIGNES = {
@@ -101,6 +102,70 @@ async function infotrafic(env, json) {
   return json(out);
 }
 
+// ── Solutions alternatives (API Calculateur / Navitia : recherche d'itinéraires en évitant la ligne coupée) ──
+const cacheAlt = new Map();
+const NAV = "https://prim.iledefrance-mobilites.fr/marketplace/v2/navitia";
+async function navitia(env, chemin, params) {
+  const u = new URL(NAV + chemin);
+  for (const [k, v] of params) u.searchParams.append(k, v);
+  const r = await fetch(u, { headers: { apikey: env.PRIM_KEY } });
+  if (!r.ok) throw new Error("PRIM a répondu " + r.status);
+  return r.json();
+}
+// station de la ligne coupée la plus proche du nom de l'outil (mots en commun), sinon recherche générale
+const motsDe = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\([^)]*\)/g, " ").split(/[^a-z0-9]+/).filter(w => w.length > 1 && !["de", "la", "le", "les", "du", "des", "et"].includes(w));
+const cacheZones = new Map();
+async function zonesLigne(env, code) {
+  const c = cacheZones.get(code); if (c && Date.now() - c.t < 86400000) return c.z;
+  const d = await navitia(env, "/lines/line:IDFM:" + code + "/stop_areas", [["count", "200"]]);
+  const z = (d.stop_areas || []).map(o => ({ id: o.id, nom: o.name, mots: motsDe(o.name) }));
+  cacheZones.set(code, { t: Date.now(), z }); return z;
+}
+async function zoneArret(env, nom, code) {
+  const m = motsDe(nom); let best = null, score = 0;
+  for (const z of await zonesLigne(env, code)) {
+    const commun = m.filter(w => z.mots.includes(w)).length;
+    const sc = commun * 10 - Math.abs(z.mots.length - m.length);
+    if (commun && sc > score) { score = sc; best = z; }
+  }
+  if (best) return { id: best.id, nom: best.nom };
+  const d = await navitia(env, "/pt_objects", [["q", String(nom).replace(/[–—]/g, "-")], ["type[]", "stop_area"], ["count", "5"]]);
+  const o = (d.pt_objects || [])[0];
+  if (o) return { id: o.id, nom: o.name };
+  throw new Error("Station introuvable : " + nom);
+}
+const propre = n => String(n || "").replace(/\s*\([^)]*\)\s*$/, "");
+async function alternative(env, json, url) {
+  const ligne = url.searchParams.get("ligne"), de = url.searchParams.get("de"), a = url.searchParams.get("a");
+  const code = LIGNES[ligne];
+  if (!code || !de || !a) return json({ erreur: "Paramètres attendus : ligne, de, a" }, 400);
+  const k = ligne + "|" + de + "|" + a, c = cacheAlt.get(k);
+  if (c && Date.now() - c.t < 120000) return json(c.d);
+  try {
+    const [A, B] = await Promise.all([zoneArret(env, de, code), zoneArret(env, a, code)]);
+    const d = await navitia(env, "/journeys", [["from", A.id], ["to", B.id], ["forbidden_uris[]", "line:IDFM:" + code], ["count", "5"], ["max_nb_transfers", "2"], ["data_freshness", "realtime"]]);
+    const vus = new Set(), sols = [];
+    for (const j of d.journeys || []) {
+      const etapes = [];let marche = 0;
+      for (const s of j.sections || []) {
+        if (s.type === "public_transport") {
+          const di = s.display_informations || {};
+          etapes.push({ mode: di.commercial_mode || di.physical_mode || "", code: di.code || "", couleur: di.color ? "#" + di.color : "", depuis: propre(s.from && s.from.name), vers: propre(s.to && s.to.name), direction: propre(di.direction) });
+        } else if (s.type === "street_network" || s.type === "transfer") marche += Math.round((s.duration || 0) / 60);
+      }
+      const duree = Math.round((j.duration || 0) / 60);
+      if (!etapes.length && duree > 25) continue; // à pied : seulement si c'est court
+      if (etapes.length && marche > 15) continue;  // trop de marche
+      const cle = etapes.map(e => e.mode + e.code).join(">") || "pied";
+      if (vus.has(cle)) continue; vus.add(cle);
+      sols.push({ duree, marche, etapes });
+    }
+    const out = { de: propre(A.nom), a: propre(B.nom), solutions: sols.slice(0, 4) };
+    cacheAlt.set(k, { t: Date.now(), d: out });
+    return json(out);
+  } catch (e) { return json({ erreur: e.message }, 502); }
+}
+
 async function diffusion(req, env, json, chemin) {
   if (!env.DIFFUSIONS) return json({ erreur: "Stockage DIFFUSIONS non relié au relais" }, 500);
   const m = chemin.match(/^\/diffusion(?:\/([a-z0-9]{6,20}))?$/);
@@ -179,6 +244,10 @@ export default {
     const json = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
     const url = new URL(req.url);
     if (url.pathname.startsWith("/diffusion")) return diffusion(req, env, json, url.pathname.replace(/\/$/, ""));
+    if (url.pathname === "/alternative") {
+      if (!env.PRIM_KEY) return json({ erreur: "Clé PRIM_KEY manquante dans les réglages du relais" }, 500);
+      return alternative(env, json, url);
+    }
     if (url.pathname === "/infotrafic") {
       if (!env.PRIM_KEY) return json({ erreur: "Clé PRIM_KEY manquante dans les réglages du relais" }, 500);
       return infotrafic(env, json);

@@ -608,6 +608,16 @@
   @media(max-width:999px){#bankGrid,#bankBox label.import-btn{display:none !important;}
   }
 
+  /* ── Solution alternative ── */
+  .alt-zone{margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--panel-2);}
+  .alt-zone .btn{width:100%;}
+  .alt-seg{font-size:13px;font-weight:800;color:var(--night);margin:10px 0 4px;}
+  .alt-opt{display:flex;gap:8px;align-items:flex-start;padding:8px;border:1px solid var(--border);border-radius:10px;background:#fff;margin:6px 0;cursor:pointer;font-size:14px;line-height:1.35;}
+  .alt-opt input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:var(--night);}
+  .alt-opt b{color:var(--night);}
+  .alt-opt small{display:block;color:var(--muted);font-size:12px;}
+  .alt-chip{display:inline-block;min-width:22px;padding:0 5px;border-radius:5px;color:#fff;font-weight:900;font-size:12px;text-align:center;margin-right:3px;}
+  #altAdd{margin-top:6px;}
   /* ── Diffusion en direct ── */
   .diff-zone{margin-top:16px;padding-top:12px;border-top:1px solid var(--border);}
   .diff-zone .btn.primary{width:100%;}
@@ -959,6 +969,12 @@
           <textarea id="infos" maxlength="500" hidden></textarea>
           <div class="fmt-bar" id="infosFmt" role="group" aria-label="Mise en forme du texte"></div>
           <div class="field-hint" id="infosHint"><span id="infosMsg"></span><span id="infosCount">0 / 500</span></div>
+        </div>
+        <div class="alt-zone hidden" id="altZone">
+          <h2 class="sec">Solution alternative</h2>
+          <p class="note" style="margin-top:0" id="altIntro">Itinéraires de remplacement calculés par Île-de-France Mobilités, sans la ligne coupée.</p>
+          <button class="btn" id="altBtn" type="button">Proposer une solution alternative</button>
+          <div id="altRes"></div>
         </div>
         <div class="field hidden" id="interRow">
           <label class="fld" for="interSel">Schéma d'interstation <span class="opt">(facultatif)</span></label>
@@ -2434,7 +2450,7 @@ function renderStep(){
   nxt.disabled=v.block.length>0||exporting;
   setHint(v.block[0]||"");
   if(step===2)updateStep2Texts();
-  if(step===3){updateTextHints();refreshInterDropdown();}
+  if(step===3){updateTextHints();refreshInterDropdown();altVisible();}
   {const st=$("imgStrip");if(st)st.classList.toggle("hidden",step!==3);updateSelBar();}
   if(step===4)renderRecap();
   updateStep1UI();updateTopCtx();
@@ -2783,6 +2799,58 @@ window.addEventListener("pagehide",flushDraft);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flushDraft();});
 
 
+
+// ═══ Solution alternative (itinéraires sans la ligne coupée, via le relais) ═══
+function altVisible(){const z=$("altZone");if(!z)return;const m=curModel();z.classList.toggle("hidden",!(m&&m.v==="Interruption de trafic"&&sortedSegs().some(([a,b])=>a!==b)));}
+const altMode=m=>{m=String(m||"").toLowerCase();return m.includes("bus")?"Bus":m.includes("rer")?"RER":m.includes("tram")?"Tram":m.includes("métro")||m.includes("metro")?"Métro":m.includes("train")||m.includes("transilien")?"Train":(m?m.charAt(0).toUpperCase()+m.slice(1):"");};
+function altPhrase(s){
+  if(!s.etapes.length)return{runs:[{t:"À pied",b:true}],tail:" (≈ "+s.duree+" min)"};
+  const runs=[];
+  s.etapes.forEach((e,i)=>{if(i)runs.push({t:", puis "});runs.push({t:altMode(e.mode)+" "+e.code,b:true});
+    runs.push({t:(i===0?" de "+e.depuis:"")+" jusqu'à "+e.vers});});
+  return{runs,tail:" (≈ "+s.duree+" min)"};
+}
+async function altSearch(){
+  const res=$("altRes"),segs=sortedSegs().filter(([a,b])=>a!==b);
+  if(!RELAIS_PRIM){toast("Le relais n'est pas configuré.");return;}
+  res.innerHTML="<p class='note'>Recherche des itinéraires…</p>";$("altBtn").disabled=true;
+  const blocs=[];
+  try{
+    for(const [a,b] of segs){
+      const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/alternative?ligne="+encodeURIComponent(currentLineId)+"&de="+encodeURIComponent(a)+"&a="+encodeURIComponent(b),{cache:"no-store"});
+      const d=await r.json();if(!r.ok||d.erreur)throw new Error(d.erreur||("HTTP "+r.status));
+      blocs.push({a,b,sols:d.solutions||[]});
+    }
+  }catch(e){res.innerHTML="";res.appendChild(el("p","note","Recherche impossible : "+(e.message||e)));$("altBtn").disabled=false;return;}
+  $("altBtn").disabled=false;res.innerHTML="";
+  let n=0;
+  blocs.forEach((bl,bi)=>{
+    res.appendChild(el("div","alt-seg","Entre "+bl.a+" et "+bl.b));
+    if(!bl.sols.length){res.appendChild(el("p","note","Aucun itinéraire trouvé."));return;}
+    bl.sols.forEach((s,si)=>{
+      const lab=el("label","alt-opt");const cb=document.createElement("input");cb.type="checkbox";cb.checked=si<2;cb.dataset.b=bi;cb.dataset.s=si;lab.appendChild(cb);
+      const tx=el("span");
+      s.etapes.forEach(e=>{const c=el("span","alt-chip",e.code||"?");c.style.background=e.couleur&&e.couleur!=="#"?e.couleur:"#0A0082";tx.appendChild(c);});
+      const p=altPhrase(s);const t=el("span");p.runs.forEach(r=>t.appendChild(r.b?el("b",null,r.t):document.createTextNode(r.t)));tx.appendChild(t);
+      tx.appendChild(el("small",null,"≈ "+s.duree+" min"+(s.marche?" dont "+s.marche+" min à pied":"")));
+      lab.appendChild(tx);res.appendChild(lab);n++;});
+  });
+  if(n){const add=el("button","btn primary","Ajouter au message");add.id="altAdd";add.type="button";add.addEventListener("click",()=>altAdd(blocs));res.appendChild(add);}
+}
+function altAdd(blocs){
+  const chosen=[...$("altRes").querySelectorAll("input[type=checkbox]")].filter(c=>c.checked).map(c=>({b:+c.dataset.b,s:+c.dataset.s}));
+  if(!chosen.length){toast("Cochez au moins une solution.");return;}
+  const paras=(infoRich?JSON.parse(JSON.stringify(infoRich)):[]);
+  if(paras.length&&paras[paras.length-1].length)paras.push([]);
+  const R=(t,b)=>({t,b:!!b,i:false,u:false,c:null});
+  blocs.forEach((bl,bi)=>{const mine=chosen.filter(c=>c.b===bi);if(!mine.length)return;
+    paras.push([{t:"",ico:"annonce",b:false,i:false,u:false},R(" Solutions alternatives entre "+bl.a+" et "+bl.b+" :",true)]);
+    mine.forEach(c=>{const p=altPhrase(bl.sols[c.s]);paras.push([R("• ")].concat(p.runs.map(r=>R(r.t,r.b))).concat([R(p.tail)]));});
+  });
+  setInfos(paras);els.infos.dispatchEvent(new Event("input"));touchDraft();scheduleDraw();
+  toast("Solutions ajoutées au message (visuel et direct).");
+}
+$("altBtn").addEventListener("click",altSearch);
 // ═══ Diffusion en direct : lien de consultation qui se met à jour tout seul ═══
 var VIEWER=null,DIFF=null;let diffT=null,diffBusy=false,diffAgain=false;
 const diffLink=id=>location.origin+location.pathname+"?voir="+id;
