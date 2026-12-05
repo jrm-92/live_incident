@@ -386,11 +386,12 @@
   #masterQuitBtn{min-height:44px;}
 
   /* superpositions */
-  .fs{position:fixed;inset:0;z-index:100;background:#000;display:flex;flex-direction:column;}
-  .fs-bar{display:flex;align-items:center;gap:8px;padding:calc(8px + var(--sat)) calc(10px + var(--sar)) 8px calc(10px + var(--sal));background:#0a0f1c;color:#fff;font-weight:700;font-size:14px;}
+  .fs{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;z-index:100;background:#fff;}
+  .fs-bar{position:absolute;left:0;right:0;top:0;z-index:2;transition:opacity .3s;display:flex;align-items:center;gap:8px;padding:calc(8px + var(--sat)) calc(10px + var(--sar)) 8px calc(10px + var(--sal));background:rgba(10,15,28,.85);color:#fff;font-weight:700;font-size:14px;}
+  .fs.idle .fs-bar{opacity:0;pointer-events:none;}
   .fs-bar span{flex:1;}
   .fs-bar .btn{min-height:44px;background:#1b2740;border-color:#34456b;color:#fff;font-size:14px;padding:6px 14px;}
-  .fs-scroll{flex:1;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;-webkit-overflow-scrolling:touch;padding:0 calc(0px + var(--sar)) var(--sab) calc(0px + var(--sal));}
+  .fs-scroll{position:absolute;inset:0;overflow:auto;display:flex;align-items:center;justify-content:center;-webkit-overflow-scrolling:touch;padding:var(--sat) var(--sar) var(--sab) var(--sal);box-sizing:border-box;}
   .fs-scroll canvas{display:block;background:#fff;flex:none;}
   .fs-scroll.zoom{display:block;}
   .fs-scroll.zoom canvas{width:260% !important;height:auto !important;max-width:none;}
@@ -1121,7 +1122,7 @@
 
 <!-- plein écran -->
 <div class="fs hidden" id="fsOverlay" role="dialog" aria-modal="true" aria-label="Aperçu plein écran">
-  <div class="fs-bar"><span>Plein écran · tournez l'appareil ou zoomez</span><button class="btn" id="fsZoom" type="button">Zoom</button><button class="btn" id="fsClose" type="button">Fermer ✕</button></div>
+  <div class="fs-bar"><span>Tournez l'appareil · touchez l'image pour afficher ces boutons</span><button class="btn" id="fsZoom" type="button">Zoom</button><button class="btn" id="fsClose" type="button">Fermer ✕</button></div>
   <div class="fs-scroll" id="fsScroll"><canvas id="fsCanvas" width="1920" height="1080"></canvas></div>
 </div>
 
@@ -2687,9 +2688,11 @@ async function ensureFonts(){
 function renderClean(){const was=editMode;if(was)editMode=false;_cleanRender=true;draw();_cleanRender=false;return()=>{if(was)editMode=true;draw();};}
 // Plein écran : le visuel est ajusté à la taille de l'écran (sans déborder), en vrai plein écran quand le navigateur le permet
 function fitFullscreen(){
-  const sc=$("fsScroll"),c=$("fsCanvas");
+  const sc=$("fsScroll"),c=$("fsCanvas"),ov=$("fsOverlay"),vv=window.visualViewport;
+  // zone réellement visible (sous la barre de Safari)
+  if(vv){ov.style.top=vv.offsetTop+"px";ov.style.left=vv.offsetLeft+"px";ov.style.width=vv.width+"px";ov.style.height=vv.height+"px";}
   if(sc.classList.contains("zoom")){c.style.width="";c.style.height="";return;}
-  const aw=sc.clientWidth,ah=sc.clientHeight;if(!aw||!ah)return;
+  const cs=getComputedStyle(sc),aw=sc.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ah=sc.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);if(!aw||!ah)return;
   const r=c.width/c.height;let w=aw,h=aw/r;if(h>ah){h=ah;w=ah*r;}
   c.style.width=Math.floor(w)+"px";c.style.height=Math.floor(h)+"px";
 }
@@ -2709,7 +2712,7 @@ async function openFullscreen(){
   await ensureFonts();
   fsCopy();clearInterval(fsTimer);fsTimer=setInterval(()=>{if($("fsOverlay").classList.contains("hidden")){clearInterval(fsTimer);return;}fsCopy();},1000);
   $("fsScroll").classList.remove("zoom");$("fsZoom").textContent="Zoom";
-  const ov=$("fsOverlay");ov.classList.remove("hidden");document.body.classList.add("no-scroll");
+  const ov=$("fsOverlay");ov.classList.remove("hidden");document.body.classList.add("no-scroll");fsShowBar();
   try{if(ov.requestFullscreen&&!document.fullscreenElement)await ov.requestFullscreen({navigationUI:"hide"});}catch(e){}
   try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock("landscape");}catch(e){}
   fitFullscreen();requestAnimationFrame(fitFullscreen);setTimeout(fitFullscreen,300);
@@ -2722,6 +2725,11 @@ function closeFullscreen(){
   try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();}catch(e){}
 }
 $("dockFs").addEventListener("click",openFullscreen);
+// barre du plein écran : masquée automatiquement, réapparaît au toucher
+let fsBarT=null;
+function fsShowBar(){const ov=$("fsOverlay");ov.classList.remove("idle");clearTimeout(fsBarT);fsBarT=setTimeout(()=>{if(!$("fsScroll").classList.contains("zoom"))ov.classList.add("idle");},2200);}
+$("fsScroll").addEventListener("click",fsShowBar);
+if(window.visualViewport)visualViewport.addEventListener("resize",()=>{if(!$("fsOverlay").classList.contains("hidden"))fitFullscreen();});
 $("fsClose").addEventListener("click",closeFullscreen);
 $("fsZoom").addEventListener("click",()=>{const z=$("fsScroll").classList.toggle("zoom");$("fsZoom").textContent=z?"Ajuster":"Zoom";fitFullscreen();});
 window.addEventListener("resize",()=>{if(!$("fsOverlay").classList.contains("hidden"))fitFullscreen();});
