@@ -608,6 +608,9 @@
   @media(max-width:999px){#bankGrid,#bankBox label.import-btn{display:none !important;}
   }
 
+  .more-opts{margin-top:14px;}
+  .more-opts>summary{font-weight:800;color:var(--night);}
+  .merge-title{margin:22px 0 10px;padding-top:16px;border-top:2px solid var(--border);font-size:20px;color:var(--night);}
   /* ── Solution alternative ── */
   .alt-zone{margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--panel-2);}
   .alt-zone .btn{width:100%;}
@@ -953,8 +956,7 @@
 
       <!-- Étape 3 : informations -->
       <div class="card step hidden" id="step3">
-        <h1 class="step-title">Informations</h1>
-        <p class="step-sub">Le texte apparaît sur le visuel. L'aperçu se met à jour à chaque saisie.</p>
+        <h2 class="merge-title">Texte du visuel</h2>
         <select id="type" class="hidden" aria-hidden="true" tabindex="-1"></select>
         <div class="field" id="titreField">
           <label class="fld" id="titreLbl" for="titreEd">Titre de l'incident <span class="req" aria-hidden="true">*</span></label>
@@ -983,6 +985,9 @@
           <select id="interSel"></select>
           <div class="field-hint"><span id="interMsg"></span></div>
         </div>
+        <details class="adv more-opts" id="moreOpts">
+          <summary>Options avancées : retouches, images, QR codes</summary>
+          <div class="adv-body">
         <div class="edit-zone">
           <h2 class="sec">Retouches (facultatif)</h2>
           <p class="note" style="margin-top:0">Déplacer un élément, ajouter du texte ou dessiner directement sur l'aperçu.</p>
@@ -1010,6 +1015,8 @@
             <p class="note" style="margin-top:6px">Les images importées restent sur cet appareil (dans le brouillon) et ne sont envoyées nulle part.</p>
             <div class="bank" id="bankGrid"></div>
             <div class="stk-list" id="stkList"></div>
+          </div>
+        </details>
           </div>
         </details>
         <p class="note">La date et l'heure du visuel sont ajoutées automatiquement au moment du téléchargement.</p>
@@ -1814,7 +1821,7 @@ const IMG_FOR={"Ralentissement provisoire":"ralentissement_provisoire.png","Serv
 const INTER_FILES=[];
 const INTER_LINE="9";
 const K_DR="li.drafts.v1",K_RC="li.recents.v1",K_DOCK="li.dock.v1";
-const STEPS=["Modèle","Stations","Infos","Aperçu"];
+const STEPS=["Modèle","Stations et texte","Infos","Aperçu"];
 
 let view="home",step=1,listKind="drafts",navDepth=0,suppressNav=false;
 let modelChosen=false,pickMode="troncon",pickTouched=false,pendingStart=null;
@@ -2059,7 +2066,8 @@ function onStationTap(name){
       if(si>=0){trafficSegs.splice(si,1);syncSelFromSegs();}
       else{if(!trafficSegs.length)selectedStations.clear();pendingStart=name;}
     }else if(pendingStart===name){pendingStart=null;if(!trafficSegs.length){trafficSegs.push([name,name]);syncSelFromSegs();}}
-    else{trafficSegs.push([pendingStart,name]);pendingStart=null;syncSelFromSegs();}
+    else{trafficSegs.push([pendingStart,name]);pendingStart=null;syncSelFromSegs();
+      setTimeout(()=>{const t=document.querySelector("#step2 .merge-title");if(t)t.scrollIntoView({behavior:"smooth",block:"start"});},350);}
   }else if(pickMode==="troncon"){
     if(pendingStart===null){pendingStart=name;selectedStations.clear();}
     else if(pendingStart===name){pendingStart=null;selectedStations.clear();selectedStations.add(name);}
@@ -2266,8 +2274,9 @@ function goHome(opts){flushDraft();if(editMode)$("masterQuitBtn").click();showVi
 function goStep(n,opts){
   opts=opts||{};
   n=Math.max(1,Math.min(4,n));
-  if(!opts.force&&n>step){const b=firstBlock(n-1);if(b){setHint(b.msg);if(b.step!==step)goStep(b.step,{});return false;}}
-  if(step===3&&n!==3&&editMode)$("masterQuitBtn").click();
+  if(n===3)n=step===4?2:(step<2?2:4);
+  if(!opts.force&&n>step){const b=firstBlock(n-1);if(b){setHint(b.msg);const bs=b.step===3?2:b.step;if(bs!==step)goStep(bs,{});return false;}}
+  if(step===2&&n!==2&&editMode)$("masterQuitBtn").click();
   step=n;
   renderStep();
   if(view!=="app")showView("app",{noPush:true});
@@ -2401,7 +2410,7 @@ function makeRich(p,o){
   ed.addEventListener("paste",e=>{e.preventDefault();const t=(e.clipboardData||window.clipboardData).getData("text/plain");document.execCommand("insertText",false,t);});
   ed.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&/^[biu]$/i.test(e.key)){e.preventDefault();apply({b:"bold",i:"italic",u:"underline"}[e.key.toLowerCase()]);}});
   ed.addEventListener("keyup",save);ed.addEventListener("mouseup",save);
-  document.addEventListener("selectionchange",()=>{if(view==="app"&&step===3)syncState();});
+  document.addEventListener("selectionchange",()=>{if(view==="app"&&step===2)syncState();});
   if(o.label)o.label.addEventListener("click",e=>{e.preventDefault();ed.focus();});
   bar.addEventListener("mousedown",e=>{if(e.target.closest("button"))e.preventDefault();});
   bar.querySelectorAll(".fmt-ddbtn").forEach(btn=>{btn.addEventListener("pointerdown",save);
@@ -2428,34 +2437,37 @@ function setInfos(rich){RICH.infos.set(rich);}
 function setTitre(rich){RICH.titre.set(rich);}
 function syncInfoFmtUI(){RICH.infos.syncUI();RICH.titre.syncUI();}
 syncInfoFmtUI();
+// Étapes simplifiées : 1 Modèle · 2 Stations et texte (ancienne étape 3 fusionnée) · 3 Aperçu (= étape interne 4)
+(function fusionEtapes(){const s2=$("step2"),s3=$("step3");while(s3.firstChild)s2.appendChild(s3.firstChild);})();
+const VIS_STEPS=[1,2,4];
 function renderStep(){
+  if(step===3)step=2;
   for(let i=1;i<=4;i++)$("step"+i).classList.toggle("hidden",i!==step);
   els.app.dataset.step=String(step);
   $("previewDock").classList.toggle("hidden",step<2);
   $("stepnav").classList.remove("hidden");
   // barre d'étapes
   const st=$("stepper");st.innerHTML="";
-  for(let i=1;i<=4;i++){
+  VIS_STEPS.forEach((i,vi)=>{
     const li=document.createElement("li");li.className=i===step?"cur":(i<step?"done":"");
     const b=el("button");b.type="button";
     const reach=i<=step||!firstBlock(i-1);
     b.disabled=!reach;
     if(i===step)b.setAttribute("aria-current","step");
-    b.appendChild(el("span","num",i<step?"✓":String(i)));b.appendChild(el("span","lbl",STEPS[i-1]));
-    b.setAttribute("aria-label","Étape "+i+" : "+STEPS[i-1]);
+    b.appendChild(el("span","num",i<step?"✓":String(vi+1)));b.appendChild(el("span","lbl",STEPS[i-1]));
+    b.setAttribute("aria-label","Étape "+(vi+1)+" : "+STEPS[i-1]);
     b.addEventListener("click",()=>{if(i!==step)goStep(i);});
     li.appendChild(b);st.appendChild(li);
-  }
+  });
   // boutons
   $("btnPrev").classList.toggle("hidden",step===1);
   const nxt=$("btnNext");
-  nxt.textContent=["Choisir les stations ›","Saisir les informations ›","Voir l'aperçu ›","Télécharger l'image"][step-1];
-  const v=validate(step);
+  nxt.textContent=["Choisir les stations ›","Voir l'aperçu ›","Voir l'aperçu ›","Télécharger l'image"][step-1];
+  const v=step===2?{block:[...validate(2).block,...validate(3).block],warn:[]}:validate(step);
   nxt.disabled=v.block.length>0||exporting;
   setHint(v.block[0]||"");
-  if(step===2)updateStep2Texts();
-  if(step===3){updateTextHints();refreshInterDropdown();altVisible();}
-  {const st=$("imgStrip");if(st)st.classList.toggle("hidden",step!==3);updateSelBar();}
+  if(step===2){updateStep2Texts();updateTextHints();refreshInterDropdown();altVisible();}
+  {const st=$("imgStrip");if(st)st.classList.toggle("hidden",step!==2);updateSelBar();}
   if(step===4)renderRecap();
   updateStep1UI();updateTopCtx();
   $("topTitle").textContent=(curModel()&&view==="app")?curModel().label:"";
@@ -2498,7 +2510,7 @@ function afterChange(){
   scheduleDraw();
 }
 function renderStepperOnly(){
-  $("stepper").querySelectorAll("li").forEach((li,idx)=>{const i=idx+1;li.querySelector("button").disabled=!(i<=step||!firstBlock(i-1));});
+  $("stepper").querySelectorAll("li").forEach((li,idx)=>{const i=VIS_STEPS[idx];li.querySelector("button").disabled=!(i<=step||!firstBlock(i-1));});
 }
 function renderRecap(){
   const m=curModel(),dl=$("recap");dl.innerHTML="";
@@ -2599,7 +2611,7 @@ function loadSnapshot(s,draftId,startStep){
   curDraftId=draftId;
   if(!VIEWER){DIFF=s.diff&&s.diff.id&&s.diff.cle?{id:s.diff.id,cle:s.diff.cle}:null;diffUI();}
   restoring=false;
-  let st=Math.max(1,Math.min(4,startStep));while(st>1&&firstBlock(st-1))st--;
+  let st=Math.max(1,Math.min(4,startStep));if(st===3)st=2;while(st>1&&firstBlock(st-1))st--;if(st===3)st=2;
   step=st;showView("app");renderStep();
   scheduleDraw();
 }
@@ -3083,7 +3095,7 @@ function buildBank(){
 // Barre de l'image sélectionnée (mobile) : taille et suppression sans glisser
 function updateSelBar(){
   const bar=$("selBar");if(!bar)return;
-  if(step!==3||!stickers.length){bar.classList.add("hidden");return;}
+  if(step!==2||!stickers.length){bar.classList.add("hidden");return;}
   const n=selList().length;bar.classList.remove("hidden");bar.classList.toggle("idle",!n);
   $("selBarTxt").textContent=n?(n>1?n+" images sélectionnées":"Image sélectionnée"):"Touchez une image sur l'aperçu pour la modifier ou la supprimer.";
 }
@@ -3513,7 +3525,7 @@ function endStkDrag(e){if(!stkDrag)return;e.stopImmediatePropagation();stkDrag=n
 els.canvas.addEventListener("pointerup",endStkDrag,{capture:true});
 els.canvas.addEventListener("pointercancel",endStkDrag,{capture:true});
 document.addEventListener("keydown",e=>{
-  if(view!=="app"||step<3)return;
+  if(view!=="app"||step<2)return;
   const t=e.target.tagName;if(t==="INPUT"||t==="TEXTAREA"||t==="SELECT"||e.target.isContentEditable)return;
   if(editMode&&_mode!=="select")return;
   const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
