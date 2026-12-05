@@ -4062,6 +4062,8 @@ function drawDirBlock(y0){
     return{c,F,rows,annH,repH,h:hh+pad*0.6+annH+(annH&&repH?14*u:0)+repH+pad*0.6};});
   ch=Math.max(...lay.map(l=>l.h));};
   let k=1;mesure(k);for(let i=0;i<24&&ch>avail&&k>0.36;i++){k*=0.93;mesure(k);}
+  // place libre en bas : on agrandit les cartes pour mieux occuper l'écran (sans dépasser)
+  if(ch<avail*0.86){for(let i=0;i<30&&k<1.9;i++){const k2=k*1.04;mesure(k2);if(ch>avail*0.94){mesure(k);break;}k=k2;}}
   lay.forEach((L,ci)=>{const x=x0+ci*(cw+gap);let y=top;
     rrect(x,y,cw,ch,18*u);ctx.fillStyle="#fff";ctx.fill();ctx.lineWidth=3*u;ctx.strokeStyle="#0A145A";ctx.stroke();
     ctx.save();rrect(x,y,cw,ch,18*u);ctx.clip();ctx.fillStyle="#0A145A";ctx.fillRect(x,y,cw,hh);ctx.restore();
