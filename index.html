@@ -2729,6 +2729,7 @@ $("dockFs").addEventListener("click",openFullscreen);
 let fsBarT=null;
 function fsShowBar(){const ov=$("fsOverlay");ov.classList.remove("idle");clearTimeout(fsBarT);fsBarT=setTimeout(()=>{if(!$("fsScroll").classList.contains("zoom"))ov.classList.add("idle");},2200);}
 $("fsScroll").addEventListener("click",fsShowBar);
+$("fsOverlay").addEventListener("mousemove",fsShowBar);
 if(window.visualViewport)visualViewport.addEventListener("resize",()=>{if(!$("fsOverlay").classList.contains("hidden"))fitFullscreen();});
 $("fsClose").addEventListener("click",closeFullscreen);
 $("fsZoom").addEventListener("click",()=>{const z=$("fsScroll").classList.toggle("zoom");$("fsZoom").textContent=z?"Ajuster":"Zoom";fitFullscreen();});
