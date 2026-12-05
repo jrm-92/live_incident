@@ -3955,8 +3955,9 @@ function annonceCols(){
     const segs=sortedSegs().filter(([a,b])=>a!==b);if(!segs.length)return null;
     const entre=[];segs.forEach(([a,b],i)=>{if(i)entre.push(R(i===segs.length-1?", ainsi qu'entre ":", entre "));else entre.push(R("entre "));entre.push(S(a),R(" et "),S(b));});
     const bloc=ALTS&&ALTS.blocs?ALTS.blocs:[];
-    const mk=(sens,arrow,term,cible,sols)=>{
-      const runs=[R("Mesdames et Messieurs, en raison d'un incident, le trafic est interrompu ")].concat(entre,[R(". Ce train aura pour terminus "),S(term),R(". ")]);
+    const mk=(sens,arrow,term,cible,sols,retour)=>{
+      const dir=stDe(retour),dArt=dir.slice(0,dir.length-retour.length+(/^(des|du) /.test(dir)?(retour.split(" ")[0].length+1):0));
+      const runs=[R("Mesdames et Messieurs, en raison d'un incident, le trafic est interrompu ")].concat(entre,[R(". Ce train aura pour terminus "),S(term),R(" et repartira en direction "+dir.slice(0,dir.indexOf(dir.replace(/^(de |du |des |d')/,"")))),S(dir.replace(/^(de |du |des |d')/,"")),R(". ")]);
       if(sols&&sols.length){{const [ar,nm]=stAp(cible);runs.push(R("Pour vous rendre "+ar),S(nm),R(", empruntez "));}
         sols.slice(0,2).forEach((sol,k)=>{if(k)runs.push(R(" ou "));
           if(!sol.etapes.length){runs.push(R("le chemin à pied"));return;}
@@ -3964,12 +3965,12 @@ function annonceCols(){
         runs.push(R(". "));}
       else runs.push(R("Nous vous invitons à emprunter les autres lignes du réseau. "));
       runs.push(R("Merci de votre compréhension."));
-      return{sens,arrow,runs,reports:sols||[],titre:"Pour rejoindre "+cible,term};};
+      return{sens,arrow,runs,reports:sols||[],titre:"Pour rejoindre "+cible,term,retour};};
     const first=segs[0],last=segs[segs.length-1];
     const bA=bloc.find(x=>x.a===first[0]&&x.b===first[1]),bR=bloc.find(x=>x.a===last[0]&&x.b===last[1]);
     // vers l'extrémité « haute » de la liste : terminus = première borne rencontrée
-    cols.push(mk(hi,flip?"←":"→",first[0],first[1],bA?bA.aller:[]));
-    cols.push(mk(lo,flip?"→":"←",last[1],last[0],bR?bR.retour:[]));
+    cols.push(mk(hi,flip?"←":"→",first[0],first[1],bA?bA.aller:[],lo));
+    cols.push(mk(lo,flip?"→":"←",last[1],last[0],bR?bR.retour:[],hi));
     if(flip)cols.reverse();
   }else if(m.kind==="traffic"){
     const segs=sortedSegs().filter(([a,b])=>a!==b);if(!segs.length)return null;
@@ -4028,11 +4029,18 @@ function drawDirBlock(y0){
     ctx.fillText(t===ht?t:t+"…",x+cw/2,y+hh/2+1*u);
     y+=hh+pad*0.6;
     if(L.c.term){ // terminus provisoire de la rame, avec sa plaque SP
-      const tf=af*0.95,ty=y+tf*0.7;ctx.textAlign="left";
+      let tf=af*0.95;
+      {const larg=f=>{ctx.font=`700 ${f}px Lato, Arial`;let w=ctx.measureText("Terminus provisoire : ").width+(L.c.retour?ctx.measureText("· repart vers ").width:0);
+        ctx.font=`900 ${f}px Lato, Arial`;w+=ctx.measureText(L.c.term).width+(L.c.retour?ctx.measureText(L.c.retour).width:0);return w+f*1.9+26*u;};
+       while(larg(tf)>cw-2*pad&&tf>af*0.6)tf*=0.95;}
+      const ty=y+af*0.95*0.7;ctx.textAlign="left";
       ctx.font=`700 ${tf}px Lato, Arial`;ctx.fillStyle="#5b6478";const lab="Terminus provisoire : ";ctx.fillText(lab,x+pad,ty);let tx=x+pad+ctx.measureText(lab).width;
       ctx.font=`900 ${tf}px Lato, Arial`;ctx.fillStyle="#D90429";ctx.fillText(L.c.term,tx,ty);tx+=ctx.measureText(L.c.term).width+12*u;
       rrect(tx,ty-tf*0.62,tf*1.9,tf*1.24,5*u);ctx.fillStyle="#0A0082";ctx.fill();ctx.fillStyle="#fff";ctx.font=`900 ${tf*0.72}px Lato, Arial`;ctx.textAlign="center";ctx.fillText("SP",tx+tf*0.95,ty+1*u);
-      y+=tf*1.5;ctx.fillStyle="#dce0ec";ctx.fillRect(x+pad,y-tf*0.2,cw-2*pad,2*u);y+=tf*0.35;}
+      if(L.c.retour){tx+=tf*1.9+14*u;ctx.textAlign="left";ctx.font=`700 ${tf}px Lato, Arial`;ctx.fillStyle="#5b6478";const rl="· repart vers ";
+        let rn=L.c.retour;ctx.fillText(rl,tx,ty);const rx=tx+ctx.measureText(rl).width;ctx.font=`900 ${tf}px Lato, Arial`;
+        while(rn.length>4&&rx+ctx.measureText(rn).width>x+cw-pad)rn=rn.slice(0,-2);ctx.fillStyle="#0A0082";ctx.fillText(rn===L.c.retour?rn:rn+"…",rx,ty);}
+      y+=af*0.95*1.5;ctx.fillStyle="#dce0ec";ctx.fillRect(x+pad,y-af*0.19,cw-2*pad,2*u);y+=af*0.33;}
     if(L.F){
       const ic=ICO_IMG.annonce,isz=L.F.fs*1.25,ind=isz+12*u;
       if(ic&&ic.complete&&ic.naturalWidth)ctx.drawImage(ic,x+pad,y+L.F.fs*0.66-isz/2,isz,isz);
@@ -4245,7 +4253,6 @@ function draw(){
   const _TB=drawTitleBlock(titleRich||plainToRich(titre||""),yB,_ts,_maxTW-(titleFmt.frame?90*SCALE:0));
   if(_TB){_tbw=_TB.w;yB=_TB.bottom+40*_TB.k+(titleFmt.frame?(/^m:/.test(titleFmt.frame)?30:22)*SCALE:0);textOver.titre=_TB.small?"small":false;
     drawFrameBox(titleFmt.frame,W/2-_TB.cw/2,_TB.top-6*SCALE,_TB.cw,_TB.bottom-_TB.top+12*SCALE);}
-  {const nd=stationsNonDesservies();if(nd.length){const r=drawNonDesservies(nd,yB-16*SCALE,_maxTW);yB=r+24*SCALE;}}
   ctx.restore();
   const _hoverBox=(id,bx,by,bw,bh)=>{regBox(id,bx,by,bw,bh);
     if(_dragHover===id&&!_cleanRender&&!editMode){ctx.save();ctx.setLineDash([14*SCALE,10*SCALE]);ctx.lineWidth=3*SCALE;ctx.strokeStyle="rgba(10,0,130,.55)";rrect(bx,by,bw,bh,12*SCALE);ctx.stroke();ctx.restore();}};
