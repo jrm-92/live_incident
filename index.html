@@ -339,7 +339,19 @@
   .dock-head h2{margin:0;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brand);font-weight:800;flex:1;}
   .dock-head .btn{min-height:40px;padding:6px 10px;font-size:13px;}
   #liveBtn[aria-pressed="true"]{background:var(--night);border-color:var(--night);color:#fff;}
-  #liveSlotM #liveBtn{display:flex;width:100%;min-height:48px;margin-top:10px;font-size:16px;justify-content:center;align-items:center;gap:8px;}
+  /* interrupteur « Trafic en direct » */
+  .live-sw{display:flex;align-items:center;gap:12px;margin:4px 0 14px;padding:10px 14px;border:1.5px solid var(--border-strong);border-radius:12px;background:#fff;cursor:pointer;}
+  .live-sw-txt{flex:1;min-width:0;line-height:1.25;}
+  .live-sw-txt b{display:block;font-size:16px;color:var(--night);}
+  .live-sw-txt small{display:block;font-size:12.5px;color:var(--muted);}
+  .live-sw input{position:absolute;opacity:0;width:1px;height:1px;}
+  .live-sw-ui{flex:none;position:relative;width:52px;height:30px;border-radius:15px;background:#c8cdd8;transition:background .2s;}
+  .live-sw-ui::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s;}
+  .live-sw input:checked+.live-sw-ui{background:#00A650;}
+  .live-sw input:checked+.live-sw-ui::after{transform:translateX(22px);}
+  .live-sw input:focus-visible+.live-sw-ui{outline:3px solid var(--brand);outline-offset:2px;}
+  .live-sw.err{border-color:#E2001A;}
+  @media(max-width:999px){#liveBtn{display:none !important;}}
   #liveBtn.err{border-color:#E2001A;color:#E2001A;}
   .dock-live{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);}
   .dock-live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);}
@@ -931,6 +943,8 @@
       <!-- Étape 2 : stations -->
       <div class="card step hidden" id="step2">
         <h1 class="step-title">Stations concernées</h1>
+        <label class="live-sw" id="liveSwRow"><span class="live-sw-txt"><b>Trafic en direct</b><small>Position estimée des rames sur le plan</small></span>
+          <input type="checkbox" id="liveSw" role="switch" aria-label="Trafic en direct"><span class="live-sw-ui" aria-hidden="true"></span></label>
         <p class="step-sub" id="step2Hint"></p>
         <div id="thermoBox">
           <div class="seg" id="pickMode" role="group" aria-label="Mode de sélection">
@@ -1097,7 +1111,6 @@
             </span>
           </div>
           <div class="img-strip hidden" id="imgStrip" aria-label="Images à ajouter au visuel"></div>
-          <div id="liveSlotM"></div>
           <div class="dock-foot" id="dockFoot">Aperçu réduit · fichier exporté : 3840 × 2160 px</div>
         </div>
       </div>
@@ -3570,7 +3583,8 @@ async function liveFetch(){
   }catch(e){LIVE.err="Rames en direct indisponibles ("+(e.message||e)+")";}
   liveUI();scheduleDraw();
 }
-function liveUI(){const b=$("liveBtn");if(!b)return;b.setAttribute("aria-pressed",String(LIVE.on));b.classList.toggle("err",!!(LIVE.on&&LIVE.err));
+function liveUI(){const sw=$("liveSw");if(sw){sw.checked=LIVE.on;$("liveSwRow").classList.toggle("err",!!(LIVE.on&&LIVE.err));}
+  const b=$("liveBtn");if(!b)return;b.setAttribute("aria-pressed",String(LIVE.on));b.classList.toggle("err",!!(LIVE.on&&LIVE.err));
   b.title=LIVE.err||(LIVE.on&&LIVE.data?"Données PRIM de "+hhmmss(LIVE.data.ts)+" (mise à jour toutes les 30 s)":"Afficher la position estimée des rames (temps réel PRIM)");
   if(LIVE.on&&LIVE.err&&typeof toast==="function")toast(LIVE.err);}
 function liveToggle(on){
@@ -3580,10 +3594,7 @@ function liveToggle(on){
   liveUI();scheduleDraw();
 }
 $("liveBtn").addEventListener("click",()=>liveToggle(!LIVE.on));
-// téléphone / tablette : bouton « Trafic en direct » sous l'aperçu, en grand ; ordinateur : dans l'en-tête de l'aperçu
-{const btn=$("liveBtn"),home=btn.parentNode,next=btn.nextSibling,mq=matchMedia("(max-width:999px)");
- const place=()=>{if(mq.matches)$("liveSlotM").appendChild(btn);else home.insertBefore(btn,next);};
- place();mq.addEventListener?mq.addEventListener("change",place):mq.addListener(place);}
+$("liveSw").addEventListener("change",e=>liveToggle(e.target.checked));
 // parcours (liste de stations) menant à une destination, dans le sens de circulation
 function liveRoute(dest,stopsWithData){
   const L=LINES[currentLineId];
