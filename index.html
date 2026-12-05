@@ -4016,7 +4016,7 @@ function drawDirBlock(y0){
   // mise en page ; on réduit tout si le bloc ne tient pas dans la hauteur disponible
   const mesure=k=>{hf=30*u*k;af=27*u*k;rf=25*u*k;pad=24*u*k;chipH=38*u*k;durW=120*u*k;rowGap=12*u*k;hh=hf*1.7;
   lay=cols.map(c=>{
-    let F=null;if(c.runs)F=fitRich([c.runs],cw-2*pad-af*1.25-12*u,7,af,af*0.7);
+    let F=null;if(c.runs)F=fitRich([c.runs],cw-2*pad,7,af,af*0.7);
     const rows=(c.reports||[]).map(sol=>{ctx.font=`900 ${rf*0.82}px Lato, Arial`;let chipsW=0;
       const chips=(sol.etapes.length?sol.etapes:[{code:"à pied",couleur:"#5b6478"}]).map(e=>{const w=Math.max(chipH,ctx.measureText(e.code||"?").width+18*u);chipsW+=w+8*u;return{e,w};});
       const tW=cw-2*pad-chipsW-durW-10*u;ctx.font=`600 ${rf}px Lato, Arial`;
@@ -4038,8 +4038,7 @@ function drawDirBlock(y0){
     y+=hh+pad*0.6;
 
     if(L.F){
-      const ic=ICO_IMG.annonce,isz=L.F.fs*1.25,ind=isz+12*u;
-      if(ic&&ic.complete&&ic.naturalWidth)ctx.drawImage(ic,x+pad,y+L.F.fs*0.66-isz/2,isz,isz);
+      const ind=0;
       ctx.textAlign="left";
       L.F.lines.forEach((ln,i)=>{let xx=x+pad+ind;const yy=y+L.F.fs*0.66+i*L.F.fs*1.32;
         ln.forEach(k=>{ctx.font=k.f||richFont(k,L.F.fs);ctx.fillStyle=k.c||"#1e2230";ctx.fillText(k.t,xx,yy);xx+=k.w;});});
