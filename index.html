@@ -339,6 +339,7 @@
   .dock-head h2{margin:0;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brand);font-weight:800;flex:1;}
   .dock-head .btn{min-height:40px;padding:6px 10px;font-size:13px;}
   #liveBtn[aria-pressed="true"]{background:var(--night);border-color:var(--night);color:#fff;}
+  #liveSlotM #liveBtn{display:flex;width:100%;min-height:48px;margin-top:10px;font-size:16px;justify-content:center;align-items:center;gap:8px;}
   #liveBtn.err{border-color:#E2001A;color:#E2001A;}
   .dock-live{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);}
   .dock-live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);}
@@ -1096,6 +1097,7 @@
             </span>
           </div>
           <div class="img-strip hidden" id="imgStrip" aria-label="Images à ajouter au visuel"></div>
+          <div id="liveSlotM"></div>
           <div class="dock-foot" id="dockFoot">Aperçu réduit · fichier exporté : 3840 × 2160 px</div>
         </div>
       </div>
@@ -2612,6 +2614,7 @@ function loadSnapshot(s,draftId,startStep){
   ANN_ON=s.ann!==false;if($("annOn"))$("annOn").checked=ANN_ON;
   ALTS=s.alts&&Array.isArray(s.alts.blocs)?JSON.parse(JSON.stringify(s.alts)):null;if(typeof altUI==="function")altUI();
   curDraftId=draftId;
+  if(typeof buildThermo==="function"&&!VIEWER){buildThermo();}
   if(!VIEWER){DIFF=s.diff&&s.diff.id&&s.diff.cle?{id:s.diff.id,cle:s.diff.cle}:null;diffUI();}
   restoring=false;
   let st=Math.max(1,Math.min(4,startStep));if(st===3)st=2;while(st>1&&firstBlock(st-1))st--;if(st===3)st=2;
@@ -3577,6 +3580,10 @@ function liveToggle(on){
   liveUI();scheduleDraw();
 }
 $("liveBtn").addEventListener("click",()=>liveToggle(!LIVE.on));
+// téléphone / tablette : bouton « Trafic en direct » sous l'aperçu, en grand ; ordinateur : dans l'en-tête de l'aperçu
+{const btn=$("liveBtn"),home=btn.parentNode,next=btn.nextSibling,mq=matchMedia("(max-width:999px)");
+ const place=()=>{if(mq.matches)$("liveSlotM").appendChild(btn);else home.insertBefore(btn,next);};
+ place();mq.addEventListener?mq.addEventListener("change",place):mq.addListener(place);}
 // parcours (liste de stations) menant à une destination, dans le sens de circulation
 function liveRoute(dest,stopsWithData){
   const L=LINES[currentLineId];
