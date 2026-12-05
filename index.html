@@ -3879,12 +3879,15 @@ function drawTitleBlock(paras,yB,ts,maxW){
     o.bh=o.F?o.F.lines.length*o.lhT:0;
     o.h=o.bh+(o.lh?(o.F?o.pad*0.6:0)+o.lh:0);return o;};
   let o=M();for(let n=0;n<40&&o.w>maxW;n++){k*=0.94;o=M();}
+  // une seule ligne de titre + un seul tronçon : tout sur une ligne si la place le permet
+  const sepG=46*k,inline=!!(o.F&&o.F.lines.length===1&&segs.length===1&&!vRow&&o.hw+sepG+o.segW[0]<=maxW-2*o.pad);
+  if(inline){const iw=o.hw+sepG+o.segW[0];o.cw=iw;o.w=iw+2*o.pad;o.bh=0;o.h=Math.max(o.lhT,o.ph);}
   const y0=yB+16*k;
   ctx.save();ctx.textBaseline="middle";
-  if(o.F){o.F.lines.forEach((L,i)=>{const lw=L.reduce((a,t)=>a+t.w,0);let x=W/2-lw/2;const y=y0+o.lhT*(i+0.5);
+  if(o.F){o.F.lines.forEach((L,i)=>{const lw=L.reduce((a,t)=>a+t.w,0);let x=inline?W/2-o.cw/2:W/2-lw/2;const y=inline?y0+o.h/2:y0+o.lhT*(i+0.5);
     L.forEach(t=>{if(t.ico){const im=ICO_IMG[t.ico],sz=o.F.fs*1.08;if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,x+(t.w-sz)/2-o.F.fs*0.08,y-sz/2,sz,sz);x+=t.w;return;}
       ctx.font=t.f;ctx.fillStyle=t.c||RED;ctx.textAlign="left";ctx.fillText(t.t,x,y+o.F.fs*0.04);if(t.u)ctx.fillRect(x,y+o.F.fs*0.55,t.w,Math.max(2,o.F.fs*0.07));x+=t.w;});});}
-  const top=y0+o.bh+(o.F&&o.lh?o.pad*0.6:0),lx=W/2-o.r2w/2;
+  const top=inline?y0+o.h/2-o.ph/2:y0+o.bh+(o.F&&o.lh?o.pad*0.6:0),lx=inline?W/2-o.cw/2+o.hw+sepG-(o.lw-o.segW[0])/2:W/2-o.r2w/2;
   ctx.textAlign="left";
   segs.forEach((l,si)=>{
     const {names,seps}=parts(l);let x=lx+(o.lw-o.segW[si])/2;const yy=top+si*(o.ph+o.rowG)+o.ph/2;
@@ -3896,7 +3899,7 @@ function drawTitleBlock(paras,yB,ts,maxW){
       ctx.fillStyle="#fff";ctx.fillText(part,x+o.px,yy+o.sf*0.05);x+=pw;
       if(i<names.length-1){x+=o.arG;const sp=seps[i];
         if(sp==="↔"){ctx.font=`500 ${o.lf}px Lato, Arial`;ctx.fillStyle=INK;ctx.fillText("et",x,yy+o.lf*0.04);x+=o.etW;}
-        else{drawOneArrow(x,yy,o.arW,o.sf*0.9,RED,sp==="→"?1:-1);x+=o.arW;}
+        else{drawOneArrow(x,yy,o.arW,o.sf*0.9,INK,sp==="→"?1:-1);x+=o.arW;}
         x+=o.arG;}
     });
   });
@@ -3959,12 +3962,13 @@ function annonceCols(){
     const entre=[];segs.forEach(([a,b],i)=>{if(i)entre.push(R(i===segs.length-1?", ainsi qu'entre ":", entre "));else entre.push(R("entre "));entre.push(S(a),R(" et "),S(b));});
     const bloc=ALTS&&ALTS.blocs?ALTS.blocs:[];
     const mk=(sens,arrow,term,cible,sols,retour)=>{
-      const dir=stDe(retour),dArt=dir.slice(0,dir.length-retour.length+(/^(des|du) /.test(dir)?(retour.split(" ")[0].length+1):0));
-      const runs=[R("Mesdames et Messieurs, en raison d'un incident, le trafic est interrompu ")].concat(entre,[R(". Ce train aura pour terminus "),S(term),R(" et repartira en direction "+dir.slice(0,dir.indexOf(dir.replace(/^(de |du |des |d')/,"")))),S(dir.replace(/^(de |du |des |d')/,"")),R(". ")]);
-      if(sols&&sols.length){{const [ar,nm]=stAp(cible);runs.push(R("Pour vous rendre "+ar),S(nm),R(", empruntez "));}
+      const dir=stDe(retour),nom=dir.replace(/^(de |du |des |d')/,""),art=dir.slice(0,dir.length-nom.length);
+      const runs=[R("Mesdames et Messieurs, en raison d'un incident, ce train aura pour terminus "),S(term),R(" et repartira en direction "+art),S(nom),R(". ")];
+      const [ar,cn]=stAp(cible);
+      if(sols&&sols.length){runs.push(R("Pour rejoindre "+(ar==="à "?"":ar.replace(/^(au|aux) $/,m=>m==="au "?"le ":"les "))),S(cn),R(", prenez "));
         sols.slice(0,2).forEach((sol,k)=>{if(k)runs.push(R(" ou "));
           if(!sol.etapes.length){runs.push(R("le chemin à pied"));return;}
-          sol.etapes.forEach((e,j)=>{if(j)runs.push(R(" puis "));const [art,c]=ligneRef(e);runs.push(R(art),S(c));});});
+          sol.etapes.forEach((e,j)=>{if(j)runs.push(R(" puis "));const [a2,c2]=ligneRef(e);runs.push(R(a2),S(c2));});});
         runs.push(R(". "));}
       else runs.push(R("Nous vous invitons à emprunter les autres lignes du réseau. "));
       runs.push(R("Merci de votre compréhension."));
@@ -4016,7 +4020,8 @@ function drawDirBlock(y0){
     const rows=(c.reports||[]).map(sol=>{ctx.font=`900 ${rf*0.82}px Lato, Arial`;let chipsW=0;
       const chips=(sol.etapes.length?sol.etapes:[{code:"à pied",couleur:"#5b6478"}]).map(e=>{const w=Math.max(chipH,ctx.measureText(e.code||"?").width+18*u);chipsW+=w+8*u;return{e,w};});
       const tW=cw-2*pad-chipsW-durW-10*u;ctx.font=`600 ${rf}px Lato, Arial`;
-      const words=altTexte(sol).split(" ");const lines=[];let cur="";words.forEach(w=>{const t=cur?cur+" "+w:w;if(ctx.measureText(t).width<=tW||!cur)cur=t;else{lines.push(cur);cur=w;}});if(cur)lines.push(cur);
+      const dest=sol.etapes.length?sol.etapes[sol.etapes.length-1].vers:"À pied";
+      const words=dest.split(" ");const lines=[];let cur="";ctx.font=`800 ${rf}px Lato, Arial`;words.forEach(w=>{const t=cur?cur+" "+w:w;if(ctx.measureText(t).width<=tW||!cur)cur=t;else{lines.push(cur);cur=w;}});if(cur)lines.push(cur);
       return{sol,chips,lines:lines.slice(0,2),h:Math.max(chipH,Math.min(2,lines.length)*rf*1.25)};});
     const annH=(F?F.lines.length*F.fs*1.32:0)+0;
     const repH=rows.length?(36*u+rows.reduce((a,r)=>a+r.h+rowGap,0)):0;
@@ -4042,11 +4047,11 @@ function drawDirBlock(y0){
       if(L.rows.length){y+=14*u;ctx.fillStyle="#dce0ec";ctx.fillRect(x+pad,y-7*u,cw-2*pad,2*u);}
     }
     if(L.rows.length){
-      ctx.textAlign="left";ctx.font=`900 ${17*u}px Montserrat, Lato, Arial`;ctx.fillStyle="#5b6478";ctx.fillText("REPORTS CONSEILLÉS",x+pad,y+10*u);y+=36*u;
+      ctx.textAlign="left";ctx.font=`900 ${17*u}px Montserrat, Lato, Arial`;ctx.fillStyle="#5b6478";ctx.fillText("REPORTS CONSEILLÉS · descendre à",x+pad,y+10*u);y+=36*u;
       L.rows.forEach(Rw=>{let cx=x+pad;const cy=y+Rw.h/2;
         Rw.chips.forEach(({e,w})=>{const col=e.couleur&&e.couleur.length>1?e.couleur:"#0A0082";rrect(cx,cy-chipH/2,w,chipH,8*u);ctx.fillStyle=col;ctx.fill();
           ctx.font=`900 ${rf*0.82}px Lato, Arial`;ctx.fillStyle=inkOn(/^#[0-9a-f]{6}$/i.test(col)?col:"#0A0082");ctx.textAlign="center";ctx.fillText(e.code||"?",cx+w/2,cy+1*u);cx+=w+8*u;});
-        ctx.font=`600 ${rf}px Lato, Arial`;ctx.fillStyle="#1e2230";ctx.textAlign="left";
+        ctx.font=`800 ${rf}px Lato, Arial`;ctx.fillStyle="#0A0082";ctx.textAlign="left";
         const ly0=cy-(Rw.lines.length-1)*rf*1.25/2;Rw.lines.forEach((l,i)=>ctx.fillText(l,cx+6*u,ly0+i*rf*1.25));
         ctx.textAlign="right";ctx.font=`800 ${rf}px Lato, Arial`;ctx.fillStyle="#0A0082";ctx.fillText("≈ "+Rw.sol.duree+" min",x+cw-pad,cy);
         y+=Rw.h+rowGap;});
