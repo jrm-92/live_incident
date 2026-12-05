@@ -652,6 +652,16 @@
   .dl-card.inc .st b::before{content:"● ";}
   .dl-foot{margin-top:16px;font-size:13px;color:var(--muted);}
   #viewerBar a{color:#0A0082;font-weight:800;text-decoration:none;margin-right:6px;}
+  /* info trafic officielle (PRIM) */
+  #infoPanel{display:none;}
+  body.viewer #infoPanel:not(.hidden){display:block;position:fixed;left:50%;transform:translateX(-50%);bottom:38px;width:min(980px,94vw);max-height:34vh;overflow:auto;background:rgba(255,255,255,.97);border:1px solid #dce0ec;border-radius:14px;box-shadow:0 8px 30px rgba(10,0,130,.15);padding:10px 14px;z-index:40;font-family:Lato,Arial,sans-serif;}
+  .ip-head{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#5b6478;margin-bottom:6px;}
+  .ip-item{border-left:5px solid var(--c,#EF662F);padding:4px 0 4px 10px;margin:6px 0;}
+  .ip-item b{display:block;font-size:16px;color:#0A0082;}
+  .ip-item span{display:block;font-size:14px;color:#1e2230;line-height:1.35;}
+  .ip-item small{display:block;font-size:12px;color:#5b6478;margin-top:2px;}
+  .dl-card .off{display:block;margin-top:4px;font-size:12px;font-weight:700;color:#C2410C;}
+  .dl-card.offc{border-color:#F28E00;background:#fffaf2;}
   #viewerMsg small{font-weight:600;font-size:15px;color:#5b6478;}
 </style>
 </head>
@@ -663,6 +673,7 @@
   <div class="dl-grid" id="dlGrid"></div>
   <p class="dl-foot" id="dlFoot">Chargement…</p>
 </section>
+<aside id="infoPanel" class="hidden" aria-label="Info trafic officielle"><div class="ip-head">Info trafic officielle · Île-de-France Mobilités</div><div id="ipList"></div></aside>
 <div id="viewerMsg" class="hidden"><span id="viewerMsgTxt">Chargement du visuel…</span><small id="viewerMsgSub"></small></div>
 <header class="topbar" id="topbar">
   <button class="icon-btn hidden" id="navBack" type="button" aria-label="Retour">‹</button>
@@ -2819,7 +2830,7 @@ async function viewerPoll(){
   try{
     const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+(VIEW_LINE?"/direct/"+encodeURIComponent(VIEW_LINE):"/diffusion/"+VIEWER),{cache:"no-store"});
     const d=await r.json();
-    if(VIEW_LINE&&d.aucun){if(viewerMaj!=="aucun"){viewerMaj="aucun";loadSnapshot(calmSnapshot(VIEW_LINE),null,4);viewerMsg("");if(!LIVE.on)liveToggle(true);}
+    if(VIEW_LINE&&d.aucun){calmShow();
       viewerBar("Ligne "+VIEW_LINE+" · aucun incident diffusé"+(LIVE.data?" · rames "+hhmmss(LIVE.data.ts):""));return;}
     if(r.status===404){viewerMsg("Diffusion introuvable","Le lien est peut-être incomplet ou la diffusion a expiré.");viewerBar("Diffusion introuvable",true);return;}
     if(!r.ok||d.erreur)throw new Error(d.erreur||("HTTP "+r.status));
@@ -2832,24 +2843,53 @@ function startViewer(id){
   VIEWER=id;document.body.classList.add("viewer");document.title="Live Incident — consultation";
   viewerMsg("Chargement du visuel…");viewerBar("Connexion…");
   viewerPoll();viewerT=setInterval(viewerPoll,30000);
-  setInterval(()=>{if(LIVE.data&&viewerMaj&&viewerMaj!=="aucun")viewerBar((VIEW_LINE?"Ligne "+VIEW_LINE+" · ":"")+"En direct · visuel mis à jour à "+hhmmss(viewerMaj).slice(0,5)+" · rames "+hhmmss(LIVE.data.ts));},5000);
+  setInterval(()=>{if(LIVE.data&&viewerMaj&&!String(viewerMaj).startsWith("aucun"))viewerBar((VIEW_LINE?"Ligne "+VIEW_LINE+" · ":"")+"En direct · visuel mis à jour à "+hhmmss(viewerMaj).slice(0,5)+" · rames "+hhmmss(LIVE.data.ts));},5000);
 }
-// visuel « trafic normal » d'une ligne sans incident diffusé
+// visuel d'une ligne sans incident diffusé : « Aucun incident en cours » (vert) ou « Info trafic en cours » (orange) s'il y a une perturbation officielle
 function calmSnapshot(id){
-  return{lineId:id,type:"",titre:"Aucun incident en cours",infos:"",stations:[],segs:[],voie:"both",
-    titreRich:[[{t:"Aucun incident en cours",b:false,i:false,u:false,c:"#00A650"}]],infosRich:null,tfmt:{size:44,frame:""},ifmt:{size:34,frame:""},step:4};
+  const off=!!(INFO.data&&INFO.data.lignes[id]&&INFO.data.lignes[id].length);
+  const t=off?"Info trafic en cours":"Aucun incident en cours";
+  return{lineId:id,type:"",titre:t,infos:"",stations:[],segs:[],voie:"both",
+    titreRich:[[{t,b:false,i:false,u:false,c:off?"#E8650F":"#00A650"}]],infosRich:null,tfmt:{size:44,frame:""},ifmt:{size:34,frame:""},step:4};
 }
-function startDirectLine(id){VIEW_LINE=id;$("viewerBack").classList.remove("hidden");startViewer("ligne"+id);document.title="Live Incident — ligne "+id+" en direct";}
+function calmShow(){
+  if(!VIEW_LINE)return;
+  const k="aucun"+(INFO.data&&INFO.data.lignes[VIEW_LINE]&&INFO.data.lignes[VIEW_LINE].length?"+info":"");
+  if(viewerMaj!==k){viewerMaj=k;loadSnapshot(calmSnapshot(VIEW_LINE),null,4);viewerMsg("");if(!LIVE.on)liveToggle(true);}
+}
+
+// ── Info trafic officielle (API Messages Info Trafic via le relais) ──
+var INFO={data:null,t:null};
+const infoTitre=t=>String(t||"").replace(/^M[ée]tro\s+\S+\s*:\s*/i,"");
+const navDate=s=>{const m=String(s||"").match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})/);return m?new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5]):null;};
+function infoFin(s){const d=navDate(s);if(!d)return"";const p=n=>String(n).padStart(2,"0");const now=new Date();
+  if(d-now>300*864e5)return"";return(d.toDateString()===now.toDateString()?"jusqu'à ":"jusqu'au "+p(d.getDate())+"/"+p(d.getMonth()+1)+" ")+p(d.getHours())+":"+p(d.getMinutes());}
+async function infoFetch(after){
+  try{const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/infotrafic",{cache:"no-store"});const d=await r.json();if(!r.ok||d.erreur)throw new Error(d.erreur||r.status);INFO.data=d;}
+  catch(e){/* info officielle facultative : on garde la dernière connue */}
+  if(after)after();
+}
+function infoStart(after){infoFetch(after);clearInterval(INFO.t);INFO.t=setInterval(()=>infoFetch(after),60000);}
+function infoPanel(){
+  const box=$("infoPanel"),list=$("ipList"),L=VIEW_LINE&&INFO.data&&INFO.data.lignes[VIEW_LINE];
+  box.classList.toggle("hidden",!(L&&L.length));if(!L||!L.length)return;
+  list.innerHTML="";L.forEach(p=>{const it=el("div","ip-item");it.style.setProperty("--c",p.couleur||"#EF662F");
+    it.appendChild(el("b",null,infoTitre(p.titre)));if(p.texte)it.appendChild(el("span",null,p.texte));const f=infoFin(p.fin);if(f)it.appendChild(el("small",null,f));list.appendChild(it);});
+}
+function startDirectLine(id){VIEW_LINE=id;$("viewerBack").classList.remove("hidden");startViewer("ligne"+id);document.title="Live Incident — ligne "+id+" en direct";infoStart(()=>{infoPanel();if(String(viewerMaj).startsWith("aucun"))calmShow();});}
 // lien général : liste des lignes et incident en cours de chacune
 async function directList(){
   document.body.classList.add("direct-list");document.title="Live Incident — en direct";
   const grid=$("dlGrid");
-  const draw=lignes=>{grid.innerHTML="";
-    LINE_ORDER.forEach(id=>{const L=LINES[id],inc=lignes&&lignes[id];
-      const a=el("a","dl-card"+(inc?" inc":""));a.href="?direct="+encodeURIComponent(id);a.style.setProperty("--lc",L.color);
+  let last=null;
+  const draw=lignes=>{last=lignes;grid.innerHTML="";
+    LINE_ORDER.forEach(id=>{const L=LINES[id],inc=lignes&&lignes[id],off=INFO.data&&INFO.data.lignes[id];
+      const a=el("a","dl-card"+(inc?" inc":off?" offc":""));a.href="?direct="+encodeURIComponent(id);a.style.setProperty("--lc",L.color);
       let logo;if(LINE_LOGOS[id]){logo=el("img","disc-img");logo.src=LINE_LOGOS[id];logo.alt="Ligne "+id;}else{logo=el("div","disc",id);logo.style.background=L.color;logo.style.color=inkOn(L.color);}
       const st=el("div","st");st.appendChild(el("b",null,inc?"Incident en cours":"Ligne "+id));st.appendChild(document.createTextNode(inc?(inc.titre||"Voir le détail"):termsText(id)));
+      if(off&&off.length){const o=el("span","off","⚠ "+infoTitre(off[0].titre)+(off.length>1?" (+"+(off.length-1)+")":""));st.appendChild(o);}
       a.appendChild(logo);a.appendChild(st);grid.appendChild(a);});};
+  infoStart(()=>draw(last));
   draw(null);
   const poll=async()=>{try{const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/direct",{cache:"no-store"});const d=await r.json();if(!r.ok||d.erreur)throw new Error(d.erreur||r.status);
       draw(d.lignes||{});const n=Object.keys(d.lignes||{}).length;$("dlFoot").textContent=(n?n+" ligne(s) avec un incident diffusé":"Aucun incident diffusé pour le moment")+" · actualisé à "+hhmmss(Date.now()).slice(0,5);}

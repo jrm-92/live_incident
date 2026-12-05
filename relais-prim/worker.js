@@ -10,6 +10,7 @@
 //   DELETE /diffusion/<id>       termine la diffusion (en-tête X-Cle obligatoire)
 //   GET    /direct               incident en cours sur chaque ligne -> { lignes: { "9": { id, maj, titre } } }
 //   GET    /direct/<ligne>       diffusion en cours sur une ligne   -> { id, maj, visuel } ou { aucun: true }
+//   GET    /infotrafic           perturbations officielles en cours (hors ascenseurs) -> { ts, lignes: { "9": [ { titre, texte, effet, gravite, couleur, debut, fin } ] } }
 
 const LIGNES = {
   "1": "C01371", "2": "C01372", "3": "C01373", "3bis": "C01386", "4": "C01374",
@@ -59,6 +60,45 @@ async function direct(env, json, ligne) {
     return json({ aucun: true });
   }
   return json({ id, maj: rec.maj, fin: false, visuel: rec.visuel });
+}
+
+// ── Info trafic officielle (API Messages Info Trafic / Navitia), toutes les lignes de métro en un appel ──
+const CODES_PRIM = { "3B": "3bis", "7B": "7bis" };
+let cacheInfo = null;
+const sansHtml = t => String(t || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;|&#160;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/[ \t\u2006\u00a0]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
+async function infotrafic(env, json) {
+  if (cacheInfo && Date.now() - cacheInfo.t < 60000) return json(cacheInfo.d);
+  const r = await fetch("https://prim.iledefrance-mobilites.fr/marketplace/v2/navitia/line_reports/physical_modes/physical_mode:Metro/line_reports?disable_geojson=true&count=100", { headers: { apikey: env.PRIM_KEY } });
+  if (!r.ok) return json({ erreur: "PRIM a répondu " + r.status }, 502);
+  const d = await r.json();
+  // perturbations par identifiant
+  const parId = {};
+  for (const x of d.disruptions || []) {
+    if (x.status !== "active") continue;
+    const msgs = x.messages || [];
+    if (msgs.some(m => /ascenseur/i.test((m.text || "") + " " + ((m.channel || {}).name || "")))) continue;
+    const canal = n => (msgs.find(m => ((m.channel || {}).name || "").toLowerCase() === n) || {}).text;
+    const titre = sansHtml(canal("titre") || x.cause || "Perturbation");
+    const texte = sansHtml(canal("moteur") || canal("web") || (msgs[0] || {}).text || "");
+    const per = (x.application_periods || [])[0] || {};
+    const sev = x.severity || {};
+    parId[x.id] = { titre, texte, effet: sev.effect || "", gravite: sev.name || "", couleur: sev.color || "", debut: per.begin || "", fin: per.end || "", maj: x.updated_at || "" };
+  }
+  // rattachement aux lignes (liens « disruption » de la ligne et de ses objets)
+  const lignes = {};
+  const liens = o => (o && o.links || []).filter(l => l.type === "disruption").map(l => l.id);
+  for (const lr of d.line_reports || []) {
+    const code = (lr.line || {}).code; if (!code) continue;
+    const id = CODES_PRIM[code] || code;
+    const ids = new Set(liens(lr.line));
+    for (const po of lr.pt_objects || []) { liens(po[po.embedded_type]).forEach(i => ids.add(i)); liens(po).forEach(i => ids.add(i)); }
+    const vus = new Set(), liste = [];
+    for (const i of ids) { const p = parId[i]; if (!p) continue; const k = p.titre + "|" + p.texte; if (vus.has(k)) continue; vus.add(k); liste.push(p); }
+    if (liste.length) lignes[id] = liste;
+  }
+  const out = { ts: Date.now(), lignes };
+  cacheInfo = { t: Date.now(), d: out };
+  return json(out);
 }
 
 async function diffusion(req, env, json, chemin) {
@@ -139,6 +179,10 @@ export default {
     const json = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
     const url = new URL(req.url);
     if (url.pathname.startsWith("/diffusion")) return diffusion(req, env, json, url.pathname.replace(/\/$/, ""));
+    if (url.pathname === "/infotrafic") {
+      if (!env.PRIM_KEY) return json({ erreur: "Clé PRIM_KEY manquante dans les réglages du relais" }, 500);
+      return infotrafic(env, json);
+    }
     if (url.pathname === "/direct" || url.pathname.startsWith("/direct/")) {
       if (req.method !== "GET") return json({ erreur: "Méthode non autorisée" }, 405);
       return direct(env, json, url.pathname.replace(/^\/direct\/?/, "").replace(/\/$/, ""));
