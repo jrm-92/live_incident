@@ -3997,14 +3997,7 @@ function annonceCols(){
     const bloc=ALTS&&ALTS.blocs?ALTS.blocs:[];
     const mk=(sens,arrow,term,cible,sols,retour)=>{
       const dir=stDe(retour),nom=dir.replace(/^(de |du |des |d')/,""),art=dir.slice(0,dir.length-nom.length);
-      const runs=[R("Mesdames et Messieurs, en raison d'un incident, ce train aura pour terminus "),S(term),R(" et repartira en direction "+art),S(nom),R(". ")];
-      const [ar,cn]=stAp(cible);
-      if(sols&&sols.length){runs.push(R("Pour rejoindre "+(ar==="à "?"":ar.replace(/^(au|aux) $/,m=>m==="au "?"le ":"les "))),S(cn),R(", prenez "));
-        sols.slice(0,2).forEach((sol,k)=>{if(k)runs.push(R(" ou "));
-          if(!sol.etapes.length){runs.push(R("le chemin à pied"));return;}
-          sol.etapes.forEach((e,j)=>{if(j)runs.push(R(" puis "));const [a2,c2]=ligneRef(e);runs.push(R(a2),S(c2));});});
-        runs.push(R(". "));}
-      else runs.push(R("Nous vous invitons à emprunter les autres lignes du réseau. "));
+      const runs=[R("Mesdames et Messieurs, en raison d'un incident, ce train aura pour terminus "),S(term),R(". Nous vous invitons à emprunter les autres lignes du réseau. ")];
       runs.push(R("Merci de votre compréhension."));
       return{sens,arrow,runs,reports:sols||[],titre:"Terminus provisoire "+term,term,retour};};
     const first=segs[0],last=segs[segs.length-1];
