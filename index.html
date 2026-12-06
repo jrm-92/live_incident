@@ -637,6 +637,10 @@
   .alt-res .alt-opt{padding:6px 8px;margin:4px 0;}
   @media(max-width:520px){.alt-res{grid-template-columns:1fr;}}
   .alt-sw{margin:0 0 8px;}
+  #annRow{display:none !important;}
+  .alt-mode{display:flex;margin:0 0 8px;border:1.5px solid var(--border-strong);border-radius:10px;overflow:hidden;}
+  .alt-mode button{flex:1;min-height:36px;border:0;background:#fff;font-weight:700;font-size:14px;color:var(--muted);cursor:pointer;}
+  .alt-mode button[aria-pressed="true"]{background:var(--night);color:#fff;}
   .bp-col .merge-title{margin-top:0;padding-top:0;border-top:0;}
   .bp-col .alt-zone{margin-top:0;}
   .merge-title{margin:22px 0 10px;padding-top:16px;border-top:2px solid var(--border);font-size:20px;color:var(--night);}
@@ -987,7 +991,7 @@
 
       <!-- Étape 3 : informations -->
       <div class="card step hidden" id="step3">
-        <h2 class="merge-title">Texte du visuel</h2>
+        <h2 class="merge-title">Ajouter du texte</h2>
         <select id="type" class="hidden" aria-hidden="true" tabindex="-1"></select>
         <div class="field" id="titreField">
           <label class="fld" id="titreLbl" for="titreEd">Titre de l'incident <span class="req" aria-hidden="true">*</span></label>
@@ -1005,8 +1009,9 @@
         </div>
         <label class="chk-line hidden" id="annRow"><input type="checkbox" id="annOn" checked> Afficher l'annonce voyageurs « À dire » (générée automatiquement, par sens de circulation)</label>
         <div class="alt-zone hidden" id="altZone">
-          <label class="live-sw alt-sw" id="altSwRow"><span class="live-sw-txt"><b>Itinéraire de substitution</b><small>Le plus rapide en métro / RER, un par sens</small></span>
+          <label class="live-sw alt-sw" id="altSwRow"><span class="live-sw-txt"><b>Itinéraire de substitution</b><small>Le plus rapide, un par sens</small></span>
             <input type="checkbox" id="altSw" role="switch" aria-label="Itinéraire de substitution"><span class="live-sw-ui" aria-hidden="true"></span></label>
+          <div class="alt-mode" id="altMode" role="group" aria-label="Modes de transport"><button type="button" data-m="tous" aria-pressed="true">Tous modes</button><button type="button" data-m="fer" aria-pressed="false">Ferré uniquement</button></div>
           <div id="altRes" class="alt-res"></div>
         </div>
         <div class="field hidden" id="interRow">
@@ -1215,7 +1220,7 @@ let infoFmt={size:34,frame:""}; // taille des informations complémentaires
 let titleFmt={size:50,frame:""}; // taille / cadre du titre
 let titleRich=null; // titre mis en forme
 let infoRich=null;
-let ANN_ON=true; // bloc « Annonce voyageurs – À dire »
+let ANN_ON=false; // bloc « Annonce voyageurs – À dire »
 let ALTS=null; // solutions alternatives affichées : {blocs:[{a,b,aller:[sol],retour:[sol]}]} // informations complémentaires mises en forme : [[{t,b,i,u}…] par paragraphe]
 
 function hexToRgb(h){const m=h.replace("#","");return{r:parseInt(m.substr(0,2),16),g:parseInt(m.substr(2,2),16),b:parseInt(m.substr(4,2),16)};}
@@ -2620,7 +2625,7 @@ function resetEdits(){
 function newVisual(){
   flushDraft();
   resetEdits();
-  curDraftId=null;modelChosen=false;pickTouched=false;lastAutoTitle="";trafficVoie="both";spPos={};infoFmt={size:34,frame:""};titleFmt={size:50,frame:""};ALTS=null;ANN_ON=true;if($("annOn"))$("annOn").checked=true;setTitre(null);setInfos(null);syncInfoFmtUI();
+  curDraftId=null;modelChosen=false;pickTouched=false;lastAutoTitle="";trafficVoie="both";spPos={};infoFmt={size:34,frame:""};titleFmt={size:50,frame:""};ALTS=null;ANN_ON=false;setTitre(null);setInfos(null);syncInfoFmtUI();
   els.type.value="";els.titre.value="";els.infos.value="";desiredInter="";
   currentLineId=null;STATIONS=[];clearSegs();rows.clear();els.zlist.innerHTML="";
   els.titre.placeholder="Titre du visuel";$("titreEd").dataset.placeholder="Titre du visuel";
@@ -2650,7 +2655,7 @@ function loadSnapshot(s,draftId,startStep){
   syncInfoFmtUI();
   els.titre.value=s.titre||"";els.infos.value=s.infos||"";lastAutoTitle=autoTitle()===els.titre.value.trim()?els.titre.value.trim():"";desiredInter=s.inter||"";
   applyModelUI();updateStep1UI();updateTextHints();
-  ANN_ON=s.ann!==false;if($("annOn"))$("annOn").checked=ANN_ON;
+  ANN_ON=false;
   ALTS=s.alts&&Array.isArray(s.alts.blocs)?JSON.parse(JSON.stringify(s.alts)):null;if(typeof ALT_ON!=="undefined"){ALT_ON=!!ALTS;ALT_RES=null;$("altRes").innerHTML="";}if(typeof altUI==="function")altUI();
   curDraftId=draftId;
   if(typeof buildThermo==="function"&&!VIEWER){buildThermo();}
@@ -2895,16 +2900,22 @@ async function altSearch(){
   try{for(const [a,b] of segs){const [aller,retour]=await Promise.all([altFetch(a,b),altFetch(b,a)]);blocs.push({a,b,aller,retour});}}
   catch(e){res.innerHTML="";res.appendChild(el("p","note","Recherche impossible : "+(e.message||e)));return;}
   res.innerHTML="";ALT_RES=blocs;
-  // par défaut : le plus rapide en mode ferré (métro, RER, tram, train), sinon le plus rapide
-  const rail=sol=>sol.etapes.length&&sol.etapes.every(e=>altMode(e.mode)!=="Bus");
-  const best=l=>{if(!l.length)return -1;const r=l.map((x,i)=>[x,i]).filter(([x])=>rail(x)).sort((p,q)=>p[0].duree-q[0].duree);return r.length?r[0][1]:l.map((x,i)=>[x,i]).sort((p,q)=>p[0].duree-q[0].duree)[0][1];};
+  altRender();
+}
+// mode « Tous modes » : le plus rapide ; « Ferré uniquement » : métro / RER / tram / train seulement
+let ALT_FER=false;
+const altRail=sol=>sol.etapes.length&&sol.etapes.every(e=>altMode(e.mode)!=="Bus");
+function altRender(){
+  const res=$("altRes"),blocs=ALT_RES;if(!blocs)return;res.innerHTML="";
+  const ok=sol=>!ALT_FER||altRail(sol);
+  const best=l=>{const r=l.map((x,i)=>[x,i]).filter(([x])=>ok(x)).sort((p,q)=>p[0].duree-q[0].duree);return r.length?r[0][1]:-1;};
   ALT_SEL=blocs.map(bl=>({aller:best(bl.aller),retour:best(bl.retour)}));
   blocs.forEach((bl,bi)=>{
     [["aller",bl.a,bl.b],["retour",bl.b,bl.a]].forEach(([k,x,y])=>{
       const col=el("div","alt-col");res.appendChild(col);
       col.appendChild(el("div","alt-seg","Vers "+y));
-      if(!bl[k].length){col.appendChild(el("p","note","Aucun itinéraire trouvé."));return;}
-      bl[k].forEach((sol,si)=>{
+      if(!bl[k].some(ok)){col.appendChild(el("p","note","Aucun itinéraire trouvé."));return;}
+      bl[k].map((sol,si)=>[sol,si]).sort((p,q)=>p[0].duree-q[0].duree).forEach(([sol,si])=>{if(!ok(sol))return;
         const lab=el("label","alt-opt");const cb=document.createElement("input");cb.type="radio";cb.name="alt"+bi+k;cb.checked=si===ALT_SEL[bi][k];
         cb.addEventListener("change",()=>{ALT_SEL[bi][k]=si;altApply();});lab.appendChild(cb);
         const tx=el("span");
@@ -2921,6 +2932,8 @@ function altApply(){
   const blocs=ALT_RES.map((bl,bi)=>{const s2=ALT_SEL[bi]||{};return{a:bl.a,b:bl.b,aller:s2.aller>=0?[bl.aller[s2.aller]]:[],retour:s2.retour>=0?[bl.retour[s2.retour]]:[]};}).filter(bl=>bl.aller.length||bl.retour.length);
   ALTS=blocs.length?{blocs}:null;altUI();scheduleDraw();touchDraft();
 }
+$("altMode").addEventListener("click",e=>{const b=e.target.closest("button[data-m]");if(!b)return;ALT_FER=b.dataset.m==="fer";
+  $("altMode").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));if(ALT_RES)altRender();});
 $("altSw").addEventListener("change",e=>{ALT_ON=e.target.checked;
   if(ALT_ON)altSearch();else{ALTS=null;ALT_RES=null;$("altRes").innerHTML="";scheduleDraw();touchDraft();}});
 $("annOn").addEventListener("change",e=>{ANN_ON=e.target.checked;scheduleDraw();touchDraft();});
@@ -4060,13 +4073,14 @@ function annonceCols(){
 }
 // ── bloc par sens : en-tête « Sens … », annonce « À dire », reports ──
 function drawDirBlock(y0){
-  let cols=ANN_ON?annonceCols():null;
+  let cols=annonceCols();
+  if(cols){cols.forEach(c=>{if(!ANN_ON)c.runs=null;if(!(ALTS&&ALTS.blocs))c.reports=[];});cols=cols.filter(c=>c.runs||c.term||(c.reports&&c.reports.length));if(!cols.length)cols=null;}
   if(!cols){ // annonce masquée : reports seuls (si présents)
     if(!(ALTS&&ALTS.blocs&&ALTS.blocs.length))return null;
     const bl=ALTS.blocs[0],{lo,hi}=sensNoms(),flip=!!LINES[currentLineId].forkLeft;
     cols=[{sens:hi,arrow:flip?"←":"→",runs:null,reports:bl.aller||[],titre:"Terminus provisoire "+bl.a},{sens:lo,arrow:flip?"→":"←",runs:null,reports:bl.retour||[],titre:"Terminus provisoire "+bl.b}];if(flip)cols.reverse();
     cols=cols.filter(c=>c.reports.length);if(!cols.length)return null;
-  }else cols.forEach(c=>{if(!(ALTS&&ALTS.blocs))c.reports=[];});
+  }
   const u=SCALE,dx=OFF.alts.dx||0,gap=44*u,n=cols.length;
   const cw=n===1?Math.min(2000*u,W-300*u):Math.min(1600*u,(W-2*120*u-gap)/2);
   const x0=W/2-(n*cw+(n-1)*gap)/2+dx;
