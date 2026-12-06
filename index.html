@@ -4051,12 +4051,16 @@ function drawDirBlock(y0){
   const mesure=k=>{hf=30*u*k;af=27*u*k;rf=25*u*k;pad=24*u*k;chipH=38*u*k;durW=120*u*k;rowGap=12*u*k;hh=hf*1.7;
   lay=cols.map(c=>{
     let F=null;if(c.runs)F=fitRich([c.runs],cw-2*pad,7,af,af*0.7);
-    const rows=(c.reports||[]).map(sol=>{ctx.font=`900 ${rf*0.82}px Lato, Arial`;let chipsW=0;
-      const chips=(sol.etapes.length?sol.etapes:[{code:"à pied",couleur:"#5b6478"}]).map(e=>{const w=Math.max(chipH,ctx.measureText(e.code||"?").width+18*u);chipsW+=w+8*u;return{e,w};});
-      const tW=cw-2*pad-chipsW-durW-10*u;ctx.font=`600 ${rf}px Lato, Arial`;
-      const dest=sol.etapes.length?sol.etapes[sol.etapes.length-1].vers:"À pied";
-      const words=dest.split(" ");const lines=[];let cur="";ctx.font=`800 ${rf}px Lato, Arial`;words.forEach(w=>{const t=cur?cur+" "+w:w;if(ctx.measureText(t).width<=tW||!cur)cur=t;else{lines.push(cur);cur=w;}});if(cur)lines.push(cur);
-      return{sol,chips,lines:lines.slice(0,2),h:Math.max(chipH,Math.min(2,lines.length)*rf*1.25)};});
+    // itinéraire détaillé : [6] jusqu'à La Motte-Picquet, puis [8] jusqu'à Madeleine — mis en lignes
+    const rows=(c.reports||[]).map(sol=>{
+      const toks=[];const steps=sol.etapes.length?sol.etapes:[{code:"à pied",couleur:"#5b6478",vers:""}];
+      steps.forEach((e,k)=>{if(k)toks.push({br:true});toks.push({chip:e});if(e.vers){toks.push({t:(k?"puis ":"")+"jusqu'à",m:true});e.vers.split(" ").forEach(w=>toks.push({t:w,b:true}));}});
+      const tW=cw-2*pad-durW-14*u,lh=Math.max(chipH+6*u,rf*1.4),sp=rf*0.3;
+      const lines=[[]];let lx=0;
+      toks.forEach(tk=>{if(tk.br){lines.push([]);lx=0;return;}let w;if(tk.chip){ctx.font=`900 ${rf*0.82}px Lato, Arial`;w=Math.max(chipH,ctx.measureText(tk.chip.code||"?").width+18*u);}
+        else{ctx.font=`${tk.b?800:600} ${rf}px Lato, Arial`;w=ctx.measureText(tk.t).width;}
+        tk.w=w;if(lx&&lx+w>tW){lines.push([]);lx=0;}tk.x=lx;lines[lines.length-1].push(tk);lx+=w+sp;});
+      return{sol,lines,lh,h:lines.length*lh};});
     const annH=(F?F.lines.length*F.fs*1.32:0)+0;
     const repH=rows.length?(36*u+rows.reduce((a,r)=>a+r.h+rowGap,0)):0;
     return{c,F,rows,annH,repH,h:hh+pad*0.6+annH+(annH&&repH?14*u:0)+repH+pad*0.6};});
@@ -4084,13 +4088,14 @@ function drawDirBlock(y0){
       if(L.rows.length){y+=14*u;ctx.fillStyle="#dce0ec";ctx.fillRect(x+pad,y-7*u,cw-2*pad,2*u);}
     }
     if(L.rows.length){
-      ctx.textAlign="left";ctx.font=`900 ${17*u}px Montserrat, Lato, Arial`;ctx.fillStyle="#5b6478";ctx.fillText("REPORTS CONSEILLÉS · descendre à",x+pad,y+10*u);y+=36*u;
-      L.rows.forEach(Rw=>{let cx=x+pad;const cy=y+Rw.h/2;
-        Rw.chips.forEach(({e,w})=>{const col=e.couleur&&e.couleur.length>1?e.couleur:"#0A0082";rrect(cx,cy-chipH/2,w,chipH,8*u);ctx.fillStyle=col;ctx.fill();
-          ctx.font=`900 ${rf*0.82}px Lato, Arial`;ctx.fillStyle=inkOn(/^#[0-9a-f]{6}$/i.test(col)?col:"#0A0082");ctx.textAlign="center";ctx.fillText(e.code||"?",cx+w/2,cy+1*u);cx+=w+8*u;});
-        ctx.font=`800 ${rf}px Lato, Arial`;ctx.fillStyle="#0A0082";ctx.textAlign="left";
-        const ly0=cy-(Rw.lines.length-1)*rf*1.25/2;Rw.lines.forEach((l,i)=>ctx.fillText(l,cx+6*u,ly0+i*rf*1.25));
-        ctx.textAlign="right";ctx.font=`800 ${rf}px Lato, Arial`;ctx.fillStyle="#0A0082";ctx.fillText("≈ "+Rw.sol.duree+" min",x+cw-pad,cy);
+      ctx.textAlign="left";ctx.font=`900 ${17*u}px Montserrat, Lato, Arial`;ctx.fillStyle="#5b6478";ctx.fillText("REPORTS CONSEILLÉS",x+pad,y+10*u);y+=36*u;
+      L.rows.forEach(Rw=>{
+        Rw.lines.forEach((ln,li)=>{const cy=y+li*Rw.lh+Rw.lh/2;
+          ln.forEach(tk=>{const tx=x+pad+tk.x;
+            if(tk.chip){const e=tk.chip,col=e.couleur&&e.couleur.length>1?e.couleur:"#0A0082";rrect(tx,cy-chipH/2,tk.w,chipH,8*u);ctx.fillStyle=col;ctx.fill();
+              ctx.font=`900 ${rf*0.82}px Lato, Arial`;ctx.fillStyle=inkOn(/^#[0-9a-f]{6}$/i.test(col)?col:"#0A0082");ctx.textAlign="center";ctx.fillText(e.code||"?",tx+tk.w/2,cy+1*u);}
+            else{ctx.font=`${tk.b?800:600} ${rf}px Lato, Arial`;ctx.fillStyle=tk.m?"#5b6478":"#0A0082";ctx.textAlign="left";ctx.fillText(tk.t,tx,cy+1*u);}});});
+        ctx.textAlign="right";ctx.font=`800 ${rf}px Lato, Arial`;ctx.fillStyle="#0A0082";ctx.fillText("≈ "+Rw.sol.duree+" min",x+cw-pad,y+Rw.lh/2);
         y+=Rw.h+rowGap;});
     }
   });
