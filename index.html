@@ -4056,22 +4056,44 @@ function drawDirBlock(y0){
       return{sol,lines,lh,h:lines.length*lh};});
     const annH=(F?F.lines.length*F.fs*1.32:0)+0;
     const repH=rows.length?(36*u+rows.reduce((a,r)=>a+r.h+rowGap,0)):0;
-    return{c,F,rows,annH,repH,h:hh+pad*0.6+annH+(annH&&repH?14*u:0)+repH+pad*0.6};});
+    return{c,F,rows,annH,repH,h:(c.term?hh*1.35:hh)+pad*0.6+annH+(annH&&repH?14*u:0)+repH+pad*0.6};});
   ch=Math.max(...lay.map(l=>l.h));};
   let k=1;mesure(k);for(let i=0;i<24&&ch>avail&&k>0.36;i++){k*=0.93;mesure(k);}
   // place libre en bas : on agrandit les cartes pour mieux occuper l'écran (sans dépasser)
   if(ch<avail*0.86){for(let i=0;i<30&&k<1.9;i++){const k2=k*1.04;mesure(k2);if(ch>avail*0.94){mesure(k);break;}k=k2;}}
   lay.forEach((L,ci)=>{const x=x0+ci*(cw+gap);let y=top;
+    if(L.c.term){ // style écran d'information RATP : bandeau clair [M][ligne] Station … TERMINUS PROVISOIRE
+      const hb=hh*1.35;
+      rrect(x,y,cw,ch,18*u);ctx.fillStyle="#fff";ctx.fill();
+      ctx.save();rrect(x,y,cw,ch,18*u);ctx.clip();ctx.fillStyle="#EEF0F3";ctx.fillRect(x,y,cw,hb);ctx.fillStyle="#1e2230";ctx.fillRect(x,y+hb-3*u,cw,3*u);ctx.restore();
+      rrect(x,y,cw,ch,18*u);ctx.lineWidth=3*u;ctx.strokeStyle="#1e2230";ctx.stroke();
+      const cy=y+hb/2,r=hb*0.3;let cx=x+pad+r;
+      // logo métro
+      ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle="#1e2230";ctx.fill();
+      ctx.fillStyle="#fff";ctx.font=`900 ${r*1.25}px Lato, Arial`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("M",cx,cy+r*0.06);
+      cx+=r*2+r*0.35;
+      // pastille de ligne
+      const img=_cachedLineLogos&&_cachedLineLogos[currentLineId];
+      if(img&&img.complete&&img.naturalWidth){ctx.save();ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.clip();ctx.drawImage(img,cx-r,cy-r,2*r,2*r);ctx.restore();}
+      else{ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle=LINE_COLOR;ctx.fill();ctx.fillStyle=inkOn(LINE_COLOR);ctx.font=`900 ${r*1.1}px Lato, Arial`;ctx.fillText(currentLineId,cx,cy+r*0.06);}
+      // étiquette « TERMINUS PROVISOIRE » (jaune sur noir)
+      const tf=hb*0.22,tag="TERMINUS PROVISOIRE";ctx.font=`900 ${tf}px Lato, Arial`;const tw=ctx.measureText(tag).width+tf*1.2,th=tf*2;
+      const tx=x+cw-pad-tw;rrect(tx,cy-th/2,tw,th,6*u);ctx.fillStyle="#111";ctx.fill();ctx.fillStyle="#FFCD00";ctx.textAlign="center";ctx.fillText(tag,tx+tw/2,cy+1*u);
+      // nom de la station
+      const nx=cx+r+r*0.6,maxN=tx-16*u-nx;let nf=hb*0.46;ctx.font=`900 ${nf}px Lato, Arial`;
+      while(ctx.measureText(L.c.term).width>maxN&&nf>hb*0.22){nf*=0.95;ctx.font=`900 ${nf}px Lato, Arial`;}
+      ctx.fillStyle="#1e2230";ctx.textAlign="left";ctx.fillText(L.c.term,nx,cy+nf*0.05);
+      y+=hb+pad*0.6;
+    }else{
     rrect(x,y,cw,ch,18*u);ctx.fillStyle="#fff";ctx.fill();ctx.lineWidth=3*u;ctx.strokeStyle="#0A145A";ctx.stroke();
     ctx.save();rrect(x,y,cw,ch,18*u);ctx.clip();ctx.fillStyle="#0A145A";ctx.fillRect(x,y,cw,hh);ctx.restore();
-    // en-tête : « Sens … » avec la flèche du sens de marche
     ctx.fillStyle="#fff";ctx.textAlign="center";
     {let hfx=hf;const htx=L.c.titre||((L.c.arrow==="↔"?"":"Sens ")+L.c.sens);ctx.font=`800 ${hfx}px Lato, Arial`;
      while(ctx.measureText(htx).width>cw-2*pad&&hfx>hf*0.6){hfx*=0.95;ctx.font=`800 ${hfx}px Lato, Arial`;}}
     const ht=L.c.titre||((L.c.arrow==="↔"?"":"Sens ")+L.c.sens);let t=ht;while(ctx.measureText(t).width>cw-2*pad&&t.length>6)t=t.slice(0,-2);
     ctx.fillText(t===ht?t:t+"…",x+cw/2,y+hh/2+1*u);
     y+=hh+pad*0.6;
-
+    }
     if(L.F){
       const ind=0;
       ctx.textAlign="left";
