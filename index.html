@@ -3574,28 +3574,34 @@ els.canvas.addEventListener("pointermove",e=>{
 },{capture:true});
 // Bloc titre (« ! TRAFIC INTERROMPU » + « Entre … ») : déplaçable directement dans l'aperçu
 const DRAG_IDS=["alts","infos","title","stations"];
+const RS_H=44*SCALE; // taille de la poignée de redimensionnement (unités du visuel)
+const handleAt=p=>DRAG_IDS.find(id=>{const b=BBOX[id];if(!b)return false;const hx=b.x+b.w-RS_H/2,hy=b.y+b.h-RS_H/2;return Math.abs(p.x-hx)<=RS_H*0.75&&Math.abs(p.y-hy)<=RS_H*0.75;})||null;
 const blockAt=p=>DRAG_IDS.find(id=>{const b=BBOX[id];return !!b&&p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;})||null;
 els.canvas.addEventListener("pointerdown",e=>{
   if(editMode||drawTool||view!=="app"||step<2)return;
-  const p=cvPt(e),id=blockAt(p);if(!id)return;
+  const p=cvPt(e),hid=handleAt(p),id=hid||blockAt(p);if(!id)return;
   e.preventDefault();e.stopImmediatePropagation();
   try{els.canvas.setPointerCapture(e.pointerId);}catch(err){}
-  _titleDrag={id,sx:p.x,sy:p.y,ox:OFF[id].dx||0,oy:OFF[id].dy||0};
+  const b=BBOX[id];
+  _titleDrag={id,mode:hid?"resize":"move",sx:p.x,sy:p.y,ox:OFF[id].dx||0,oy:OFF[id].dy||0,os:OFF[id].s||1,bw:b?b.w:1,bh:b?b.h:1};
 },{capture:true});
 els.canvas.addEventListener("pointermove",e=>{
   if(_titleDrag){e.preventDefault();e.stopImmediatePropagation();const p=cvPt(e),o=OFF[_titleDrag.id];
+    if(_titleDrag.mode==="resize"){const T=_titleDrag,f=1+((p.x-T.sx)/T.bw+(p.y-T.sy)/T.bh)/2;o.s=Math.max(0.4,Math.min(2.5,T.os*f));
+      if(_raf)cancelAnimationFrame(_raf);_raf=requestAnimationFrame(()=>{_raf=null;draw();});return;}
     o.dx=Math.max(-W*0.45,Math.min(W*0.45,_titleDrag.ox+p.x-_titleDrag.sx));
     o.dy=Math.max(-H*0.6,Math.min(H*0.7,_titleDrag.oy+p.y-_titleDrag.sy));
     if(_raf)cancelAnimationFrame(_raf);_raf=requestAnimationFrame(()=>{_raf=null;draw();});return;}
   if(editMode||drawTool||e.pointerType==="touch")return;
-  const h=blockAt(cvPt(e));
-  if(h!==_dragHover){_dragHover=h;els.canvas.style.cursor=h?"move":"";scheduleDraw();}
+  const pp=cvPt(e),rs=handleAt(pp),h=rs||blockAt(pp);
+  els.canvas.style.cursor=rs?"nwse-resize":h?"move":"";
+  if(h!==_dragHover){_dragHover=h;scheduleDraw();}
 });
 els.canvas.addEventListener("pointerleave",()=>{if(_dragHover&&!_titleDrag){_dragHover=null;els.canvas.style.cursor="";scheduleDraw();}});
 const endTitleDrag=e=>{if(!_titleDrag)return;e.stopImmediatePropagation();_titleDrag=null;draw();touchDraft();};
 els.canvas.addEventListener("pointerup",endTitleDrag,{capture:true});
 els.canvas.addEventListener("pointercancel",endTitleDrag,{capture:true});
-els.canvas.addEventListener("dblclick",e=>{if(editMode)return;const id=blockAt(cvPt(e));if(!id)return;OFF[id].dx=0;OFF[id].dy=0;draw();touchDraft();});
+els.canvas.addEventListener("dblclick",e=>{if(editMode)return;const id=blockAt(cvPt(e));if(!id)return;OFF[id].dx=0;OFF[id].dy=0;OFF[id].s=1;draw();touchDraft();});
 function endStkDrag(e){if(!stkDrag)return;e.stopImmediatePropagation();stkDrag=null;draw();touchDraft();}
 els.canvas.addEventListener("pointerup",endStkDrag,{capture:true});
 els.canvas.addEventListener("pointercancel",endStkDrag,{capture:true});
@@ -4081,9 +4087,9 @@ function drawDirBlock(y0){
     cols=[{sens:hi,arrow:flip?"←":"→",runs:null,reports:bl.aller||[],titre:"Terminus provisoire "+bl.a},{sens:lo,arrow:flip?"→":"←",runs:null,reports:bl.retour||[],titre:"Terminus provisoire "+bl.b}];if(flip)cols.reverse();
     cols=cols.filter(c=>c.reports.length);if(!cols.length)return null;
   }
-  const u=SCALE,dx=OFF.alts.dx||0,gap=44*u,n=cols.length;
-  const cw=n===1?Math.min(2000*u,W-300*u):Math.min(1600*u,(W-2*120*u-gap)/2);
-  const x0=W/2-(n*cw+(n-1)*gap)/2+dx;
+  const u=SCALE,dx=OFF.alts.dx||0,gap=44*u,n=cols.length,SC=OFF.alts.s||1;
+  let cw=n===1?Math.min(2000*u,W-300*u):Math.min(1600*u,(W-2*120*u-gap)/2);
+  let x0=W/2-(n*cw+(n-1)*gap)/2+dx;
   const top=y0+(OFF.alts.dy||0),avail=H-92*u-top;
   if(avail<110*u)return null; // pas de place (contenu déjà en bas d'écran)
   let hf,af,rf,pad,chipH,durW,rowGap,hh,lay,ch;
@@ -4106,10 +4112,12 @@ function drawDirBlock(y0){
     const repH=rows.length?(36*u+rows.reduce((a,r)=>a+r.h+rowGap,0)):0;
     return{c,F,rows,annH,repH,h:(c.term?hh*1.35:hh)+pad*0.6+annH+(annH&&repH?14*u:0)+repH+pad*0.6};});
   ch=Math.max(...lay.map(l=>l.h));};
-  let k=1;mesure(k);for(let i=0;i<24&&ch>avail&&k>0.36;i++){k*=0.93;mesure(k);}
+  let k=1;mesure(k);{for(let i=0;i<24&&ch>avail&&k>0.36;i++){k*=0.93;mesure(k);}
   // place libre en bas : on agrandit les cartes pour mieux occuper l'écran (sans dépasser)
-  if(ch<avail*0.86){for(let i=0;i<30&&k<1.45;i++){const k2=k*1.04;mesure(k2);if(ch>avail*0.94){mesure(k);break;}k=k2;}}
-  lay.forEach((L,ci)=>{const x=x0+ci*(cw+gap);let y=top;
+  if(ch<avail*0.86){for(let i=0;i<30&&k<1.45;i++){const k2=k*1.04;mesure(k2);if(ch>avail*0.94){mesure(k);break;}k=k2;}}}
+  // taille choisie à la poignée : appliquée par-dessus l'ajustement automatique
+  if(SC!==1){cw*=SC;x0=W/2-(n*cw+(n-1)*gap*SC)/2+dx;mesure(k*SC);}
+  lay.forEach((L,ci)=>{const x=x0+ci*(cw+gap*SC);let y=top;
     if(L.c.term){ // style écran d'information RATP : bandeau clair [M][ligne] Station … TERMINUS PROVISOIRE
       const hb=hh*1.35;
       rrect(x,y,cw,ch,18*u);ctx.fillStyle="#fff";ctx.fill();
@@ -4164,7 +4172,7 @@ function drawDirBlock(y0){
     }
   });
   ctx.restore();ctx.textAlign="center";
-  return{x:x0,y:top,w:n*cw+(n-1)*gap,h:ch};
+  return{x:x0,y:top,w:n*cw+(n-1)*gap*SC,h:ch};
 }
 // ── Dessin du bloc « solutions alternatives » ──
 const altModeName=m=>{m=String(m||"").toLowerCase();return m.includes("bus")?"Bus":m.includes("rer")?"RER":m.includes("tram")?"Tram":m.includes("métro")||m.includes("metro")?"Métro":m.includes("train")||m.includes("transilien")?"Train":(m?m.charAt(0).toUpperCase()+m.slice(1):"");};
@@ -4357,10 +4365,14 @@ function draw(){
     drawFrameBox(titleFmt.frame,W/2-_TB.cw/2,_TB.top-6*SCALE,_TB.cw,_TB.bottom-_TB.top+12*SCALE);}
   ctx.restore();
   const _hoverBox=(id,bx,by,bw,bh)=>{regBox(id,bx,by,bw,bh);
-    if(_dragHover===id&&!_cleanRender&&!editMode){ctx.save();ctx.setLineDash([14*SCALE,10*SCALE]);ctx.lineWidth=3*SCALE;ctx.strokeStyle="rgba(10,0,130,.55)";rrect(bx,by,bw,bh,12*SCALE);ctx.stroke();ctx.restore();}};
+    if((_dragHover===id||(_titleDrag&&_titleDrag.id===id))&&!_cleanRender&&!editMode){ctx.save();ctx.setLineDash([14*SCALE,10*SCALE]);ctx.lineWidth=3*SCALE;ctx.strokeStyle="rgba(10,0,130,.55)";rrect(bx,by,bw,bh,12*SCALE);ctx.stroke();ctx.setLineDash([]);
+      // poignée « agrandir / rétrécir » en bas à droite
+      const hs=RS_H,hx=bx+bw-hs/2,hy=by+bh-hs/2;rrect(hx-hs/2,hy-hs/2,hs,hs,8*SCALE);ctx.fillStyle="#0A0082";ctx.fill();ctx.lineWidth=3*SCALE;ctx.strokeStyle="#fff";ctx.stroke();
+      ctx.strokeStyle="#fff";ctx.lineWidth=4*SCALE;ctx.lineCap="round";const a=hs*0.26;ctx.beginPath();ctx.moveTo(hx-a,hy-a);ctx.lineTo(hx+a,hy+a);ctx.moveTo(hx+a,hy+a-a*0.9);ctx.lineTo(hx+a,hy+a);ctx.lineTo(hx+a-a*0.9,hy+a);ctx.moveTo(hx-a,hy-a+a*0.9);ctx.lineTo(hx-a,hy-a);ctx.lineTo(hx-a+a*0.9,hy-a);ctx.stroke();
+      ctx.restore();}};
   if(_tbw>0)_hoverBox('title',W/2+_tdx-_tbw/2-24*SCALE,_ty0-30*SCALE,_tbw+48*SCALE,Math.max(60*SCALE,yB-_ty0+10*SCALE));else BBOX.title=null;
   // informations complémentaires : bloc indépendant, déplaçable
-  const _ifs=(infoFmt.size||34)*SCALE*_ts;
+  const _ifs=(infoFmt.size||34)*SCALE*_ts*(OFF.infos.s||1);
   const _iF=fitRich(infoRich||plainToRich(infos||""),_maxTW,8,_ifs,_ifs*0.55);
   if(_iF.lines.length){
     const idx=OFF.infos.dx||0,idy=OFF.infos.dy||0;
