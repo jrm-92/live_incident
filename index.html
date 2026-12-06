@@ -4090,7 +4090,7 @@ function drawDirBlock(y0){
   const u=SCALE,dx=OFF.alts.dx||0,gap=44*u,n=cols.length,SC=OFF.alts.s||1;
   let cw=n===1?Math.min(2000*u,W-300*u):Math.min(1600*u,(W-2*120*u-gap)/2);
   let x0=W/2-(n*cw+(n-1)*gap)/2+dx;
-  const top=y0+(OFF.alts.dy||0),avail=H-92*u-top;
+  const top=y0+(OFF.alts.dy||0),avail=H-92*u-y0; // place mesurée à la position d'origine : déplacer le bloc ne change pas sa taille
   if(avail<110*u)return null; // pas de place (contenu déjà en bas d'écran)
   let hf,af,rf,pad,chipH,durW,rowGap,hh,lay,ch;
   ctx.save();ctx.textBaseline="middle";
@@ -4371,6 +4371,7 @@ function draw(){
       ctx.strokeStyle="#fff";ctx.lineWidth=4*SCALE;ctx.lineCap="round";const a=hs*0.26;ctx.beginPath();ctx.moveTo(hx-a,hy-a);ctx.lineTo(hx+a,hy+a);ctx.moveTo(hx+a,hy+a-a*0.9);ctx.lineTo(hx+a,hy+a);ctx.lineTo(hx+a-a*0.9,hy+a);ctx.moveTo(hx-a,hy-a+a*0.9);ctx.lineTo(hx-a,hy-a);ctx.lineTo(hx-a+a*0.9,hy-a);ctx.stroke();
       ctx.restore();}};
   if(_tbw>0)_hoverBox('title',W/2+_tdx-_tbw/2-24*SCALE,_ty0-30*SCALE,_tbw+48*SCALE,Math.max(60*SCALE,yB-_ty0+10*SCALE));else BBOX.title=null;
+  yB-=(OFF.title.dy||0); // les blocs suivants ne suivent pas le titre quand on le déplace
   // informations complémentaires : bloc indépendant, déplaçable
   const _ifs=(infoFmt.size||34)*SCALE*_ts*(OFF.infos.s||1);
   const _iF=fitRich(infoRich||plainToRich(infos||""),_maxTW,8,_ifs,_ifs*0.55);
