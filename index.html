@@ -651,11 +651,11 @@
   body.viewer .editor-grid{display:block !important;}
   body.viewer #previewDock{display:block !important;position:static;}
   body.viewer #previewDock>.card{border:0;box-shadow:none;padding:0;background:transparent;margin:0;}
-  body.viewer .viewport{max-width:min(100vw,calc((100dvh - 30px)*16/9)) !important;margin:0 auto !important;}
+  body.viewer .viewport{max-width:min(100vw,calc(100dvh*16/9)) !important;margin:0 auto !important;}
   body.viewer .frame{border:0 !important;box-shadow:none !important;border-radius:0 !important;}
   body.viewer canvas#preview{pointer-events:none;}
   #viewerBar{display:none;}
-  body.viewer #viewerBar{display:flex;position:fixed;left:0;right:0;bottom:0;height:30px;align-items:center;justify-content:center;gap:10px;font:600 12px/1 Lato,Arial,sans-serif;color:#5b6478;background:#f3f5fa;border-top:1px solid #dce0ec;padding:0 10px;}
+  body.viewer #viewerBar.on{display:flex;position:fixed;left:0;right:0;bottom:0;height:30px;align-items:center;justify-content:center;gap:10px;font:600 12px/1 Lato,Arial,sans-serif;color:#5b6478;background:#f3f5fa;border-top:1px solid #dce0ec;padding:0 10px;}
   #viewerBack.hidden{display:none;}
   #viewerBar .dot{width:9px;height:9px;border-radius:50%;background:#00A650;flex:none;}
   #viewerBar.err .dot{background:#E2001A;}
@@ -683,7 +683,7 @@
   #viewerBar a{color:#0A0082;font-weight:800;text-decoration:none;margin-right:6px;}
   /* info trafic officielle (PRIM) */
   #infoPanel{display:none;}
-  body.viewer #infoPanel:not(.hidden){display:block;position:fixed;left:50%;transform:translateX(-50%);bottom:38px;width:min(980px,94vw);max-height:34vh;overflow:auto;background:rgba(255,255,255,.97);border:1px solid #dce0ec;border-radius:14px;box-shadow:0 8px 30px rgba(10,0,130,.15);padding:10px 14px;z-index:40;font-family:Lato,Arial,sans-serif;}
+  body.viewer #infoPanel:not(.hidden){display:block;position:fixed;left:50%;transform:translateX(-50%);bottom:10px;width:min(980px,94vw);max-height:34vh;overflow:auto;background:rgba(255,255,255,.97);border:1px solid #dce0ec;border-radius:14px;box-shadow:0 8px 30px rgba(10,0,130,.15);padding:10px 14px;z-index:40;font-family:Lato,Arial,sans-serif;}
   .ip-head{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#5b6478;margin-bottom:6px;}
   .ip-item{border-left:5px solid var(--c,#EF662F);padding:4px 0 4px 10px;margin:6px 0;}
   .ip-item b{display:block;font-size:16px;color:#0A0082;}
