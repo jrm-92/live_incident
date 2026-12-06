@@ -632,7 +632,11 @@
   .bp-col{min-width:0;height:max(200px,27vh);overflow-y:auto;padding-right:4px;}
   .bp-col .fmt-help,.bp-col .field-hint{display:none;}
   .bp-col .rich-ed{min-height:64px;}
-  .bp-col .alt-zone .note{display:none;}
+  .alt-res{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .alt-res .alt-col{min-width:0;}
+  .alt-res .alt-opt{padding:6px 8px;margin:4px 0;}
+  @media(max-width:520px){.alt-res{grid-template-columns:1fr;}}
+  .alt-sw{margin:0 0 8px;}
   .bp-col .merge-title{margin-top:0;padding-top:0;border-top:0;}
   .bp-col .alt-zone{margin-top:0;}
   .merge-title{margin:22px 0 10px;padding-top:16px;border-top:2px solid var(--border);font-size:20px;color:var(--night);}
@@ -1001,11 +1005,9 @@
         </div>
         <label class="chk-line hidden" id="annRow"><input type="checkbox" id="annOn" checked> Afficher l'annonce voyageurs « À dire » (générée automatiquement, par sens de circulation)</label>
         <div class="alt-zone hidden" id="altZone">
-          <h2 class="sec">Solution alternative</h2>
-          <p class="note" style="margin-top:0" id="altIntro">Itinéraires de remplacement calculés par Île-de-France Mobilités, sans la ligne coupée.</p>
-          <button class="btn" id="altBtn" type="button">Proposer un report (1 par sens)</button>
-          <div id="altRes"></div>
-          <div class="hidden" id="altOnVis"><p class="note">✓ Des solutions sont affichées sur le visuel (bloc déplaçable à la souris).</p><button class="btn small" id="altClear" type="button">Retirer du visuel</button></div>
+          <label class="live-sw alt-sw" id="altSwRow"><span class="live-sw-txt"><b>Itinéraire de substitution</b><small>Le plus rapide en métro / RER, un par sens</small></span>
+            <input type="checkbox" id="altSw" role="switch" aria-label="Itinéraire de substitution"><span class="live-sw-ui" aria-hidden="true"></span></label>
+          <div id="altRes" class="alt-res"></div>
         </div>
         <div class="field hidden" id="interRow">
           <label class="fld" for="interSel">Schéma d'interstation <span class="opt">(facultatif)</span></label>
@@ -2537,8 +2539,11 @@ function syncAutoTitle(){
     if(typeof updateTextHints==="function")updateTextHints();
   }
 }
+let _altKey="",_altT=null;
 function afterChange(){
   if(view!=="app")return;
+  if(typeof ALT_ON!=="undefined"&&ALT_ON&&els.type.value==="Interruption de trafic"){const k=currentLineId+"|"+JSON.stringify(sortedSegs());
+    if(k!==_altKey){_altKey=k;clearTimeout(_altT);if(sortedSegs().some(([a,b])=>a!==b))_altT=setTimeout(altSearch,600);else{ALTS=null;$("altRes").innerHTML="";}}}
   syncAutoTitle();
   updateThermo();
   const v=validate(step);
@@ -2646,7 +2651,7 @@ function loadSnapshot(s,draftId,startStep){
   els.titre.value=s.titre||"";els.infos.value=s.infos||"";lastAutoTitle=autoTitle()===els.titre.value.trim()?els.titre.value.trim():"";desiredInter=s.inter||"";
   applyModelUI();updateStep1UI();updateTextHints();
   ANN_ON=s.ann!==false;if($("annOn"))$("annOn").checked=ANN_ON;
-  ALTS=s.alts&&Array.isArray(s.alts.blocs)?JSON.parse(JSON.stringify(s.alts)):null;if(typeof altUI==="function")altUI();
+  ALTS=s.alts&&Array.isArray(s.alts.blocs)?JSON.parse(JSON.stringify(s.alts)):null;if(typeof ALT_ON!=="undefined"){ALT_ON=!!ALTS;ALT_RES=null;$("altRes").innerHTML="";}if(typeof altUI==="function")altUI();
   curDraftId=draftId;
   if(typeof buildThermo==="function"&&!VIEWER){buildThermo();}
   if(!VIEWER){DIFF=s.diff&&s.diff.id&&s.diff.cle?{id:s.diff.id,cle:s.diff.cle}:null;diffUI();}
@@ -2880,30 +2885,32 @@ const altMode=m=>{m=String(m||"").toLowerCase();return m.includes("bus")?"Bus":m
 let ALT_RES=null;
 async function altFetch(a,b){const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/alternative?ligne="+encodeURIComponent(currentLineId)+"&de="+encodeURIComponent(a)+"&a="+encodeURIComponent(b),{cache:"no-store"});
   const d=await r.json();if(!r.ok||d.erreur)throw new Error(d.erreur||("HTTP "+r.status));return d.solutions||[];}
-function altUI(){const box=$("altOnVis");if(box)box.classList.toggle("hidden",!(ALTS&&ALTS.blocs&&ALTS.blocs.length));}
+function altUI(){const sw=$("altSw");if(sw)sw.checked=!!(ALTS&&ALTS.blocs&&ALTS.blocs.length)||ALT_ON;}
+let ALT_ON=false;
 async function altSearch(){
   const res=$("altRes"),segs=sortedSegs().filter(([a,b])=>a!==b);
   if(!RELAIS_PRIM){toast("Le relais n'est pas configuré.");return;}
-  res.innerHTML="<p class='note'>Recherche des itinéraires dans les deux sens…</p>";$("altBtn").disabled=true;
+  res.innerHTML="<p class='note'>Recherche des itinéraires dans les deux sens…</p>";
   const blocs=[];
   try{for(const [a,b] of segs){const [aller,retour]=await Promise.all([altFetch(a,b),altFetch(b,a)]);blocs.push({a,b,aller,retour});}}
-  catch(e){res.innerHTML="";res.appendChild(el("p","note","Recherche impossible : "+(e.message||e)));$("altBtn").disabled=false;return;}
-  $("altBtn").disabled=false;res.innerHTML="";ALT_RES=blocs;
+  catch(e){res.innerHTML="";res.appendChild(el("p","note","Recherche impossible : "+(e.message||e)));return;}
+  res.innerHTML="";ALT_RES=blocs;
   // par défaut : le plus rapide en mode ferré (métro, RER, tram, train), sinon le plus rapide
   const rail=sol=>sol.etapes.length&&sol.etapes.every(e=>altMode(e.mode)!=="Bus");
   const best=l=>{if(!l.length)return -1;const r=l.map((x,i)=>[x,i]).filter(([x])=>rail(x)).sort((p,q)=>p[0].duree-q[0].duree);return r.length?r[0][1]:l.map((x,i)=>[x,i]).sort((p,q)=>p[0].duree-q[0].duree)[0][1];};
   ALT_SEL=blocs.map(bl=>({aller:best(bl.aller),retour:best(bl.retour)}));
   blocs.forEach((bl,bi)=>{
     [["aller",bl.a,bl.b],["retour",bl.b,bl.a]].forEach(([k,x,y])=>{
-      res.appendChild(el("div","alt-seg","Vers "+y));
-      if(!bl[k].length){res.appendChild(el("p","note","Aucun itinéraire trouvé."));return;}
+      const col=el("div","alt-col");res.appendChild(col);
+      col.appendChild(el("div","alt-seg","Vers "+y));
+      if(!bl[k].length){col.appendChild(el("p","note","Aucun itinéraire trouvé."));return;}
       bl[k].forEach((sol,si)=>{
         const lab=el("label","alt-opt");const cb=document.createElement("input");cb.type="radio";cb.name="alt"+bi+k;cb.checked=si===ALT_SEL[bi][k];
         cb.addEventListener("change",()=>{ALT_SEL[bi][k]=si;altApply();});lab.appendChild(cb);
         const tx=el("span");
         (sol.etapes.length?sol.etapes:[{code:"à pied",couleur:"#5b6478"}]).forEach(e=>{const c=el("span","alt-chip",e.code||"?");c.style.background=e.couleur&&e.couleur.length>1?e.couleur:"#0A0082";c.style.color=inkOn(c.style.background.startsWith("#")?c.style.background:"#0A0082");tx.appendChild(c);});
         tx.appendChild(el("b",null," ≈ "+sol.duree+" min"));
-        lab.appendChild(tx);res.appendChild(lab);});
+        lab.appendChild(tx);col.appendChild(lab);});
     });
   });
   altApply();
@@ -2914,8 +2921,8 @@ function altApply(){
   const blocs=ALT_RES.map((bl,bi)=>{const s2=ALT_SEL[bi]||{};return{a:bl.a,b:bl.b,aller:s2.aller>=0?[bl.aller[s2.aller]]:[],retour:s2.retour>=0?[bl.retour[s2.retour]]:[]};}).filter(bl=>bl.aller.length||bl.retour.length);
   ALTS=blocs.length?{blocs}:null;altUI();scheduleDraw();touchDraft();
 }
-$("altClear").addEventListener("click",()=>{ALTS=null;altUI();scheduleDraw();touchDraft();});
-$("altBtn").addEventListener("click",altSearch);
+$("altSw").addEventListener("change",e=>{ALT_ON=e.target.checked;
+  if(ALT_ON)altSearch();else{ALTS=null;ALT_RES=null;$("altRes").innerHTML="";scheduleDraw();touchDraft();}});
 $("annOn").addEventListener("change",e=>{ANN_ON=e.target.checked;scheduleDraw();touchDraft();});
 // ═══ Diffusion en direct : lien de consultation qui se met à jour tout seul ═══
 var VIEWER=null,DIFF=null;let diffT=null,diffBusy=false,diffAgain=false;
