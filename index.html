@@ -351,7 +351,7 @@
   .live-sw input:checked+.live-sw-ui::after{transform:translateX(22px);}
   .live-sw input:focus-visible+.live-sw-ui{outline:3px solid var(--brand);outline-offset:2px;}
   .live-sw.err{border-color:#E2001A;}
-  @media(max-width:999px){#liveBtn{display:none !important;}}
+  #liveBtn,#dockToggle{display:none !important;}
   #liveBtn.err{border-color:#E2001A;color:#E2001A;}
   .dock-live{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);}
   .dock-live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);}
@@ -2074,7 +2074,7 @@ function updateStatus(inc){
   }else if(kind==="served"){
     txt=sel.size?sel.size+" station(s) desservie(s) · "+(STATIONS.length-sel.size)+" fermée(s) (croix rouge)":"Aucune station desservie sélectionnée.";warn=!sel.size;
   }
-  box.textContent=txt;box.classList.toggle("warn",warn);
+  box.textContent=txt;box.classList.toggle("warn",warn);box.classList.toggle("hidden",!warn); // seuls les messages d'aide restent
 }
 function onStationTap(name){
   const kind=kindOf();if(!kind||kind==="free")return;
@@ -3012,7 +3012,7 @@ async function directList(){
 function initApp(){
   try{history.replaceState({d:0,v:"home",s:1},"");}catch(e){}
   buildModelList();buildLineList();buildBank();renderStkList();
-  if(LS.get(K_DOCK,false)){$("dockBody").classList.add("collapsed");$("dockToggle").textContent="Afficher";$("dockToggle").setAttribute("aria-expanded","false");}
+  $("dockBody").classList.remove("collapsed"); // aperçu toujours affiché (bouton « Réduire » retiré)
   updateCounts();updateTextHints();
   try{if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){const sv=document.querySelector(".hero-svg");if(sv&&sv.pauseAnimations)sv.pauseAnimations();}}catch(e){}
   showView("home",{noPush:true});
@@ -4068,8 +4068,10 @@ function drawDirBlock(y0){
     rrect(x,y,cw,ch,18*u);ctx.fillStyle="#fff";ctx.fill();ctx.lineWidth=3*u;ctx.strokeStyle="#0A145A";ctx.stroke();
     ctx.save();rrect(x,y,cw,ch,18*u);ctx.clip();ctx.fillStyle="#0A145A";ctx.fillRect(x,y,cw,hh);ctx.restore();
     // en-tête : « Sens … » avec la flèche du sens de marche
-    ctx.fillStyle="#fff";ctx.textAlign="center";ctx.font=`800 ${hf}px Lato, Arial`;
-    const ht=L.c.titre||((L.c.arrow==="↔"?"":"Sens ")+L.c.sens);let t=ht;while(ctx.measureText(t+"   "+L.c.arrow).width>cw-2*pad&&t.length>6)t=t.slice(0,-2);
+    ctx.fillStyle="#fff";ctx.textAlign="center";
+    {let hfx=hf;const htx=L.c.titre||((L.c.arrow==="↔"?"":"Sens ")+L.c.sens);ctx.font=`800 ${hfx}px Lato, Arial`;
+     while(ctx.measureText(htx).width>cw-2*pad&&hfx>hf*0.6){hfx*=0.95;ctx.font=`800 ${hfx}px Lato, Arial`;}}
+    const ht=L.c.titre||((L.c.arrow==="↔"?"":"Sens ")+L.c.sens);let t=ht;while(ctx.measureText(t).width>cw-2*pad&&t.length>6)t=t.slice(0,-2);
     ctx.fillText(t===ht?t:t+"…",x+cw/2,y+hh/2+1*u);
     y+=hh+pad*0.6;
 
