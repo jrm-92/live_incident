@@ -374,7 +374,7 @@
   .strip-item span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
   .strip-item.imp{border-style:dashed;color:var(--brand);font-size:11px;}
   .strip-item.imp b{font-size:24px;line-height:1;}
-  .viewport{border-radius:10px;overflow:hidden;position:relative;}
+  .viewport{border-radius:10px;overflow:visible;position:relative;}
   .frame{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--border-strong);background:#fff;}
   canvas#preview{width:100%;height:auto;display:block;touch-action:auto;}
   body.is-editing canvas#preview{touch-action:none;}
@@ -1042,7 +1042,7 @@
 
       <!-- Étape 4 : aperçu final + téléchargement -->
       <div class="card step hidden" id="step4">
-        <h1 class="step-title">Vérifier et télécharger</h1>
+        <h1 class="step-title">Diffusion</h1>
         <dl class="recap hidden" id="recap"></dl>
         <ul class="checks" id="checks"></ul>
         <div class="field">
@@ -1839,7 +1839,7 @@ const IMG_FOR={"Ralentissement provisoire":"ralentissement_provisoire.png","Serv
 const INTER_FILES=[];
 const INTER_LINE="9";
 const K_DR="li.drafts.v1",K_RC="li.recents.v1",K_DOCK="li.dock.v1";
-const STEPS=["Modèle","Stations et texte","Infos","Aperçu"];
+const STEPS=["Modèle","Stations et texte","Infos","Diffusion"];
 
 let view="home",step=1,listKind="drafts",navDepth=0,suppressNav=false;
 let modelChosen=false,pickMode="troncon",pickTouched=false,pendingStart=null;
@@ -2480,7 +2480,7 @@ function renderStep(){
   // boutons
   $("btnPrev").classList.toggle("hidden",step===1);
   const nxt=$("btnNext");
-  nxt.textContent=["Choisir les stations ›","Voir l'aperçu ›","Voir l'aperçu ›","Télécharger l'image"][step-1];
+  nxt.textContent=["Choisir les stations ›","Diffusion ›","Diffusion ›","Télécharger l'image"][step-1];
   const v=step===2?{block:[...validate(2).block,...validate(3).block],warn:[]}:validate(step);
   nxt.disabled=v.block.length>0||exporting;
   setHint(v.block[0]||"");
