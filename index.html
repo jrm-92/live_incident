@@ -994,7 +994,7 @@
         <div class="alt-zone hidden" id="altZone">
           <h2 class="sec">Solution alternative</h2>
           <p class="note" style="margin-top:0" id="altIntro">Itinéraires de remplacement calculés par Île-de-France Mobilités, sans la ligne coupée.</p>
-          <button class="btn" id="altBtn" type="button">Proposer une solution alternative</button>
+          <button class="btn" id="altBtn" type="button">Proposer un report (1 par sens)</button>
           <div id="altRes"></div>
           <div class="hidden" id="altOnVis"><p class="note">✓ Des solutions sont affichées sur le visuel (bloc déplaçable à la souris).</p><button class="btn small" id="altClear" type="button">Retirer du visuel</button></div>
         </div>
@@ -2854,6 +2854,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 
 // ═══ Solution alternative (itinéraires sans la ligne coupée, via le relais) ═══
 function altVisible(){const z=$("altZone");if(!z)return;const m=curModel();
+  $("titreField").classList.toggle("hidden",!!(m&&m.kind!=="free"));
   const r=$("annRow");if(r)r.classList.toggle("hidden",!(m&&(m.kind==="traffic"||m.kind==="closed")));z.classList.toggle("hidden",!(m&&m.v==="Interruption de trafic"&&sortedSegs().some(([a,b])=>a!==b)));}
 const altMode=m=>{m=String(m||"").toLowerCase();return m.includes("bus")?"Bus":m.includes("rer")?"RER":m.includes("tram")?"Tram":m.includes("métro")||m.includes("metro")?"Métro":m.includes("train")||m.includes("transilien")?"Train":(m?m.charAt(0).toUpperCase()+m.slice(1):"");};
 let ALT_RES=null;
@@ -2868,30 +2869,30 @@ async function altSearch(){
   try{for(const [a,b] of segs){const [aller,retour]=await Promise.all([altFetch(a,b),altFetch(b,a)]);blocs.push({a,b,aller,retour});}}
   catch(e){res.innerHTML="";res.appendChild(el("p","note","Recherche impossible : "+(e.message||e)));$("altBtn").disabled=false;return;}
   $("altBtn").disabled=false;res.innerHTML="";ALT_RES=blocs;
+  // par défaut : le plus rapide en mode ferré (métro, RER, tram, train), sinon le plus rapide
+  const rail=sol=>sol.etapes.length&&sol.etapes.every(e=>altMode(e.mode)!=="Bus");
+  const best=l=>{if(!l.length)return -1;const r=l.map((x,i)=>[x,i]).filter(([x])=>rail(x)).sort((p,q)=>p[0].duree-q[0].duree);return r.length?r[0][1]:l.map((x,i)=>[x,i]).sort((p,q)=>p[0].duree-q[0].duree)[0][1];};
+  ALT_SEL=blocs.map(bl=>({aller:best(bl.aller),retour:best(bl.retour)}));
   blocs.forEach((bl,bi)=>{
     [["aller",bl.a,bl.b],["retour",bl.b,bl.a]].forEach(([k,x,y])=>{
-      res.appendChild(el("div","alt-seg",x+" → "+y));
+      res.appendChild(el("div","alt-seg","Vers "+y));
       if(!bl[k].length){res.appendChild(el("p","note","Aucun itinéraire trouvé."));return;}
       bl[k].forEach((sol,si)=>{
-        const lab=el("label","alt-opt");const cb=document.createElement("input");cb.type="checkbox";cb.checked=si<2;cb.dataset.b=bi;cb.dataset.k=k;cb.dataset.s=si;lab.appendChild(cb);
+        const lab=el("label","alt-opt");const cb=document.createElement("input");cb.type="radio";cb.name="alt"+bi+k;cb.checked=si===ALT_SEL[bi][k];
+        cb.addEventListener("change",()=>{ALT_SEL[bi][k]=si;altApply();});lab.appendChild(cb);
         const tx=el("span");
         (sol.etapes.length?sol.etapes:[{code:"à pied",couleur:"#5b6478"}]).forEach(e=>{const c=el("span","alt-chip",e.code||"?");c.style.background=e.couleur&&e.couleur.length>1?e.couleur:"#0A0082";c.style.color=inkOn(c.style.background.startsWith("#")?c.style.background:"#0A0082");tx.appendChild(c);});
-        tx.appendChild(document.createTextNode(" "+altTexte(sol)));
-        tx.appendChild(el("small",null,"≈ "+sol.duree+" min"+(sol.marche?" dont "+sol.marche+" min à pied":"")));
+        tx.appendChild(el("b",null," ≈ "+sol.duree+" min"));
         lab.appendChild(tx);res.appendChild(lab);});
     });
   });
-  const add=el("button","btn primary","Afficher sur le visuel");add.id="altAdd";add.type="button";add.addEventListener("click",altApply);res.appendChild(add);
+  altApply();
 }
+let ALT_SEL=[];
 function altApply(){
   if(!ALT_RES)return;
-  const ck=[...$("altRes").querySelectorAll("input[type=checkbox]")];
-  const blocs=ALT_RES.map((bl,bi)=>({a:bl.a,b:bl.b,
-    aller:bl.aller.filter((_,si)=>ck.some(c=>+c.dataset.b===bi&&c.dataset.k==="aller"&&+c.dataset.s===si&&c.checked)),
-    retour:bl.retour.filter((_,si)=>ck.some(c=>+c.dataset.b===bi&&c.dataset.k==="retour"&&+c.dataset.s===si&&c.checked))}))
-    .filter(bl=>bl.aller.length||bl.retour.length);
-  if(!blocs.length){toast("Cochez au moins une solution.");return;}
-  ALTS={blocs};altUI();scheduleDraw();touchDraft();toast("Solutions affichées sur le visuel (et dans le direct).");
+  const blocs=ALT_RES.map((bl,bi)=>{const s2=ALT_SEL[bi]||{};return{a:bl.a,b:bl.b,aller:s2.aller>=0?[bl.aller[s2.aller]]:[],retour:s2.retour>=0?[bl.retour[s2.retour]]:[]};}).filter(bl=>bl.aller.length||bl.retour.length);
+  ALTS=blocs.length?{blocs}:null;altUI();scheduleDraw();touchDraft();
 }
 $("altClear").addEventListener("click",()=>{ALTS=null;altUI();scheduleDraw();touchDraft();});
 $("altBtn").addEventListener("click",altSearch);
@@ -3923,10 +3924,10 @@ function drawTitleBlock(paras,yB,ts,maxW){
   const alert=!!(o.F&&els.type.value==="Interruption de trafic"),on=alert&&(exporting||BLINK_ON);
   if(alert){const bw=o.hw,bh=inline?o.lhT:o.bh,bx=inline?W/2-o.cw/2:W/2-bw/2,by=inline?y0+o.h/2-bh/2:y0,px=o.hf*0.42,py=o.hf*0.1;
     rrect(bx-px,by-py,bw+2*px,bh+2*py,o.hf*0.22);
-    if(on){ctx.fillStyle=RED;ctx.fill();}else{ctx.fillStyle="#fff";ctx.fill();ctx.lineWidth=5*k;ctx.strokeStyle=RED;ctx.stroke();}}
+    ctx.fillStyle="#fff";ctx.fill();ctx.lineWidth=5*k;ctx.strokeStyle=RED;ctx.stroke();}
   if(o.F){o.F.lines.forEach((L,i)=>{const lw=L.reduce((a,t)=>a+t.w,0);let x=inline?W/2-o.cw/2:W/2-lw/2;const y=inline?y0+o.h/2:y0+o.lhT*(i+0.5);
-    L.forEach(t=>{if(t.ico){const im=ICO_IMG[t.ico],sz=o.F.fs*1.08;if(on){ctx.beginPath();ctx.arc(x+t.w/2-o.F.fs*0.08,y,sz*0.5,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();}if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,x+(t.w-sz)/2-o.F.fs*0.08,y-sz/2,sz,sz);x+=t.w;return;}
-      ctx.font=t.f;ctx.fillStyle=(on&&(!t.c||t.c.toUpperCase()===RED))?"#fff":(t.c||RED);ctx.textAlign="left";ctx.fillText(t.t,x,y+o.F.fs*0.04);if(t.u)ctx.fillRect(x,y+o.F.fs*0.55,t.w,Math.max(2,o.F.fs*0.07));x+=t.w;});});}
+    L.forEach(t=>{if(t.ico){const im=ICO_IMG[t.ico],sz=o.F.fs*1.08;ctx.save();if(alert&&!on)ctx.globalAlpha=0.12;if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,x+(t.w-sz)/2-o.F.fs*0.08,y-sz/2,sz,sz);ctx.restore();x+=t.w;return;}
+      ctx.font=t.f;ctx.fillStyle=t.c||RED;ctx.textAlign="left";ctx.fillText(t.t,x,y+o.F.fs*0.04);if(t.u)ctx.fillRect(x,y+o.F.fs*0.55,t.w,Math.max(2,o.F.fs*0.07));x+=t.w;});});}
   const top=inline?y0+o.h/2-o.ph/2:y0+o.bh+(o.F&&o.lh?o.pad*0.6:0),lx=inline?W/2-o.cw/2+o.hw+sepG-(o.lw-o.segW[0])/2:W/2-o.r2w/2;
   ctx.textAlign="left";
   segs.forEach((l,si)=>{
