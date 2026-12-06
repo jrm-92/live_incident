@@ -626,6 +626,15 @@
   /* options avancées (retouches, images, QR codes) retirées de l'interface */
   #moreOpts,#imgStrip,#selBar{display:none !important;}
   .more-opts>summary{font-weight:800;color:var(--night);}
+  /* ordinateur : « Texte du visuel » et « Solution alternative » côte à côte sous l'aperçu */
+  .below-prev{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);}
+  .below-prev.hidden{display:none;}
+  .bp-col{min-width:0;height:max(200px,27vh);overflow-y:auto;padding-right:4px;}
+  .bp-col .fmt-help,.bp-col .field-hint{display:none;}
+  .bp-col .rich-ed{min-height:64px;}
+  .bp-col .alt-zone .note{display:none;}
+  .bp-col .merge-title{margin-top:0;padding-top:0;border-top:0;}
+  .bp-col .alt-zone{margin-top:0;}
   .merge-title{margin:22px 0 10px;padding-top:16px;border-top:2px solid var(--border);font-size:20px;color:var(--night);}
   /* ── Solution alternative ── */
   .alt-zone{margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--panel-2);}
@@ -1114,6 +1123,7 @@
           <div class="img-strip hidden" id="imgStrip" aria-label="Images à ajouter au visuel"></div>
           <div class="dock-foot" id="dockFoot">Aperçu réduit · fichier exporté : 3840 × 2160 px</div>
         </div>
+        <div class="below-prev hidden" id="belowPrev"><div class="bp-col" id="bpText"></div><div class="bp-col" id="bpAlt"></div></div>
       </div>
     </aside>
   </div>
@@ -2304,8 +2314,18 @@ function goStep(n,opts){
   return true;
 }
 function setHint(msg){$("navHint").textContent=msg||"";}
+// ordinateur : le texte et la solution alternative passent sous l'aperçu (côte à côte)
+function placeBelow(){
+  if(typeof VIEWER!=="undefined"&&VIEWER)return;
+  const desk=matchMedia("(min-width:1000px)").matches&&step===2&&view==="app";
+  const txt=[document.querySelector(".merge-title"),$("titreField"),$("infosField"),$("annRow"),$("interRow")],alt=$("altZone"),s2=$("step2"),ref=$("moreOpts");
+  if(desk){txt.forEach(e=>e&&$("bpText").appendChild(e));$("bpAlt").appendChild(alt);}
+  else{txt.forEach(e=>e&&e.parentNode!==s2&&s2.insertBefore(e,ref));if(alt.parentNode!==s2)s2.insertBefore(alt,$("interRow").parentNode===s2?$("interRow"):ref);}
+  $("belowPrev").classList.toggle("hidden",!desk);
+}
 function fitEditor(){
   if(VIEWER)return;
+  placeBelow();
   const c=document.querySelector("#app .col-steps");if(!c||view!=="app")return;
   const t=c.getBoundingClientRect().top+window.scrollY;
   document.documentElement.style.setProperty("--colTop",Math.round(t)+"px");
@@ -3926,7 +3946,7 @@ function drawTitleBlock(paras,yB,ts,maxW){
     rrect(bx-px,by-py,bw+2*px,bh+2*py,o.hf*0.22);
     ctx.fillStyle="#fff";ctx.fill();ctx.lineWidth=5*k;ctx.strokeStyle=RED;ctx.stroke();}
   if(o.F){o.F.lines.forEach((L,i)=>{const lw=L.reduce((a,t)=>a+t.w,0);let x=inline?W/2-o.cw/2:W/2-lw/2;const y=inline?y0+o.h/2:y0+o.lhT*(i+0.5);
-    L.forEach(t=>{if(t.ico){const im=ICO_IMG[t.ico],sz=o.F.fs*1.08;ctx.save();if(alert&&!on)ctx.globalAlpha=0.12;if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,x+(t.w-sz)/2-o.F.fs*0.08,y-sz/2,sz,sz);ctx.restore();x+=t.w;return;}
+    L.forEach(t=>{if(t.ico){const im=ICO_IMG[t.ico],sz=o.F.fs*1.08;ctx.save();if(alert&&!on)ctx.globalAlpha=0;if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,x+(t.w-sz)/2-o.F.fs*0.08,y-sz/2,sz,sz);ctx.restore();x+=t.w;return;}
       ctx.font=t.f;ctx.fillStyle=t.c||RED;ctx.textAlign="left";ctx.fillText(t.t,x,y+o.F.fs*0.04);if(t.u)ctx.fillRect(x,y+o.F.fs*0.55,t.w,Math.max(2,o.F.fs*0.07));x+=t.w;});});}
   const top=inline?y0+o.h/2-o.ph/2:y0+o.bh+(o.F&&o.lh?o.pad*0.6:0),lx=inline?W/2-o.cw/2+o.hw+sepG-(o.lw-o.segW[0])/2:W/2-o.r2w/2;
   ctx.textAlign="left";
