@@ -2710,7 +2710,7 @@ function fsCopy(){
 }
 async function openFullscreen(){
   await ensureFonts();
-  fsCopy();clearInterval(fsTimer);fsTimer=setInterval(()=>{if($("fsOverlay").classList.contains("hidden")){clearInterval(fsTimer);return;}fsCopy();},1000);
+  fsCopy();clearInterval(fsTimer);fsTimer=setInterval(()=>{if($("fsOverlay").classList.contains("hidden")){clearInterval(fsTimer);return;}fsCopy();},400);
   $("fsScroll").classList.remove("zoom");$("fsZoom").textContent="Zoom";
   const ov=$("fsOverlay");ov.classList.remove("hidden");document.body.classList.add("no-scroll");fsShowBar();
   try{if(ov.requestFullscreen&&!document.fullscreenElement)await ov.requestFullscreen({navigationUI:"hide"});}catch(e){}
@@ -3884,6 +3884,8 @@ function drawOneArrow(x,cy,w,fs,color,dir){
 const SEP_RE=/\s*(↔|→|←)\s*/;
 function splitSep(l){const parts=l.split(SEP_RE);const names=[],seps=[];parts.forEach((x,i)=>i%2?seps.push(x):names.push(x.trim()));return{names,seps};}
 let _dragHover=null,_titleDrag=null;
+var BLINK_ON=true;
+setInterval(()=>{BLINK_ON=!BLINK_ON;if(typeof els!=="undefined"&&els.type&&els.type.value==="Interruption de trafic"&&(view==="app"||(typeof VIEWER!=="undefined"&&VIEWER)))scheduleDraw();},800);
 function drawTitleBlock(paras,yB,ts,maxW){
   // 1re(s) ligne(s) : texte mis en forme (rouge, majuscules par défaut, pictos) ; lignes « A ↔ B » : « Entre [plaque] et [plaque] » ; dernière ligne « Voie … »
   const plain=p=>p.map(x=>x.t).join("").replace(/\s+/g," ").trim();
@@ -3918,9 +3920,13 @@ function drawTitleBlock(paras,yB,ts,maxW){
   if(inline){const iw=o.hw+sepG+o.segW[0];o.cw=iw;o.w=iw+2*o.pad;o.bh=0;o.h=Math.max(o.lhT,o.ph);}
   const y0=yB+16*k;
   ctx.save();ctx.textBaseline="middle";
+  const alert=!!(o.F&&els.type.value==="Interruption de trafic"),on=alert&&(exporting||BLINK_ON);
+  if(alert){const bw=o.hw,bh=inline?o.lhT:o.bh,bx=inline?W/2-o.cw/2:W/2-bw/2,by=inline?y0+o.h/2-bh/2:y0,px=o.hf*0.42,py=o.hf*0.1;
+    rrect(bx-px,by-py,bw+2*px,bh+2*py,o.hf*0.22);
+    if(on){ctx.fillStyle=RED;ctx.fill();}else{ctx.fillStyle="#fff";ctx.fill();ctx.lineWidth=5*k;ctx.strokeStyle=RED;ctx.stroke();}}
   if(o.F){o.F.lines.forEach((L,i)=>{const lw=L.reduce((a,t)=>a+t.w,0);let x=inline?W/2-o.cw/2:W/2-lw/2;const y=inline?y0+o.h/2:y0+o.lhT*(i+0.5);
-    L.forEach(t=>{if(t.ico){const im=ICO_IMG[t.ico],sz=o.F.fs*1.08;if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,x+(t.w-sz)/2-o.F.fs*0.08,y-sz/2,sz,sz);x+=t.w;return;}
-      ctx.font=t.f;ctx.fillStyle=t.c||RED;ctx.textAlign="left";ctx.fillText(t.t,x,y+o.F.fs*0.04);if(t.u)ctx.fillRect(x,y+o.F.fs*0.55,t.w,Math.max(2,o.F.fs*0.07));x+=t.w;});});}
+    L.forEach(t=>{if(t.ico){const im=ICO_IMG[t.ico],sz=o.F.fs*1.08;if(on){ctx.beginPath();ctx.arc(x+t.w/2-o.F.fs*0.08,y,sz*0.5,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();}if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,x+(t.w-sz)/2-o.F.fs*0.08,y-sz/2,sz,sz);x+=t.w;return;}
+      ctx.font=t.f;ctx.fillStyle=(on&&(!t.c||t.c.toUpperCase()===RED))?"#fff":(t.c||RED);ctx.textAlign="left";ctx.fillText(t.t,x,y+o.F.fs*0.04);if(t.u)ctx.fillRect(x,y+o.F.fs*0.55,t.w,Math.max(2,o.F.fs*0.07));x+=t.w;});});}
   const top=inline?y0+o.h/2-o.ph/2:y0+o.bh+(o.F&&o.lh?o.pad*0.6:0),lx=inline?W/2-o.cw/2+o.hw+sepG-(o.lw-o.segW[0])/2:W/2-o.r2w/2;
   ctx.textAlign="left";
   segs.forEach((l,si)=>{
@@ -3997,7 +4003,7 @@ function annonceCols(){
     const bloc=ALTS&&ALTS.blocs?ALTS.blocs:[];
     const mk=(sens,arrow,term,cible,sols,retour)=>{
       const dir=stDe(retour),nom=dir.replace(/^(de |du |des |d')/,""),art=dir.slice(0,dir.length-nom.length);
-      const runs=[R("Mesdames et Messieurs, en raison d'un incident, ce train aura pour terminus "),S(term),R(". Nous vous invitons à emprunter les autres lignes du réseau. ")];
+      const runs=[R("Mesdames et Messieurs, en raison d'un incident, ce train aura pour terminus "),S(term),R(". ")];
       runs.push(R("Merci de votre compréhension."));
       return{sens,arrow,runs,reports:sols||[],titre:"Terminus provisoire "+term,term,retour};};
     const first=segs[0],last=segs[segs.length-1];
@@ -4060,7 +4066,7 @@ function drawDirBlock(y0){
   ch=Math.max(...lay.map(l=>l.h));};
   let k=1;mesure(k);for(let i=0;i<24&&ch>avail&&k>0.36;i++){k*=0.93;mesure(k);}
   // place libre en bas : on agrandit les cartes pour mieux occuper l'écran (sans dépasser)
-  if(ch<avail*0.86){for(let i=0;i<30&&k<1.9;i++){const k2=k*1.04;mesure(k2);if(ch>avail*0.94){mesure(k);break;}k=k2;}}
+  if(ch<avail*0.86){for(let i=0;i<30&&k<1.45;i++){const k2=k*1.04;mesure(k2);if(ch>avail*0.94){mesure(k);break;}k=k2;}}
   lay.forEach((L,ci)=>{const x=x0+ci*(cw+gap);let y=top;
     if(L.c.term){ // style écran d'information RATP : bandeau clair [M][ligne] Station … TERMINUS PROVISOIRE
       const hb=hh*1.35;
@@ -4076,13 +4082,14 @@ function drawDirBlock(y0){
       const img=_cachedLineLogos&&_cachedLineLogos[currentLineId];
       if(img&&img.complete&&img.naturalWidth){ctx.save();ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.clip();ctx.drawImage(img,cx-r,cy-r,2*r,2*r);ctx.restore();}
       else{ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle=LINE_COLOR;ctx.fill();ctx.fillStyle=inkOn(LINE_COLOR);ctx.font=`900 ${r*1.1}px Lato, Arial`;ctx.fillText(currentLineId,cx,cy+r*0.06);}
-      // étiquette « TERMINUS PROVISOIRE » (jaune sur noir)
-      const tf=hb*0.22,tag="TERMINUS PROVISOIRE";ctx.font=`900 ${tf}px Lato, Arial`;const tw=ctx.measureText(tag).width+tf*1.2,th=tf*2;
-      const tx=x+cw-pad-tw;rrect(tx,cy-th/2,tw,th,6*u);ctx.fillStyle="#111";ctx.fill();ctx.fillStyle="#FFCD00";ctx.textAlign="center";ctx.fillText(tag,tx+tw/2,cy+1*u);
-      // nom de la station
-      const nx=cx+r+r*0.6,maxN=tx-16*u-nx;let nf=hb*0.46;ctx.font=`900 ${nf}px Lato, Arial`;
+      // « TERMINUS PROVISOIRE » en petit au-dessus du nom de la station
+      const nx=cx+r+r*0.6,maxN=x+cw-pad-nx,lf=hb*0.17;
+      let nf=hb*0.42;ctx.font=`900 ${nf}px Lato, Arial`;
       while(ctx.measureText(L.c.term).width>maxN&&nf>hb*0.22){nf*=0.95;ctx.font=`900 ${nf}px Lato, Arial`;}
-      ctx.fillStyle="#1e2230";ctx.textAlign="left";ctx.fillText(L.c.term,nx,cy+nf*0.05);
+      const top=cy-(lf+nf*1.0)/2;
+      ctx.textAlign="left";ctx.textBaseline="middle";
+      ctx.font=`800 ${lf}px Montserrat, Lato, Arial`;ctx.fillStyle="#5b6478";ctx.fillText("TERMINUS PROVISOIRE",nx,top+lf*0.5);
+      ctx.font=`900 ${nf}px Lato, Arial`;ctx.fillStyle="#0A0082";ctx.fillText(L.c.term,nx,top+lf+nf*0.55);
       y+=hb+pad*0.6;
     }else{
     rrect(x,y,cw,ch,18*u);ctx.fillStyle="#fff";ctx.fill();ctx.lineWidth=3*u;ctx.strokeStyle="#0A145A";ctx.stroke();
