@@ -2686,6 +2686,7 @@ function renderList(kind){
   ca.onclick=()=>{
     const n=list.length,what=drafts?"brouillon":"visuel récent";
     if(!confirm("Supprimer définitivement les "+n+" "+what+(n>1?"s":"")+" ? Cette action est irréversible."))return;
+    if(drafts)list.forEach(x=>diffKill(x.diff));
     LS.set(drafts?K_DR:K_RC,[]);
     if(drafts)curDraftId=null;
     renderList(kind);updateCounts();
@@ -2704,11 +2705,12 @@ function renderList(kind){
     const main=el("button","btn small primary",drafts?"Reprendre":"Dupliquer");main.type="button";
     main.addEventListener("click",()=>{
       if(drafts)loadSnapshot(s,s.id,Math.min(Math.max(s.step||2,2),4));
-      else{loadSnapshot(s,null,2);curDraftId=null;saveDraft();toast("Copie créée dans vos brouillons.");}
+      else{loadSnapshot(s,null,2);curDraftId=null;DIFF=null;diffUI("");saveDraft();toast("Copie créée dans vos brouillons.");}
     });
     const del=el("button","btn small","Supprimer");del.type="button";
     del.addEventListener("click",()=>{
       if(!confirm("Supprimer définitivement ce "+(drafts?"brouillon":"visuel récent")+" ?"))return;
+      if(drafts)diffKill(s.diff);
       LS.set(drafts?K_DR:K_RC,LS.get(drafts?K_DR:K_RC,[]).filter(x=>x.id!==s.id));
       if(drafts&&curDraftId===s.id)curDraftId=null;
       renderList(kind);
@@ -2983,6 +2985,12 @@ async function diffStop(){
 $("diffStart").addEventListener("click",diffStart);
 // une diffusion sans mise à jour depuis plus de 12 h est considérée comme terminée (évite les incidents « fantômes »)
 const DIFF_MAX_AGE=12*3600*1000;
+// brouillon supprimé : sa diffusion en direct est arrêtée (elle disparaît des écrans)
+function diffKill(d){
+  if(!d||!d.id||!d.cle||!RELAIS_PRIM)return;
+  if(DIFF&&DIFF.id===d.id){DIFF=null;diffUI("");}
+  fetch(RELAIS_PRIM.replace(/\/$/,"")+"/diffusion/"+d.id,{method:"DELETE",headers:{"X-Cle":d.cle}}).catch(()=>{});
+}
 function diffActive(maj){return !!maj&&Date.now()-maj<DIFF_MAX_AGE;}
 // tant que l'éditeur est ouvert, la diffusion est confirmée toutes les 30 min
 setInterval(()=>{if(DIFF&&!VIEWER)diffPush();},30*60*1000);
