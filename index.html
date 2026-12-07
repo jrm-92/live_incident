@@ -3764,7 +3764,7 @@ function drawLabel(name,x,yLine,isTerm,below,extra,big){
     rrect(tx0-padX,topY-padY,maxW+2*padX,totalH+2*padY,6*SCALE);
     ctx.fillStyle=TERM_BG;ctx.fill();
     ctx.fillStyle="#fff";
-    for(let i=0;i<n;i++){ctx.font=`800 ${fsFor(i)}px Lato, Arial`;ctx.fillText(parts[i],dx,cy[i]);}
+    ctx.textAlign="center";for(let i=0;i<n;i++){ctx.font=`800 ${fsFor(i)}px Lato, Arial`;ctx.fillText(parts[i],tx0+maxW/2,cy[i]);} // lignes centrées dans la plaque
   }else{
     ctx.fillStyle=NAVY;ctx.font=`${big?900:600} ${baseFs}px Lato, Arial`;
     if(big){ctx.save();ctx.lineWidth=baseFs*0.28;ctx.strokeStyle="#fff";ctx.lineJoin="round";for(let i=0;i<n;i++)ctx.strokeText(parts[i],dx,cy[i]);ctx.restore();}
