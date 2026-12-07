@@ -4260,8 +4260,9 @@ function drawAAHS(x,yLine,isTerm,sp,below){
   const cy=below?yLine-gap-bh/2:yLine+gap+bh/2,x0=x-bw/2,y0=cy-bh/2;
   rrect(x0,y0,bw,bh,4*u);ctx.fillStyle="#000";ctx.fill();
   ctx.lineWidth=1.6*u;ctx.strokeStyle="#fff";ctx.stroke();
-  // texte clignotant (toujours visible sur l'image téléchargée)
-  if(exporting||BLINK_ON){ctx.fillStyle="#fff";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("AAHS",x,cy+1*u);}
+  // texte clignotant allumé / éteint (toujours allumé sur l'image téléchargée)
+  ctx.fillStyle=(exporting||BLINK_ON)?"#fff":"#4a4a4a"; // éteint : on le perçoit encore
+  ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("AAHS",x,cy+1*u);
   ctx.restore();
 }
 // Pastille « SP » sous les stations limites du tronçon
