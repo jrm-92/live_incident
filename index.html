@@ -3827,12 +3827,13 @@ function buildPlan(){
   ctx.font=`700 ${_lf}px Lato, Arial`;
   const _big=false;
   let maxLabelW=0,maxLabelW0=0;LIST.forEach(s=>splitName(s).forEach(p=>{const w=ctx.measureText(p).width;maxLabelW0=Math.max(maxLabelW0,w);maxLabelW=Math.max(maxLabelW,w*(_big&&selectedStations.has(s)?BIG_LABEL*1.1:1));}));
-  const labelReach=Math.min(maxLabelW*0.7071+(_mR+22*SCALE),320*SCALE);
+  const _liveUp=(typeof LIVE!=="undefined"&&LIVE.on)?_mR*3.2:0; // noms surélevés au-dessus des rames
+  const labelReach=Math.min(maxLabelW*0.7071+(_mR+22*SCALE),320*SCALE)+_liveUp;
   const gap=fork?Math.max(30*SCALE,Math.min(labelReach*0.25,55*SCALE)):0;
   const yL=Math.round(HDR*SCALE+40*SCALE+labelReach+gap+(OFF.plan?.dy||0));
   // noms sous la branche du bas : seulement ceux de cette branche (jamais agrandis)
   let maxBelow=0;if(fork)L.fork.branchB.forEach(s=>splitName(s).forEach(p=>{maxBelow=Math.max(maxBelow,ctx.measureText(p).width);}));
-  const reachBelow=Math.min((fork?maxBelow:maxLabelW0)*0.7071+(_mR+22*SCALE),320*SCALE);
+  const reachBelow=Math.min((fork?maxBelow:maxLabelW0)*0.7071+(_mR+22*SCALE),320*SCALE)+_liveUp;
   const planBottom=fork?(yL+gap+reachBelow):(yL+_mR*1.5+12*SCALE+(typeof LIVE!=="undefined"&&LIVE.on&&(els.type.value==="Interruption de trafic"||els.type.value==="Circuit des avertisseurs d'alarmes HS")?_mR*3.2:0));
   // positions
   const planWidth=sp*Math.max(cols-1,1);
@@ -4365,7 +4366,7 @@ function draw(){
         ctx.strokeStyle="#fff";ctx.lineWidth=lw+3*SCALE;cr();ctx.strokeStyle="#E2001A";ctx.lineWidth=lw;cr();}
       });
     const _isAahs=typeLow==="circuit des avertisseurs d'alarmes hs";
-    Object.keys(pos).forEach(name=>{const p=pos[name];drawLabel(name,p.x,p.y,p.isTerm,p.below,0,false);});
+    Object.keys(pos).forEach(name=>{const p=pos[name];drawLabel(name,p.x,p.y,p.isTerm,p.below,LIVE.on?_mR*3.2:0,false);});
     if(_isAahs)Object.keys(pos).forEach(name=>{const p=pos[name];if(selectedStations.has(name))drawAAHS(p.x,p.y,p.isTerm,plan.sp,p.below);});
     // « SP » (service provisoire) : stations encadrant le tronçon d'une interruption de trafic
     if(typeLow==="interruption de trafic"){
