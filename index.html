@@ -3735,11 +3735,11 @@ function drawStationMarker(x,y,isTerm,col,fill){const r=isTerm?_mR*1.5:_mR;ctx.b
 // Stations à afficher sur deux lignes (liste manuelle, ordre = [ligne du haut, ligne du bas])
 // Stations affichées sur plusieurs lignes (haut -> bas)
 const WRAP={
-  "Asnières–Gennevilliers–Les Courtilles":["Asnières","Gennevilliers","Les Courtilles"]
+  "Asnières–Gennevilliers–Les Courtilles":["Asnières–Gennevilliers","Les Courtilles"]
 };
 // nb de lignes de tete rendues en plus petit dans le badge terminus
 const WRAP_SMALL={
-  "Asnières–Gennevilliers–Les Courtilles":2
+  "Asnières–Gennevilliers–Les Courtilles":0
 };
 const TERM_BG="#0A0082";
 function splitName(name){return WRAP[name]||[name];}
