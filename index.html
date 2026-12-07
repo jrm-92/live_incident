@@ -3961,7 +3961,7 @@ const SEP_RE=/\s*(↔|→|←)\s*/;
 function splitSep(l){const parts=l.split(SEP_RE);const names=[],seps=[];parts.forEach((x,i)=>i%2?seps.push(x):names.push(x.trim()));return{names,seps};}
 let _dragHover=null,_titleDrag=null;
 var BLINK_ON=true;
-setInterval(()=>{BLINK_ON=!BLINK_ON;if(typeof els!=="undefined"&&els.type&&els.type.value==="Interruption de trafic"&&(view==="app"||(typeof VIEWER!=="undefined"&&VIEWER)))scheduleDraw();},800);
+setInterval(()=>{BLINK_ON=!BLINK_ON;if(typeof els!=="undefined"&&els.type&&(els.type.value==="Interruption de trafic"||els.type.value==="Circuit des avertisseurs d'alarmes HS")&&(view==="app"||(typeof VIEWER!=="undefined"&&VIEWER)))scheduleDraw();},800);
 function drawTitleBlock(paras,yB,ts,maxW){
   // 1re(s) ligne(s) : texte mis en forme (rouge, majuscules par défaut, pictos) ; lignes « A ↔ B » : « Entre [plaque] et [plaque] » ; dernière ligne « Voie … »
   const plain=p=>p.map(x=>x.t).join("").replace(/\s+/g," ").trim();
@@ -4257,9 +4257,10 @@ function drawAAHS(x,yLine,isTerm,sp,below){
   const bw=Math.max(56*u,ctx.measureText("AAHS").width+16*u),bh=44*u;
   const gap=_mR*(isTerm?1.5:1)+9*u+(typeof LIVE!=="undefined"&&LIVE.on?_mR*3.2:0);
   const cy=below?yLine-gap-bh/2:yLine+gap+bh/2,x0=x-bw/2,y0=cy-bh/2;
-  rrect(x0,y0,bw,bh,4*u);ctx.fillStyle="#E2001A";ctx.fill();
+  rrect(x0,y0,bw,bh,4*u);ctx.fillStyle="#000";ctx.fill();
   ctx.lineWidth=1.6*u;ctx.strokeStyle="#fff";ctx.stroke();
-  ctx.fillStyle="#fff";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("AAHS",x,cy+1*u);
+  // texte clignotant (toujours visible sur l'image téléchargée)
+  if(exporting||BLINK_ON){ctx.fillStyle="#fff";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("AAHS",x,cy+1*u);}
   ctx.restore();
 }
 // Pastille « SP » sous les stations limites du tronçon
