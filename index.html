@@ -2981,6 +2981,11 @@ async function diffStop(){
   DIFF=null;diffUI("");touchDraft();flushDraft();
 }
 $("diffStart").addEventListener("click",diffStart);
+// une diffusion sans mise à jour depuis plus de 12 h est considérée comme terminée (évite les incidents « fantômes »)
+const DIFF_MAX_AGE=12*3600*1000;
+function diffActive(maj){return !!maj&&Date.now()-maj<DIFF_MAX_AGE;}
+// tant que l'éditeur est ouvert, la diffusion est confirmée toutes les 30 min
+setInterval(()=>{if(DIFF&&!VIEWER)diffPush();},30*60*1000);
 $("diffStop").addEventListener("click",diffStop);
 $("diffCopy").addEventListener("click",async()=>{const u=$("diffUrl").value;try{await navigator.clipboard.writeText(u);toast("Lien copié.");}catch(_){$("diffUrl").select();document.execCommand("copy");toast("Lien copié.");}});
 $("diffOpen").addEventListener("click",()=>window.open($("diffUrl").value,"_blank","noopener"));
@@ -2992,7 +2997,7 @@ async function viewerPoll(){
   try{
     const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+(VIEW_LINE?"/direct/"+encodeURIComponent(VIEW_LINE):"/diffusion/"+VIEWER),{cache:"no-store"});
     const d=await r.json();
-    if(VIEW_LINE&&d.aucun){calmShow();
+    if(VIEW_LINE&&(d.aucun||!diffActive(d.maj))){calmShow();
       viewerBar("Ligne "+VIEW_LINE+" · aucun incident diffusé"+(LIVE.data?" · rames "+hhmmss(LIVE.data.ts):""));return;}
     if(r.status===404){viewerMsg("Diffusion introuvable","Le lien est peut-être incomplet ou la diffusion a expiré.");viewerBar("Diffusion introuvable",true);return;}
     if(!r.ok||d.erreur)throw new Error(d.erreur||("HTTP "+r.status));
@@ -3061,7 +3066,8 @@ async function directList(){
   infoStart(()=>draw(last));
   draw(null);
   const poll=async()=>{try{const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/direct",{cache:"no-store"});const d=await r.json();if(!r.ok||d.erreur)throw new Error(d.erreur||r.status);
-      draw(d.lignes||{});const n=Object.keys(d.lignes||{}).length;$("dlFoot").textContent=(n?n+" ligne(s) avec un incident diffusé":"Aucun incident diffusé pour le moment")+" · actualisé à "+hhmmss(Date.now()).slice(0,5);}
+      const actifs={};for(const k in (d.lignes||{}))if(diffActive(d.lignes[k].maj))actifs[k]=d.lignes[k];
+      draw(actifs);const n=Object.keys(actifs).length;$("dlFoot").textContent=(n?n+" ligne(s) avec un incident diffusé":"Aucun incident diffusé pour le moment")+" · actualisé à "+hhmmss(Date.now()).slice(0,5);}
     catch(e){$("dlFoot").textContent="Connexion impossible, nouvel essai dans 30 s… ("+(e.message||e)+")";}};
   poll();setInterval(poll,30000);
 }
