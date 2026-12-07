@@ -3827,13 +3827,13 @@ function buildPlan(){
   ctx.font=`700 ${_lf}px Lato, Arial`;
   const _big=false;
   let maxLabelW=0,maxLabelW0=0;LIST.forEach(s=>splitName(s).forEach(p=>{const w=ctx.measureText(p).width;maxLabelW0=Math.max(maxLabelW0,w);maxLabelW=Math.max(maxLabelW,w*(_big&&selectedStations.has(s)?BIG_LABEL*1.1:1));}));
-  const labelReach=Math.min(maxLabelW*0.7071+(_mR+22*SCALE),320*SCALE)+(els.type.value==="Circuit des avertisseurs d'alarmes HS"&&selectedStations.size?aahsSize(sp,false).h:0);
+  const labelReach=Math.min(maxLabelW*0.7071+(_mR+22*SCALE),320*SCALE);
   const gap=fork?Math.max(30*SCALE,Math.min(labelReach*0.25,55*SCALE)):0;
   const yL=Math.round(HDR*SCALE+40*SCALE+labelReach+gap+(OFF.plan?.dy||0));
   // noms sous la branche du bas : seulement ceux de cette branche (jamais agrandis)
   let maxBelow=0;if(fork)L.fork.branchB.forEach(s=>splitName(s).forEach(p=>{maxBelow=Math.max(maxBelow,ctx.measureText(p).width);}));
   const reachBelow=Math.min((fork?maxBelow:maxLabelW0)*0.7071+(_mR+22*SCALE),320*SCALE);
-  const planBottom=fork?(yL+gap+reachBelow):(yL+_mR*1.5+12*SCALE+(typeof LIVE!=="undefined"&&LIVE.on&&els.type.value==="Interruption de trafic"?_mR*3.2:0));
+  const planBottom=fork?(yL+gap+reachBelow):(yL+_mR*1.5+12*SCALE+(typeof LIVE!=="undefined"&&LIVE.on&&(els.type.value==="Interruption de trafic"||els.type.value==="Circuit des avertisseurs d'alarmes HS")?_mR*3.2:0));
   // positions
   const planWidth=sp*Math.max(cols-1,1);
   const pos={},edges=[],termini=[];const xS=Math.round((W-planWidth)/2+(OFF.plan?.dx||0));
@@ -4250,23 +4250,16 @@ function drawAlts(y0){
   ctx.restore();ctx.textAlign="center";
   return{x:x0,y:top,w:2*cw+gap,h:y-top-24*u};
 }
-// Pancarte « AAHS » (circuit des avertisseurs d'alarmes hors service) au-dessus d'une station
-function aahsSize(sp,isTerm){
-  const r=isTerm?_mR*1.5:_mR;
-  let fs=Math.max(9*SCALE,Math.min(sp*0.2,18*SCALE));ctx.save();ctx.font=`900 ${fs}px Lato, Arial`;
-  let tw=ctx.measureText("AAHS").width;const maxW=sp*0.86;if(tw+fs*0.9>maxW){fs*=maxW/(tw+fs*0.9);ctx.font=`900 ${fs}px Lato, Arial`;tw=ctx.measureText("AAHS").width;}
-  ctx.restore();
-  const pw=tw+fs*0.9,ph=fs*1.55,tip=fs*0.45,gap=r+tip+3*SCALE;
-  return{fs,pw,ph,tip,gap,h:tip+ph+6*SCALE};
-}
+// Plaque « AAHS » (circuit des avertisseurs d'alarmes hors service)
 function drawAAHS(x,yLine,isTerm,sp,below){
-  const {fs,pw,ph,tip,gap}=aahsSize(sp,isTerm);ctx.save();ctx.font=`900 ${fs}px Lato, Arial`;
-  const up=!below,cy=up?yLine-gap-ph/2:yLine+gap+ph/2;
-  // pointe vers la station
-  ctx.beginPath();if(up){ctx.moveTo(x-tip,cy+ph/2-1);ctx.lineTo(x+tip,cy+ph/2-1);ctx.lineTo(x,cy+ph/2+tip);}else{ctx.moveTo(x-tip,cy-ph/2+1);ctx.lineTo(x+tip,cy-ph/2+1);ctx.lineTo(x,cy-ph/2-tip);}
-  ctx.closePath();ctx.fillStyle="#E2001A";ctx.fill();
-  rrect(x-pw/2,cy-ph/2,pw,ph,fs*0.25);ctx.fillStyle="#E2001A";ctx.fill();ctx.lineWidth=Math.max(1.5,fs*0.12);ctx.strokeStyle="#fff";ctx.stroke();
-  ctx.fillStyle="#fff";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("AAHS",x,cy+fs*0.05);
+  // même format et même placement que la plaque SP : côté opposé au nom, sous la voie des rames en direct
+  const u=SCALE;ctx.save();ctx.font=`900 ${19*u}px Lato, Arial`;
+  const bw=Math.max(56*u,ctx.measureText("AAHS").width+16*u),bh=44*u;
+  const gap=_mR*(isTerm?1.5:1)+9*u+(typeof LIVE!=="undefined"&&LIVE.on?_mR*3.2:0);
+  const cy=below?yLine-gap-bh/2:yLine+gap+bh/2,x0=x-bw/2,y0=cy-bh/2;
+  rrect(x0,y0,bw,bh,4*u);ctx.fillStyle="#E2001A";ctx.fill();
+  ctx.lineWidth=1.6*u;ctx.strokeStyle="#fff";ctx.stroke();
+  ctx.fillStyle="#fff";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("AAHS",x,cy+1*u);
   ctx.restore();
 }
 // Pastille « SP » sous les stations limites du tronçon
@@ -4371,7 +4364,7 @@ function draw(){
         ctx.strokeStyle="#fff";ctx.lineWidth=lw+3*SCALE;cr();ctx.strokeStyle="#E2001A";ctx.lineWidth=lw;cr();}
       });
     const _isAahs=typeLow==="circuit des avertisseurs d'alarmes hs";
-    Object.keys(pos).forEach(name=>{const p=pos[name];drawLabel(name,p.x,p.y,p.isTerm,p.below,(_isAahs&&selectedStations.has(name))?aahsSize(plan.sp,p.isTerm).h:0,false);});
+    Object.keys(pos).forEach(name=>{const p=pos[name];drawLabel(name,p.x,p.y,p.isTerm,p.below,0,false);});
     if(_isAahs)Object.keys(pos).forEach(name=>{const p=pos[name];if(selectedStations.has(name))drawAAHS(p.x,p.y,p.isTerm,plan.sp,p.below);});
     // « SP » (service provisoire) : stations encadrant le tronçon d'une interruption de trafic
     if(typeLow==="interruption de trafic"){
