@@ -2031,8 +2031,6 @@ function updateStep1UI(){
   $("lineGrid").querySelectorAll(".line-card").forEach(b=>b.setAttribute("aria-checked",String(b.dataset.id===currentLineId)));
 }
 // changement d'incident : le visuel repart de zéro (on garde seulement la ligne)
-function hasWork(){return selectedStations.size>0||trafficSegs.length>0||!!els.titre.value.trim()||stickers.length>0||strokes.length>0||textBoxes.length>0||!!ALTS||
-  (()=>{const cur=els.infos.value.trim();return !!cur&&!MODELS.some(x=>x.defInfos&&x.defInfos===cur);})();}
 function resetForModel(){
   resetEdits();lastAutoTitle="";trafficVoie="both";spPos={};infoFmt={size:44,frame:""};titleFmt={size:70,frame:""};
   ALTS=null;ANN_ON=false;ALT_ON=false;ALT_OFF=false;ALT_KEY="";ALT_RES=null;altTok++;$("altRes").innerHTML="";altUI();
@@ -2042,7 +2040,6 @@ function resetForModel(){
 function pickModel(v){
   const first=!modelChosen;
   const changed=!modelChosen||els.type.value!==v;
-  if(changed&&!first&&hasWork()&&!confirm("Changer de type d'incident remet le visuel à zéro (stations, textes, images, itinéraire). Continuer ?"))return;
   if(changed&&!first)resetForModel();
   els.type.value=v;modelChosen=true;
   if(changed){pickTouched=false;pendingStart=null;
@@ -2408,8 +2405,10 @@ function goStep(n,opts){
   opts=opts||{};
   n=Math.max(1,Math.min(4,n));
   if(n===3)n=step===4?2:(step<2?2:4);
-  if(!opts.force&&n>step){const b=firstBlock(n-1);if(b){setHint(b.msg);const bs=b.step===3?2:b.step;if(bs!==step)goStep(bs,{});return false;}}
+  if(!opts.force&&n>step){const b=firstBlock(n-1);if(b){setHint(b.msg);const bs=b.step===3?2:b.step;if(bs!==step)goStep(bs,{keep:true});return false;}}
   if(step===2&&n!==2&&editMode)$("masterQuitBtn").click();
+  // retour à « Modèle » : le visuel repart de zéro (le modèle et la ligne restent choisis)
+  if(n===1&&step>1&&!opts.keep){resetForModel();const m=curModel();if(m&&m.defInfos)setInfos(plainToRich(m.defInfos));afterChange();}
   step=n;
   renderStep();
   if(view!=="app")showView("app",{noPush:true});
@@ -2926,7 +2925,7 @@ function triggerDownload(url,name){const a=document.createElement("a");a.href=ur
 async function exportImage(){
   if(exporting)return;
   const bad=firstBlock(3);
-  if(bad){showMsg("err","Export impossible : "+bad.msg);goStep(bad.step,{force:true});return;}
+  if(bad){showMsg("err","Export impossible : "+bad.msg);goStep(bad.step,{force:true,keep:true});return;}
   setBusy(true);showMsg("","Génération de l'image en cours…");
   let restore=null;
   try{
@@ -3001,7 +3000,7 @@ window.addEventListener("popstate",e=>{
   try{
     if(!$("fsOverlay").classList.contains("hidden"))closeFullscreen();
     if(!$("sheet").classList.contains("hidden"))closeSheet();
-    if(st.v==="app"&&currentLineId&&modelChosen){view="app";step=st.s||1;showView("app",{noPush:true});renderStep();scheduleDraw();}
+    if(st.v==="app"&&currentLineId&&modelChosen){view="app";if((st.s||1)===1&&step>1){resetForModel();const m=curModel();if(m&&m.defInfos)setInfos(plainToRich(m.defInfos));afterChange();}step=st.s||1;showView("app",{noPush:true});renderStep();scheduleDraw();}
     else if(st.v==="list"){listKind=st.l||"drafts";renderList(listKind);showView("list",{noPush:true});}
     else{flushDraft();if(editMode)$("masterQuitBtn").click();showView("home",{noPush:true});}
   }finally{suppressNav=false;}
