@@ -741,6 +741,15 @@
   body.viewer .frame{border:0 !important;box-shadow:none !important;border-radius:0 !important;}
   body.viewer canvas#preview{pointer-events:none;}
   #viewerBar{display:none;}
+  /* plusieurs incidents sur la ligne : affichés à tour de rôle */
+  .viewer-pager{display:none;}
+  body.viewer .viewer-pager:not(.hidden){display:flex;position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:30;align-items:center;gap:10px;padding:7px 14px 9px;border-radius:999px;background:#0A0082;color:#fff;font:800 15px/1 Lato,Arial,sans-serif;box-shadow:0 4px 14px rgba(10,0,130,.3);cursor:pointer;overflow:hidden;user-select:none;}
+  .vp-dots{display:flex;gap:5px;}
+  .vp-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.4);}
+  .vp-dots i.on{background:#fff;}
+  .vp-prog{position:absolute;left:0;bottom:0;height:3px;width:100%;background:#5ea4de;transform-origin:left;transform:scaleX(0);}
+  .vp-prog.run{animation:vpProg var(--vp,15s) linear forwards;}
+  @keyframes vpProg{to{transform:scaleX(1);}}
   body.viewer #viewerBar.on{display:flex;position:fixed;left:0;right:0;bottom:0;height:30px;align-items:center;justify-content:center;gap:10px;font:600 12px/1 Lato,Arial,sans-serif;color:#5b6478;background:#f3f5fa;border-top:1px solid #dce0ec;padding:0 10px;}
   #viewerBack.hidden{display:none;}
   #viewerBar .dot{width:9px;height:9px;border-radius:50%;background:#00A650;flex:none;}
@@ -797,6 +806,7 @@
   <p class="dl-foot" id="dlFoot">Chargement…</p>
 </section>
 <aside id="infoPanel" class="hidden" aria-label="Info trafic officielle"><div class="ip-head">Info trafic officielle · Île-de-France Mobilités</div><div id="ipList"></div></aside>
+<div id="viewerPager" class="viewer-pager hidden" role="status" aria-live="polite" title="Toucher pour passer à l'incident suivant"><span id="vpTxt"></span><span class="vp-dots" id="vpDots"></span><i class="vp-prog" id="vpProg"></i></div>
 <div id="viewerMsg" class="hidden"><span id="viewerMsgTxt">Chargement du visuel…</span><small id="viewerMsgSub"></small></div>
 <header class="topbar" id="topbar">
   <button class="icon-btn hidden" id="navBack" type="button" aria-label="Retour">‹</button>
@@ -2069,7 +2079,7 @@ function applyModelUI(){
   updateVoieUI();
 }
 function setLine(id){
-  if(typeof LIVE!=="undefined"&&LIVE.on){LIVE.data=null;setTimeout(liveFetch,0);}
+  if(typeof LIVE!=="undefined"&&LIVE.on&&id!==currentLineId){LIVE.data=null;setTimeout(liveFetch,0);}
   currentLineId=id;STATIONS=LINES[id].stations;LINE_COLOR=LINES[id].color;
   const r=document.documentElement.style;
   r.setProperty("--line",LINE_COLOR);r.setProperty("--line-tint",lighten(LINE_COLOR,.86));r.setProperty("--line-ink",inkOn(LINE_COLOR));
@@ -3177,14 +3187,30 @@ $("diffMgrCopy").addEventListener("click",async()=>{const u=$("diffMgrUrl").valu
 $("diffOpen").addEventListener("click",()=>window.open($("diffUrl").value,"_blank","noopener"));
 // ── page de consultation ──
 let viewerMaj=0,viewerT=null,VIEW_LINE=null;
+// lien d'une ligne : plusieurs incidents diffusés en même temps → affichés à tour de rôle
+let VIEW_INC=[],VIEW_I=0,viewerKey="",viewerRot=null;const VIEW_ROT_MS=15000;
+function viewerPager(){const p=$("viewerPager"),n=VIEW_INC.length;p.classList.toggle("hidden",n<2);if(n<2)return;
+  $("vpTxt").textContent="Incident "+(VIEW_I+1)+" / "+n;const d=$("vpDots");d.innerHTML="";VIEW_INC.forEach((_,i)=>d.appendChild(el("i",i===VIEW_I?"on":null)));
+  const pr=$("vpProg");pr.style.setProperty("--vp",VIEW_ROT_MS/1000+"s");pr.classList.remove("run");void pr.offsetWidth;pr.classList.add("run");}
+function viewerShow(){const it=VIEW_INC[VIEW_I];if(!it)return;const k=it.id+":"+it.maj;viewerMaj=it.maj;
+  if(k!==viewerKey){viewerKey=k;loadSnapshot(it.visuel,null,4);viewerMsg("");if(!LIVE.on)liveToggle(true);}viewerPager();}
+function viewerNext(){if(VIEW_INC.length<2)return;VIEW_I=(VIEW_I+1)%VIEW_INC.length;viewerShow();clearInterval(viewerRot);viewerRot=setInterval(viewerNext,VIEW_ROT_MS);}
+const viewerCount=()=>VIEW_INC.length>1?VIEW_INC.length+" incidents en cours · ":"";
 function viewerMsg(t,sub){$("viewerMsg").classList.toggle("hidden",!t);$("viewerMsgTxt").textContent=t||"";$("viewerMsgSub").textContent=sub||"";}
 function viewerBar(t,err){$("viewerTxt").textContent=t;$("viewerBar").classList.toggle("err",!!err);}
 async function viewerPoll(){
   try{
     const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+(VIEW_LINE?"/direct/"+encodeURIComponent(VIEW_LINE):"/diffusion/"+VIEWER),{cache:"no-store"});
     const d=await r.json();
-    if(VIEW_LINE&&(d.aucun||!diffActive(d.maj))){calmShow();
-      viewerBar("Ligne "+VIEW_LINE+" · aucun incident diffusé"+(LIVE.data?" · rames "+hhmmss(LIVE.data.ts):""));return;}
+    if(VIEW_LINE){
+      const list=d.aucun?[]:(d.incidents||(d.visuel?[{id:d.id,maj:d.maj,visuel:d.visuel}]:[])).filter(x=>x&&x.visuel&&diffActive(x.maj));
+      if(!list.length){VIEW_INC=[];viewerKey="";clearInterval(viewerRot);viewerRot=null;viewerPager();calmShow();
+        viewerBar("Ligne "+VIEW_LINE+" · aucun incident diffusé"+(LIVE.data?" · rames "+hhmmss(LIVE.data.ts):""));return;}
+      const cur=VIEW_INC[VIEW_I]&&VIEW_INC[VIEW_I].id;VIEW_INC=list;VIEW_I=Math.max(0,list.findIndex(x=>x.id===cur));
+      viewerShow();
+      if(list.length>1&&!viewerRot)viewerRot=setInterval(viewerNext,VIEW_ROT_MS);
+      if(list.length<2&&viewerRot){clearInterval(viewerRot);viewerRot=null;}
+      viewerBar("Ligne "+VIEW_LINE+" · "+viewerCount()+"En direct · visuel mis à jour à "+hhmmss(viewerMaj).slice(0,5)+(LIVE.data?" · rames "+hhmmss(LIVE.data.ts):""));return;}
     if(r.status===404){viewerMsg("Diffusion introuvable","Le lien est peut-être incomplet ou la diffusion a expiré.");viewerBar("Diffusion introuvable",true);return;}
     if(!r.ok||d.erreur)throw new Error(d.erreur||("HTTP "+r.status));
     if(d.fin){viewerMsg("Diffusion terminée","Ce visuel n'est plus diffusé.");viewerBar("Diffusion terminée",true);LIVE.on&&liveToggle(false);return;}
@@ -3196,7 +3222,7 @@ function startViewer(id){
   VIEWER=id;document.body.classList.add("viewer");document.title="Live Incident — consultation";
   viewerMsg("Chargement du visuel…");viewerBar("Connexion…");
   viewerPoll();viewerT=setInterval(viewerPoll,30000);
-  setInterval(()=>{if(LIVE.data&&viewerMaj&&!String(viewerMaj).startsWith("aucun"))viewerBar((VIEW_LINE?"Ligne "+VIEW_LINE+" · ":"")+"En direct · visuel mis à jour à "+hhmmss(viewerMaj).slice(0,5)+" · rames "+hhmmss(LIVE.data.ts));},5000);
+  setInterval(()=>{if(LIVE.data&&viewerMaj&&!String(viewerMaj).startsWith("aucun"))viewerBar((VIEW_LINE?"Ligne "+VIEW_LINE+" · "+viewerCount():"")+"En direct · visuel mis à jour à "+hhmmss(viewerMaj).slice(0,5)+" · rames "+hhmmss(LIVE.data.ts));},5000);
 }
 // visuel d'une ligne sans incident diffusé : « Aucun incident en cours » (vert) ou « Info trafic en cours » (orange) s'il y a une perturbation officielle
 function calmSnapshot(id){
@@ -3229,7 +3255,7 @@ function infoPanel(){
   list.innerHTML="";L.forEach(p=>{const it=el("div","ip-item");it.style.setProperty("--c",p.couleur||"#EF662F");
     it.appendChild(el("b",null,infoTitre(p.titre)));if(p.texte)it.appendChild(el("span",null,p.texte));const f=infoFin(p.fin);if(f)it.appendChild(el("small",null,f));list.appendChild(it);});
 }
-function startDirectLine(id){VIEW_LINE=id;$("viewerBack").classList.remove("hidden");startViewer("ligne"+id);document.title="Live Incident — ligne "+id+" en direct";infoStart(()=>{infoPanel();if(String(viewerMaj).startsWith("aucun"))calmShow();});}
+function startDirectLine(id){VIEW_LINE=id;$("viewerBack").classList.remove("hidden");$("viewerPager").addEventListener("click",viewerNext);startViewer("ligne"+id);document.title="Live Incident — ligne "+id+" en direct";infoStart(()=>{infoPanel();if(String(viewerMaj).startsWith("aucun"))calmShow();});}
 // lien général : liste des lignes et incident en cours de chacune
 async function directList(){
   document.body.classList.add("direct-list");document.title="Live Incident — en direct";
@@ -3239,7 +3265,8 @@ async function directList(){
     LINE_ORDER.forEach(id=>{const L=LINES[id],inc=lignes&&lignes[id],off=INFO.data&&INFO.data.lignes[id];
       const a=el("a","dl-card"+(inc?" inc":off?" offc":""));a.href="?direct="+encodeURIComponent(id);a.style.setProperty("--lc",L.color);
       let logo;if(LINE_LOGOS[id]){logo=el("img","disc-img");logo.src=LINE_LOGOS[id];logo.alt="Ligne "+id;}else{logo=el("div","disc",id);logo.style.background=L.color;logo.style.color=inkOn(L.color);}
-      const st=el("div","st");st.appendChild(el("b",null,inc?"Incident en cours":"Ligne "+id));st.appendChild(document.createTextNode(inc?(inc.titre||"Voir le détail"):termsText(id)));
+      const st=el("div","st");const nInc=inc?(inc.n||1):0,incT=inc?(Array.isArray(inc.items)&&inc.items.length>1?inc.items.map(x=>x.titre||"Incident").join(" · "):(inc.titre||"Voir le détail")):"";
+      st.appendChild(el("b",null,nInc>1?nInc+" incidents en cours":inc?"Incident en cours":"Ligne "+id));st.appendChild(document.createTextNode(inc?incT:termsText(id)));
       const hd=el("div","dl-hd");hd.appendChild(logo);hd.appendChild(st);a.appendChild(hd);
       // fil d'information officiel (Île-de-France Mobilités) sous la ligne
       const fil=el("div","dl-fil");

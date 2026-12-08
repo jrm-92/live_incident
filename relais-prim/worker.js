@@ -8,8 +8,8 @@
 //   GET    /diffusion/<id>       lit la diffusion    -> { maj, fin, visuel }
 //   PUT    /diffusion/<id>       met à jour (en-tête X-Cle obligatoire)
 //   DELETE /diffusion/<id>       termine la diffusion (en-tête X-Cle obligatoire)
-//   GET    /direct               incident en cours sur chaque ligne -> { lignes: { "9": { id, maj, titre } } }
-//   GET    /direct/<ligne>       diffusion en cours sur une ligne   -> { id, maj, visuel } ou { aucun: true }
+//   GET    /direct               incidents en cours sur chaque ligne -> { lignes: { "9": { id, maj, titre, n, items:[{ id, maj, titre }] } } }
+//   GET    /direct/<ligne>       diffusions en cours sur une ligne   -> { id, maj, visuel, incidents:[{ id, maj, visuel }] } ou { aucun: true }
 //   GET    /alternative?ligne=9&de=<station>&a=<station>   itinéraires de remplacement sans la ligne coupée
 //   GET    /infotrafic           perturbations officielles en cours (hors ascenseurs) -> { ts, lignes: { "9": [ { titre, texte, effet, gravite, couleur, debut, fin } ] } }
 
@@ -26,7 +26,7 @@ const TAILLE_MAX = 4 * 1024 * 1024; // 4 Mo par visuel
 const DUREE_DIFFUSION = 60 * 60 * 24 * 30; // une diffusion est effacée après 30 jours sans mise à jour
 const aleatoire = n => { const a = "abcdefghjkmnpqrstuvwxyz23456789", b = crypto.getRandomValues(new Uint8Array(n)); return [...b].map(x => a[x % a.length]).join(""); };
 
-// la dernière diffusion mise à jour d'une ligne devient « l'incident en cours » de cette ligne
+// une ligne peut avoir plusieurs incidents diffusés en même temps : « ligne:<l> » = liste d'identifiants (ordre d'arrivée)
 const titreCourt = v => String(v.titre || "").split("\n").map(x => x.trim()).filter(Boolean).slice(0, 2).join(" · ").slice(0, 160);
 // récapitulatif des incidents en cours, une seule fiche (plus rapide à jour qu'une liste de clés)
 async function index(env, modif) {
@@ -34,14 +34,44 @@ async function index(env, modif) {
   if (modif) { modif(idx); await env.DIFFUSIONS.put("index", JSON.stringify(idx)); }
   return idx;
 }
+async function idsLigne(env, l) {
+  const v = await env.DIFFUSIONS.get("ligne:" + l);
+  if (!v) return [];
+  if (v.charAt(0) === "[") { try { return JSON.parse(v).filter(x => typeof x === "string"); } catch (e) { return []; } }
+  return [v]; // ancien format : un seul identifiant
+}
+async function ecrireLigne(env, l, ids) {
+  if (ids.length) await env.DIFFUSIONS.put("ligne:" + l, JSON.stringify(ids), { expirationTtl: DUREE_DIFFUSION });
+  else await env.DIFFUSIONS.delete("ligne:" + l);
+}
+// fiche d'une ligne dans le récapitulatif : le plus récent en tête (id, maj, titre) + nombre et liste
+function ficheLigne(items) {
+  if (!items.length) return null;
+  const r = items.slice().sort((a, b) => b.maj - a.maj)[0];
+  return { id: r.id, maj: r.maj, titre: r.titre, n: items.length, items };
+}
+const itemsDe = f => f ? (Array.isArray(f.items) ? f.items : [{ id: f.id, maj: f.maj, titre: f.titre }]) : [];
 async function pointer(env, id, rec) {
   const l = rec.visuel && rec.visuel.lineId;
   if (!l || !/^[0-9a-z]{1,6}$/i.test(l)) return;
-  await env.DIFFUSIONS.put("ligne:" + l, id, { expirationTtl: DUREE_DIFFUSION });
+  const ids = await idsLigne(env, l);
+  if (!ids.includes(id)) { ids.push(id); await ecrireLigne(env, l, ids); }
+  else await env.DIFFUSIONS.put("ligne:" + l, JSON.stringify(ids), { expirationTtl: DUREE_DIFFUSION });
+  const ailleurs = [];
   await index(env, idx => {
-    for (const k in idx) if (idx[k].id === id && k !== l) delete idx[k]; // la diffusion a changé de ligne
-    idx[l] = { id, maj: rec.maj, titre: titreCourt(rec.visuel) };
+    for (const k in idx) if (k !== l && itemsDe(idx[k]).some(x => x.id === id)) { // la diffusion a changé de ligne
+      ailleurs.push(k); const f = ficheLigne(itemsDe(idx[k]).filter(x => x.id !== id)); if (f) idx[k] = f; else delete idx[k]; }
+    const items = itemsDe(idx[l]).filter(x => x.id !== id && ids.includes(x.id));
+    items.push({ id, maj: rec.maj, titre: titreCourt(rec.visuel) });
+    items.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+    idx[l] = ficheLigne(items);
   });
+  for (const k of ailleurs) await ecrireLigne(env, k, (await idsLigne(env, k)).filter(x => x !== id));
+}
+// retire une diffusion de sa ligne (arrêt, ou diffusion terminée / expirée)
+async function retirer(env, l, id) {
+  await ecrireLigne(env, l, (await idsLigne(env, l)).filter(x => x !== id));
+  await index(env, idx => { for (const k in idx) if (itemsDe(idx[k]).some(x => x.id === id)) { const f = ficheLigne(itemsDe(idx[k]).filter(x => x.id !== id)); if (f) idx[k] = f; else delete idx[k]; } });
 }
 async function direct(env, json, ligne) {
   if (!env.DIFFUSIONS) return json({ erreur: "Stockage DIFFUSIONS non relié au relais" }, 500);
@@ -51,16 +81,17 @@ async function direct(env, json, ligne) {
     return json({ lignes: idx });
   }
   if (!/^[0-9a-z]{1,6}$/i.test(ligne)) return json({ erreur: "Ligne inconnue" }, 400);
-  const id = await env.DIFFUSIONS.get("ligne:" + ligne);
-  if (!id) return json({ aucun: true });
-  const brut = await env.DIFFUSIONS.get("d:" + id);
-  const rec = brut ? JSON.parse(brut) : null;
-  if (!rec || rec.fin || !rec.visuel || rec.visuel.lineId !== ligne) {
-    await env.DIFFUSIONS.delete("ligne:" + ligne);
-    await index(env, x => { if (x[ligne] && x[ligne].id === id) delete x[ligne]; });
-    return json({ aucun: true });
+  const ids = await idsLigne(env, ligne), incidents = [];
+  for (const id of ids) {
+    const brut = await env.DIFFUSIONS.get("d:" + id);
+    const rec = brut ? JSON.parse(brut) : null;
+    if (!rec || rec.fin || !rec.visuel || rec.visuel.lineId !== ligne) { await retirer(env, ligne, id); continue; }
+    incidents.push({ id, maj: rec.maj, visuel: rec.visuel });
   }
-  return json({ id, maj: rec.maj, fin: false, visuel: rec.visuel });
+  if (!incidents.length) return json({ aucun: true });
+  // « id / maj / visuel » : le plus récent (compatibilité) ; « incidents » : tous, dans l'ordre d'arrivée
+  const r = incidents.slice().sort((a, b) => b.maj - a.maj)[0];
+  return json({ id: r.id, maj: r.maj, fin: false, visuel: r.visuel, incidents });
 }
 
 // ── Info trafic officielle (API Messages Info Trafic / Navitia), toutes les lignes de métro en un appel ──
@@ -199,8 +230,8 @@ async function diffusion(req, env, json, chemin) {
     rec.maj = Date.now(); rec.fin = false;
   } else if (req.method === "DELETE") {
     const l = rec.visuel && rec.visuel.lineId;
-    if (l && (await env.DIFFUSIONS.get("ligne:" + l)) === id) await env.DIFFUSIONS.delete("ligne:" + l);
-    await index(env, x => { for (const k in x) if (x[k].id === id) delete x[k]; });
+    if (l) await retirer(env, l, id);
+    else await index(env, x => { for (const k in x) if (itemsDe(x[k]).some(y => y.id === id)) delete x[k]; });
     rec.fin = true; rec.maj = Date.now(); rec.visuel = null;
   }
   else return json({ erreur: "Méthode non autorisée" }, 405);
