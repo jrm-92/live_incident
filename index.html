@@ -3180,6 +3180,7 @@ function drawTrackRun(x,y,w,th){
 // Espacement (vertical) : vert en haut, jaune au milieu (3 feux), rouge en bas.
 // « Douteux » : plusieurs feux allumés à la fois, au choix.
 const SIGCOL={rouge:"#ff1f1f",orange:"#ff9800",jaune:"#f5b800",vert:"#1fd11f"};
+const sigDefault=k=>MANSIG[k].st.some(x=>x[0]==="eteint")?"eteint":MANSIG[k].st[0][0];
 const SIGNOM={rouge:"Rouge",orange:"Orange",jaune:"Jaune",vert:"Vert"};
 const MANSIG={
   man2:{v:false,lamps:["rouge","vert"],DW:120,DH:104,st:[["rouge","Rouge (feu de gauche)"],["vert","Vert (feu de droite)"],["eteint","Éteint"],["douteux","Douteux (plusieurs feux)"]]},
@@ -3287,11 +3288,9 @@ function ensureBankImg(k){
   bankImgs[k]="loading";
   loadImg("banque/"+k+".png").then(img=>{bankImgs[k]=img;scheduleDraw();}).catch(()=>{delete bankImgs[k];});
 }
-// vignettes animées des signaux : les états défilent pour montrer qu'ils sont réglables
+// vignettes des signaux : dessinées une fois, dans leur état par défaut
 const SIG_THUMBS=[];
-function sigThumbTick(){SIG_THUMBS.forEach(t=>{if(!t.cv.isConnected||!t.cv.offsetParent)return;const d=MANSIG[t.k],sts=d.st.map(x=>x[0]);const st=sts[t.i%sts.length];t.i++;
-  const c=t.cv.getContext("2d");c.clearRect(0,0,t.cv.width,t.cv.height);_sigThumb=true;drawManSig(c,0,0,t.cv.width,t.cv.height,t.k,st,st==="douteux"?d.lamps:null);_sigThumb=false;});}
-setInterval(sigThumbTick,1100);
+function sigThumbTick(){SIG_THUMBS.forEach(t=>{const c=t.cv.getContext("2d");c.clearRect(0,0,t.cv.width,t.cv.height);_sigThumb=true;drawManSig(c,0,0,t.cv.width,t.cv.height,t.k,sigDefault(t.k));_sigThumb=false;});}
 function buildBank(){
   buildStrip();initSelBar();
   const g=$("bankGrid");if(!g)return;const trk=$("dtTrack");if(trk)trk.remove();g.innerHTML="";
@@ -3302,9 +3301,8 @@ function buildBank(){
     if(MANSIG[b.k]){
       const d=MANSIG[b.k],cv=el("canvas","sig-thumb");cv.width=d.DW*2;cv.height=d.DH*2;cv.setAttribute("aria-hidden","true");
       bt.classList.add("sig");bt.appendChild(cv);bt.appendChild(el("span",null,b.label));
-      const bd=el("span","sig-badge");d.lamps.forEach(c=>{const i=el("i");i.style.background=SIGCOL[c];bd.appendChild(i);});
-      bd.appendChild(document.createTextNode("État réglable"));bt.appendChild(bd);
-      bt.title="Ajouter : "+b.label+" (état réglable : "+d.st.map(x=>x[1].replace(/ \(.*\)/,"").toLowerCase()).join(", ")+")";
+      bt.appendChild(el("span","sig-badge","État modifiable"));
+      bt.title="Ajouter : "+b.label+" (état modifiable : "+d.st.map(x=>x[1].replace(/ \(.*\)/,"").toLowerCase()).join(", ")+")";
       SIG_THUMBS.push({cv,k:b.k,i:0});
     }else{
     const im=el("img");im.src="banque/"+b.k+".png";im.alt="";im.loading="lazy";
@@ -3314,7 +3312,7 @@ function buildBank(){
     // « Voie à main levée » rangée avec les voies
     if(b.k==="voie_courte"&&trk)g.appendChild(trk);
   });
-  SIG_THUMBS.forEach(t=>{t.i=0;});setTimeout(sigThumbTick,0);
+  setTimeout(sigThumbTick,0);
 }
 // Barre de l'image sélectionnée (mobile) : taille et suppression sans glisser
 function updateSelBar(){
@@ -3355,7 +3353,7 @@ function addSticker(k){
   const last=stickers[stickers.length-1];
   if(last){x=last.x+last.w+gap;y=last.y+last.h-h;if(x+w>W-x0){x=x0;y=last.y+last.h+gap;}}
   if(y+h>H-110)y=Math.max(300,H-110-h);
-  const st={k,x,y,w,h};if(EDIT_TXT[k]!=null)st.txt=EDIT_TXT[k];if(MANSIG[k])st.st=MANSIG[k].st[0][0];
+  const st={k,x,y,w,h};if(EDIT_TXT[k]!=null)st.txt=EDIT_TXT[k];if(MANSIG[k])st.st=sigDefault(k);
   if(k==="quai"){const sel=[...selectedStations].sort((p,q)=>STATIONS.indexOf(p)-STATIONS.indexOf(q));if(sel.length)st.txt=sel[0];}if(isSwitch(k)){st.extL=0;st.extR=0;swFix(st);}
   stickers.push(st);
   selIdx.clear();stkSel=stickers.length-1;
