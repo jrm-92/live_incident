@@ -342,7 +342,18 @@
   /* interrupteur « Trafic en direct » */
   .live-sw{display:flex;align-items:center;gap:12px;margin:4px 0 14px;padding:10px 14px;border:1.5px solid var(--border-strong);border-radius:12px;background:#fff;cursor:pointer;}
   .live-sw-txt{flex:1;min-width:0;line-height:1.25;}
-  .live-sw-txt b{display:block;font-size:16px;color:var(--night);}
+  .live-sw-txt b{display:block;font-size:15.5px;color:var(--night);}
+  .opt-ic{position:relative;flex:none;width:38px;height:38px;border-radius:10px;background:#eef0fb;color:var(--night);display:grid;place-items:center;transition:background .15s,color .15s;}
+  .opt-dot{position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:#00A650;border:2px solid #fff;display:none;}
+  .live-sw:has(input:checked){border-color:var(--night);}
+  .live-sw:has(input:checked) .opt-ic{background:var(--night);color:#fff;}
+  .live-sw:has(input:checked) .opt-dot{display:block;animation:optPulse 1.6s ease-in-out infinite;}
+  @keyframes optPulse{50%{box-shadow:0 0 0 4px rgba(0,166,80,.25);}}
+  @media(prefers-reduced-motion:reduce){.live-sw:has(input:checked) .opt-dot{animation:none;}}
+  .opt-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:12px 0 0;}
+  .opt-row:empty{display:none;}
+  .opt-row>.live-sw{margin:0;max-width:none;padding:9px 12px;}
+  body:not(.has-alt) #altSwRow{display:none;}
   .live-sw-txt small{display:block;font-size:12.5px;color:var(--muted);}
   .live-sw input{position:absolute;opacity:0;width:1px;height:1px;}
   .live-sw-ui{flex:none;position:relative;width:52px;height:30px;border-radius:15px;background:#c8cdd8;transition:background .2s;}
@@ -651,6 +662,7 @@
     #previewDock .card.split>.dock-body{grid-column:1;grid-row:2;min-width:0;display:flex;flex-direction:column;contain:size;}
     #previewDock .card.split>.dock-body>*{flex:none;}
     #previewDock .card.split>.dock-body>.alt-zone{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:12px 0 0;}
+    #previewDock .card.split>.dock-body>.alt-zone:has(.alt-body.hidden){display:none;}
     #previewDock .card.split>.below-prev{grid-column:2;grid-row:2;display:block;margin:0;padding:0 6px 0 22px;border-top:0;border-left:1px solid var(--border);contain:size;overflow-y:auto;overscroll-behavior:contain;}
     #previewDock .card.split .bp-col{height:auto;overflow:visible;padding-right:0;}
     #previewDock .card.split .bp-col:empty{display:none;}
@@ -663,14 +675,23 @@
   .alt-res .alt-col{min-width:0;background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px;}
   .alt-sw{margin:0 0 8px;}
   #annRow{display:none !important;}
-  .alt-mode{display:flex;gap:4px;margin:0 0 10px;padding:4px;border:1px solid var(--border);border-radius:999px;background:#fff;}
-  .alt-mode button{flex:1;min-height:34px;border:0;border-radius:999px;background:transparent;font-weight:800;font-size:14px;color:var(--muted);cursor:pointer;}
+  .alt-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 8px;}
+  .alt-head>span{font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
+  .alt-mode{display:flex;gap:2px;margin:0;padding:3px;border:1px solid var(--border);border-radius:999px;background:#fff;}
+  .alt-mode button{min-height:30px;padding:0 14px;border:0;border-radius:999px;background:transparent;font-weight:800;font-size:13px;color:var(--muted);cursor:pointer;white-space:nowrap;}
+  .alt-load{display:flex;align-items:center;gap:10px;padding:14px;border:1px dashed var(--border-strong);border-radius:12px;background:#fff;color:var(--muted);font-size:14px;font-weight:700;grid-column:1/-1;}
+  .alt-load i{width:18px;height:18px;border-radius:50%;border:2.5px solid #d6d9e6;border-top-color:var(--night);animation:altSpin .8s linear infinite;}
+  @keyframes altSpin{to{transform:rotate(360deg);}}
   .alt-mode button[aria-pressed="true"]{background:var(--night);color:#fff;box-shadow:0 1px 4px rgba(10,0,130,.25);}
   .bp-col .merge-title{margin-top:0;padding-top:0;border-top:0;}
   .bp-col .alt-zone{margin-top:0;}
   .merge-title{margin:22px 0 10px;padding-top:16px;border-top:2px solid var(--border);font-size:20px;color:var(--night);}
   /* ── Solution alternative ── */
   .alt-zone{margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--panel-2);}
+  .alt-zone>.alt-sw{margin:0;}
+  .alt-zone>.alt-body{margin-top:10px;}
+  #dockBody>.alt-zone{padding:0;border:0;background:none;}
+  #dockBody>.alt-zone>.alt-body{margin-top:0;}
   .alt-zone .btn{width:100%;}
   .alt-seg{display:flex;align-items:center;gap:8px;margin:0 0 8px;}
   .alt-seg-ic{flex:none;width:26px;height:26px;border-radius:50%;background:var(--night);color:#fff;display:grid;place-items:center;font-weight:900;font-size:15px;}
@@ -1013,7 +1034,7 @@
       <!-- Étape 2 : stations -->
       <div class="card step hidden" id="step2">
         <h1 class="step-title">Stations concernées</h1>
-        <label class="live-sw" id="liveSwRow"><span class="live-sw-txt"><b>Trafic en direct</b><small>Position estimée des rames sur le plan</small></span>
+        <label class="live-sw" id="liveSwRow"><span class="opt-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 10h14M9 20l-2 2M15 20l2 2M8.5 13h.01M15.5 13h.01"/></svg><i class="opt-dot"></i></span><span class="live-sw-txt"><b>Trafic en direct</b><small>Rames en temps réel sur le plan</small></span>
           <input type="checkbox" id="liveSw" role="switch" aria-label="Trafic en direct"><span class="live-sw-ui" aria-hidden="true"></span></label>
         <p class="step-sub" id="step2Hint"></p>
         <div id="thermoBox">
@@ -1061,10 +1082,12 @@
         </div>
         <label class="chk-line hidden" id="annRow"><input type="checkbox" id="annOn" checked> Afficher l'annonce voyageurs « À dire » (générée automatiquement, par sens de circulation)</label>
         <div class="alt-zone hidden" id="altZone">
-          <label class="live-sw alt-sw" id="altSwRow"><span class="live-sw-txt"><b>Itinéraire de substitution</b><small>Le plus rapide, un par sens</small></span>
+          <label class="live-sw alt-sw" id="altSwRow"><span class="opt-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg></span><span class="live-sw-txt"><b>Itinéraire de substitution</b><small>Automatique, un trajet par sens</small></span>
             <input type="checkbox" id="altSw" role="switch" aria-label="Itinéraire de substitution"><span class="live-sw-ui" aria-hidden="true"></span></label>
-          <div class="alt-mode" id="altMode" role="group" aria-label="Modes de transport"><button type="button" data-m="tous" aria-pressed="true">Tous modes</button><button type="button" data-m="fer" aria-pressed="false">Ferré uniquement</button></div>
-          <div id="altRes" class="alt-res"></div>
+          <div class="alt-body hidden" id="altBody">
+            <div class="alt-head"><span>Trajet affiché, par sens</span><div class="alt-mode" id="altMode" role="group" aria-label="Modes de transport"><button type="button" data-m="tous" aria-pressed="true">Tous modes</button><button type="button" data-m="fer" aria-pressed="false">Ferré seul</button></div></div>
+            <div id="altRes" class="alt-res"></div>
+          </div>
         </div>
         <div class="field hidden" id="interRow">
           <label class="fld" for="interSel">Schéma d'interstation <span class="opt">(facultatif)</span></label>
@@ -1175,6 +1198,7 @@
   <button class="fp-btn fp-del" id="fdClear" title="Effacer tout le dessin">🗑</button>
 </div><button type="button" id="bubbleDelOverlay" onclick="removeElement('bubble')" title="Supprimer la bulle" style="display:none;position:absolute;pointer-events:auto;width:28px;height:28px;background:#e2001a;color:#fff;border:none;border-radius:50%;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.5);align-items:center;justify-content:center;line-height:1;padding:0;transform:translate(-50%,-50%);z-index:30;">✕</button></div></div>
           </div>
+          <div class="opt-row" id="optRow"></div>
           <div class="sel-bar hidden" id="selBar">
             <span class="sb-txt" id="selBarTxt"></span>
             <span class="sb-btns" id="selBarBtns">
@@ -2389,13 +2413,15 @@ function placeBelow(){
   if(desk){txt.forEach(e=>e&&$("bpText").appendChild(e));
     if(bank){$("bpAlt").appendChild(bank);bank.open=true;}
     // grand écran : aperçu à gauche (avec « Trafic en direct » et l'itinéraire de substitution dessous), texte et banque d'images à droite
-    if(wide){if(live.parentNode!==body)body.insertBefore(live,$("selBar"));if(alt.parentNode!==body||alt.previousElementSibling!==live)body.insertBefore(alt,$("selBar"));if(foot.parentNode!==bp)bp.insertBefore(foot,bp.firstChild);}
+    if(wide){const row=$("optRow"),asw=$("altSwRow");if(live.parentNode!==row)row.appendChild(live);if(asw.parentNode!==row)row.appendChild(asw);
+      if(alt.parentNode!==body||alt.previousElementSibling!==row)body.insertBefore(alt,$("selBar"));if(foot.parentNode!==bp)bp.insertBefore(foot,bp.firstChild);}
     else if(alt.parentNode!==$("bpAlt")||alt.nextElementSibling!==bank)$("bpAlt").insertBefore(alt,bank&&bank.parentNode===$("bpAlt")?bank:null);
     else{if(live.parentNode!==s2)s2.insertBefore(live,s2.querySelector(".step-title").nextSibling);if(foot.parentNode!==body)body.appendChild(foot);}
   }else{txt.forEach(e=>e&&e.parentNode!==s2&&s2.insertBefore(e,ref));if(alt.parentNode!==s2)s2.insertBefore(alt,$("interRow").parentNode===s2?$("interRow"):ref);
     if(bank&&_bankHome&&bank.parentNode!==_bankHome.p)_bankHome.p.insertBefore(bank,_bankHome.n);
     if(live.parentNode!==s2)s2.insertBefore(live,s2.querySelector(".step-title").nextSibling);
     if(foot.parentNode!==body)body.appendChild(foot);}
+  if(!wide){const asw=$("altSwRow");if(asw.parentNode!==alt)alt.insertBefore(asw,alt.firstChild);}
   card.classList.toggle("split",wide);
   bp.classList.toggle("hidden",!desk);
 }
@@ -2411,11 +2437,11 @@ function fitEditor(){
   if(!matchMedia("(min-width:1000px) and (min-height:600px)").matches){vp.style.maxWidth="";return;}
   vp.style.maxWidth="";
   const avail=window.innerHeight-t-36;let extra=dock.getBoundingClientRect().height-vp.getBoundingClientRect().height;
-  const db=$("dockBody"),az=$("altZone"),lv=$("liveSwRow");
-  if(dock.querySelector(".card.split")&&lv&&lv.parentNode===db){
+  const db=$("dockBody"),az=$("altZone"),lv=$("optRow");
+  if(dock.querySelector(".card.split")&&lv&&lv.children.length){
     // grand écran : l'aperçu laisse la place à « Trafic en direct » et à l'itinéraire de substitution (qui défile au-delà)
     extra=dock.getBoundingClientRect().height-db.getBoundingClientRect().height+lv.getBoundingClientRect().bottom-vp.getBoundingClientRect().bottom+6;
-    if(az&&az.parentNode===db&&!az.classList.contains("hidden"))extra+=12+Math.min(az.scrollHeight,230);}
+    if(az&&az.parentNode===db&&!az.classList.contains("hidden")&&!$("altBody").classList.contains("hidden"))extra+=12+Math.min(az.scrollHeight,200);}
   const w=Math.max(320,(avail-extra)*16/9);
   if(w<vp.getBoundingClientRect().width)vp.style.maxWidth=Math.floor(w)+"px";
 }
@@ -2628,11 +2654,10 @@ function syncAutoTitle(){
     if(typeof updateTextHints==="function")updateTextHints();
   }
 }
-let _altKey="",_altT=null;
 function afterChange(){
   if(view!=="app")return;
-  if(typeof ALT_ON!=="undefined"&&ALT_ON&&els.type.value==="Interruption de trafic"){const k=currentLineId+"|"+JSON.stringify(sortedSegs());
-    if(k!==_altKey){_altKey=k;clearTimeout(_altT);if(sortedSegs().some(([a,b])=>a!==b))_altT=setTimeout(altSearch,600);else{ALTS=null;$("altRes").innerHTML="";}}}
+  // itinéraire de substitution : nouvelle recherche gérée par altAuto() ; plus de tronçon → on efface
+  if(typeof ALT_ON!=="undefined"&&ALT_ON&&els.type.value==="Interruption de trafic"&&!sortedSegs().some(([a,b])=>a!==b)&&(ALTS||ALT_RES)){altTok++;ALT_KEY="";ALTS=null;ALT_RES=null;$("altRes").innerHTML="";}
   syncAutoTitle();
   updateThermo();
   const v=validate(step);
@@ -2667,7 +2692,7 @@ function renderRecap(){
 
 /* ── Brouillons et visuels récents (stockage local de l'appareil) ─────── */
 function snapshot(){
-  return{lineId:currentLineId,type:els.type.value,titre:els.titre.value,infos:els.infos.value,stations:[...selectedStations],segs:trafficSegs.map(x=>[...x]),voie:trafficVoie,sp:{...spPos},ifmt:{...infoFmt},tfmt:{...titleFmt},ann:ANN_ON,alts:ALTS?JSON.parse(JSON.stringify(ALTS)):null,titreRich:titleRich?JSON.parse(JSON.stringify(titleRich)):null,infosRich:infoRich?JSON.parse(JSON.stringify(infoRich)):null,inter:currentInterName()||desiredInter,
+  return{lineId:currentLineId,type:els.type.value,titre:els.titre.value,infos:els.infos.value,stations:[...selectedStations],segs:trafficSegs.map(x=>[...x]),voie:trafficVoie,sp:{...spPos},ifmt:{...infoFmt},tfmt:{...titleFmt},ann:ANN_ON,alts:ALTS?JSON.parse(JSON.stringify(ALTS)):null,altOff:typeof ALT_OFF!=="undefined"&&ALT_OFF?true:undefined,titreRich:titleRich?JSON.parse(JSON.stringify(titleRich)):null,infosRich:infoRich?JSON.parse(JSON.stringify(infoRich)):null,inter:currentInterName()||desiredInter,
     off:JSON.parse(JSON.stringify(OFF)),hidden:[...HIDDEN],textBoxes:textBoxes.map(b=>({...b})),
     strokes:strokes.map(s=>({color:s.color,w:s.w,pts:s.pts.map(p=>({x:Math.round(p.x),y:Math.round(p.y)}))})),stickers:stickers.map(s=>({...s})),step,diff:DIFF?{...DIFF}:null};
 }
@@ -2709,7 +2734,7 @@ function resetEdits(){
 function newVisual(){
   flushDraft();
   resetEdits();
-  curDraftId=null;modelChosen=false;pickTouched=false;lastAutoTitle="";trafficVoie="both";spPos={};infoFmt={size:34,frame:""};titleFmt={size:50,frame:""};ALTS=null;ANN_ON=false;setTitre(null);setInfos(null);syncInfoFmtUI();
+  curDraftId=null;modelChosen=false;pickTouched=false;lastAutoTitle="";trafficVoie="both";spPos={};infoFmt={size:34,frame:""};titleFmt={size:50,frame:""};ALTS=null;ANN_ON=false;ALT_ON=false;ALT_OFF=false;ALT_KEY="";ALT_RES=null;altTok++;$("altRes").innerHTML="";altUI();setTitre(null);setInfos(null);syncInfoFmtUI();
   els.type.value="";els.titre.value="";els.infos.value="";desiredInter="";
   currentLineId=null;STATIONS=[];clearSegs();rows.clear();els.zlist.innerHTML="";
   els.titre.placeholder="Titre du visuel";$("titreEd").dataset.placeholder="Titre du visuel";
@@ -2740,7 +2765,7 @@ function loadSnapshot(s,draftId,startStep){
   els.titre.value=s.titre||"";els.infos.value=s.infos||"";lastAutoTitle=autoTitle()===els.titre.value.trim()?els.titre.value.trim():"";desiredInter=s.inter||"";
   applyModelUI();updateStep1UI();updateTextHints();
   ANN_ON=false;
-  ALTS=s.alts&&Array.isArray(s.alts.blocs)?JSON.parse(JSON.stringify(s.alts)):null;if(typeof ALT_ON!=="undefined"){ALT_ON=!!ALTS;ALT_RES=null;$("altRes").innerHTML="";}if(typeof altUI==="function")altUI();
+  ALTS=s.alts&&Array.isArray(s.alts.blocs)?JSON.parse(JSON.stringify(s.alts)):null;if(typeof ALT_ON!=="undefined"){ALT_ON=!!ALTS;ALT_OFF=!!s.altOff;ALT_KEY="";altTok++;ALT_RES=null;$("altRes").innerHTML="";}if(typeof altUI==="function")altUI();
   // itinéraire déjà choisi : on relance la recherche pour réafficher les trajets (en gardant ceux choisis)
   if(ALTS&&typeof altSearch==="function"&&!(typeof VIEWER!=="undefined"&&VIEWER)){const keep=ALTS;setTimeout(()=>{if(ALT_ON&&!ALT_RES&&RELAIS_PRIM&&sortedSegs().some(([a,b])=>a!==b))altSearch(keep);},0);}
   curDraftId=draftId;
@@ -2973,20 +2998,32 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 // ═══ Solution alternative (itinéraires sans la ligne coupée, via le relais) ═══
 function altVisible(){const z=$("altZone");if(!z)return;const m=curModel();
   $("titreField").classList.toggle("hidden",!!(m&&m.kind!=="free"));
-  const r=$("annRow");if(r)r.classList.toggle("hidden",!(m&&(m.kind==="traffic"||m.kind==="closed")));z.classList.toggle("hidden",!(m&&m.v==="Interruption de trafic"&&sortedSegs().some(([a,b])=>a!==b)));}
+  const r=$("annRow");if(r)r.classList.toggle("hidden",!(m&&(m.kind==="traffic"||m.kind==="closed")));z.classList.toggle("hidden",!(m&&m.v==="Interruption de trafic"&&sortedSegs().some(([a,b])=>a!==b)));
+  document.body.classList.toggle("has-alt",!z.classList.contains("hidden"));altAuto();}
 const altMode=m=>{m=String(m||"").toLowerCase();return m.includes("bus")?"Bus":m.includes("rer")?"RER":m.includes("tram")?"Tram":m.includes("métro")||m.includes("metro")?"Métro":m.includes("train")||m.includes("transilien")?"Train":(m?m.charAt(0).toUpperCase()+m.slice(1):"");};
 let ALT_RES=null;
 async function altFetch(a,b){const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/alternative?ligne="+encodeURIComponent(currentLineId)+"&de="+encodeURIComponent(a)+"&a="+encodeURIComponent(b),{cache:"no-store"});
   const d=await r.json();if(!r.ok||d.erreur)throw new Error(d.erreur||("HTTP "+r.status));return d.solutions||[];}
-function altUI(){const sw=$("altSw");if(sw)sw.checked=!!(ALTS&&ALTS.blocs&&ALTS.blocs.length)||ALT_ON;}
-let ALT_ON=false;
+function altUI(){const sw=$("altSw");if(sw)sw.checked=!!(ALTS&&ALTS.blocs&&ALTS.blocs.length)||ALT_ON;const bd=$("altBody");if(bd)bd.classList.toggle("hidden",!sw.checked);}
+let ALT_ON=false,ALT_OFF=false,ALT_KEY="",altT=null,altTok=0;
+const altKey=()=>JSON.stringify(sortedSegs().filter(([a,b])=>a!==b));
+// interruption : l'itinéraire de substitution s'active tout seul (sauf si on l'a désactivé) et suit les stations choisies
+function altAuto(){
+  const z=$("altZone");if(!z||z.classList.contains("hidden")||(typeof VIEWER!=="undefined"&&VIEWER)||!RELAIS_PRIM)return;
+  const k=altKey();if(k==="[]")return;
+  if(!ALT_ON&&!ALT_OFF){ALT_ON=true;altUI();}
+  if(ALT_ON&&k!==ALT_KEY){ALT_KEY=k;clearTimeout(altT);$("altRes").innerHTML="<div class='alt-load'><i></i>Recherche des meilleurs trajets dans les deux sens…</div>";altT=setTimeout(()=>altSearch(ALTS),600);}
+}
 async function altSearch(keep){
   const res=$("altRes"),segs=sortedSegs().filter(([a,b])=>a!==b);
   if(!RELAIS_PRIM){toast("Le relais n'est pas configuré.");return;}
-  res.innerHTML="<p class='note'>Recherche des itinéraires dans les deux sens…</p>";
+  const tok=++altTok;ALT_KEY=altKey();clearTimeout(altT);
+  res.innerHTML="<div class='alt-load'><i></i>Recherche des meilleurs trajets dans les deux sens…</div>";
+  if(typeof fitEditor==="function")requestAnimationFrame(fitEditor);
   const blocs=[];
   try{for(const [a,b] of segs){const [aller,retour]=await Promise.all([altFetch(a,b),altFetch(b,a)]);blocs.push({a,b,aller,retour});}}
-  catch(e){res.innerHTML="";res.appendChild(el("p","note","Recherche impossible : "+(e.message||e)));return;}
+  catch(e){if(tok!==altTok)return;res.innerHTML="";res.appendChild(el("p","note","Recherche impossible : "+(e.message||e)));return;}
+  if(tok!==altTok||!ALT_ON)return;
   res.innerHTML="";ALT_RES=blocs;
   altRender(keep);
 }
@@ -3039,8 +3076,8 @@ function altApply(){
 }
 $("altMode").addEventListener("click",e=>{const b=e.target.closest("button[data-m]");if(!b)return;ALT_FER=b.dataset.m==="fer";
   $("altMode").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));if(ALT_RES)altRender();});
-$("altSw").addEventListener("change",e=>{ALT_ON=e.target.checked;
-  if(ALT_ON)altSearch();else{ALTS=null;ALT_RES=null;$("altRes").innerHTML="";scheduleDraw();touchDraft();}
+$("altSw").addEventListener("change",e=>{ALT_ON=e.target.checked;ALT_OFF=!ALT_ON;
+  if(ALT_ON){altUI();altSearch();}else{altTok++;ALT_KEY="";ALTS=null;ALT_RES=null;$("altRes").innerHTML="";altUI();scheduleDraw();touchDraft();}
   requestAnimationFrame(fitEditor);});
 $("annOn").addEventListener("change",e=>{ANN_ON=e.target.checked;scheduleDraw();touchDraft();});
 // ═══ Diffusion en direct : lien de consultation qui se met à jour tout seul ═══
