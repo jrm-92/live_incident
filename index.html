@@ -537,6 +537,7 @@
   .bank{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;}
   .bank-cat{grid-column:1/-1;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:8px;}
   .bank-item{min-height:100px;border:1.5px solid var(--border-strong);border-radius:10px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 6px;font-size:12px;font-weight:700;color:var(--ink);text-align:center;cursor:pointer;line-height:1.2;}
+  .bank-item[aria-pressed="true"]{background:var(--night);border-color:var(--night);color:#fff;}
   .bank-item:active{background:var(--panel-2);border-color:var(--brand);}
   .bank-item img{max-width:100%;max-height:46px;object-fit:contain;}
   .stk-list{display:grid;gap:6px;margin-bottom:10px;}
@@ -583,7 +584,7 @@
   .stk-field-lbl{font-size:12px;font-weight:800;color:var(--muted);}
   .stk-field .stk-txt.wide{margin:0;min-height:48px;font-size:17px;padding:10px 12px;border-radius:10px;}
   .stk-row .btn.small{flex:none;}
-  .draw-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px;}
+  .draw-tools{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:8px;}
   .draw-tools .btn[aria-pressed="true"]{background:var(--night);border-color:var(--night);color:#fff;}
   .draw-hint{display:flex;align-items:center;gap:10px;background:#fff8e1;border:1px solid #f1dc8a;border-radius:10px;padding:8px 10px;font-size:14px;font-weight:700;color:#6b5300;margin-bottom:8px;}
   .draw-hint span{flex:1;}
@@ -1063,7 +1064,6 @@
             <p class="note" style="margin-top:0">Cliquez sur une image pour l'ajouter, puis déplacez-la sur l'aperçu. Le carré bleu en bas à droite la redimensionne.</p>
             <div class="draw-tools" role="group" aria-label="Outils de dessin">
               <button class="btn small" id="dtArrow" data-t="arrow" type="button" aria-pressed="false">➜ Flèche</button>
-              <button class="btn small" id="dtTrack" data-t="track_path" type="button" aria-pressed="false">〰 Voie à main levée</button>
               <button class="btn small" id="dtText" type="button">T Texte</button>
             </div>
             <div class="draw-hint hidden" id="drawHint" role="status"><span id="drawHintTxt"></span><button class="btn small" id="drawCancel" type="button">Terminer</button></div>
@@ -1071,6 +1071,7 @@
             <input type="file" id="userImgInput" accept="image/*" multiple class="sr-only">
             <p class="note" style="margin-top:6px">Les images importées restent sur cet appareil (dans le brouillon) et ne sont envoyées nulle part.</p>
             <div class="bank" id="bankGrid"></div>
+            <button class="bank-item" id="dtTrack" data-t="track_path" type="button" aria-pressed="false" title="Dessiner une voie à main levée sur l'aperçu"><svg viewBox="0 0 96 46" width="92" height="44" aria-hidden="true"><path d="M4 38C22 38 26 10 48 10S74 34 92 30" fill="none" stroke="#6b7079" stroke-width="7" stroke-linecap="round"/><path d="M4 38C22 38 26 10 48 10S74 34 92 30" fill="none" stroke="#c9ccd2" stroke-width="2" stroke-dasharray="3 4"/></svg><span>Voie à main levée</span></button>
             <div class="stk-list" id="stkList"></div>
           </div>
         </details>
@@ -3130,7 +3131,7 @@ function initApp(){
 }
 
 /* ── Banque d'images : éléments à placer sur le visuel (schéma explicatif) ── */
-const BANK=[{"k": "rame", "label": "Rame de métro", "cat": "Matériel", "w": 386, "h": 148}, {"k": "rame_inverse", "label": "Rame de métro (autre sens)", "cat": "Matériel", "w": 386, "h": 148}, {"k": "rame_entiere", "label": "Rame entière", "cat": "Matériel", "w": 975, "h": 148}, {"k": "quai", "label": "Quai de station (nom modifiable)", "cat": "Matériel", "w": 900, "h": 300}, {"k": "signal_ferme", "label": "Signal de manœuvre fermé", "cat": "Signalisation", "w": 122, "h": 112}, {"k": "signal_ouvert", "label": "Signal de manœuvre ouvert", "cat": "Signalisation", "w": 134, "h": 112}, {"k": "signal_espacement_ferme", "label": "Signal d'espacement fermé", "cat": "Signalisation", "w": 108, "h": 154}, {"k": "signal_rouge", "label": "Signal rouge", "cat": "Signalisation", "w": 104, "h": 176}, {"k": "signal_vert", "label": "Signal vert", "cat": "Signalisation", "w": 106, "h": 152}, {"k": "signal_manoeuvre_triple", "label": "Signal de manœuvre (3 feux)", "cat": "Signalisation", "w": 172, "h": 104}, {"k": "signal_avertissement", "label": "Signal d'avertissement", "cat": "Signalisation", "w": 104, "h": 90}, {"k": "signal_reprise", "label": "Signal de reprise", "cat": "Signalisation", "w": 78, "h": 62}, {"k": "indicateur_croix", "label": "Indicateur croix allumée", "cat": "Signalisation", "w": 208, "h": 240}, {"k": "indicateur_barre", "label": "Indicateur barre horizontale allumée", "cat": "Signalisation", "w": 210, "h": 230}, {"k": "signal_manoeuvre_3feux_rouge", "label": "Signal de manœuvre 3 feux (rouge)", "cat": "Signalisation", "w": 222, "h": 126}, {"k": "signal_rouge_jaune", "label": "Signal rouge et jaune", "cat": "Signalisation", "w": 56, "h": 102}, {"k": "signal_manoeuvre_rouge", "label": "Signal de manœuvre (rouge)", "cat": "Signalisation", "w": 150, "h": 108}, {"k": "sp_clignotant", "label": "Indicateur SP clignotant", "cat": "Indicateurs SP", "w": 124, "h": 94}, {"k": "plaque_sp_apres", "label": "Plaque SP avant gare", "cat": "Indicateurs SP", "w": 86, "h": 66}, {"k": "plaque_sp_avant", "label": "Plaque SP après gare", "cat": "Indicateurs SP", "w": 88, "h": 66}, {"k": "depart", "label": "Indicateur « Départ »", "cat": "Indicateurs SP", "w": 82, "h": 82}, {"k": "quai1", "label": "Indicateur « Quai 1 »", "cat": "Indicateurs SP", "w": 86, "h": 80}, {"k": "limite_manoeuvre", "label": "Plaque limite de manœuvre", "cat": "Plaques", "w": 150, "h": 104}, {"k": "tiv_jc15", "label": "TIV « JC 15 »", "cat": "Plaques", "w": 92, "h": 74}, {"k": "tiv_45", "label": "TIV « 45 »", "cat": "Plaques", "w": 102, "h": 66}, {"k": "lanterne_clignotante", "label": "Lanterne feu clignotant", "cat": "Chantier", "w": 122, "h": 86}, {"k": "lanterne_fixe", "label": "Lanterne feu fixe", "cat": "Chantier", "w": 80, "h": 60}, {"k": "agent", "label": "Agent en intervention", "cat": "Chantier", "w": 86, "h": 140}, {"k": "afficheur", "label": "Afficheur cabine", "cat": "Matériel", "w": 128, "h": 186}, {"k": "voie", "label": "Voie ferrée", "cat": "Matériel", "w": 1390, "h": 40}, {"k": "voie_courte", "label": "Voie ferrée (courte)", "cat": "Matériel", "w": 560, "h": 40}, {"k": "aiguillage_montant", "label": "Changement de voie (montant)", "cat": "Matériel", "w": 1400, "h": 360}, {"k": "aiguillage_descendant", "label": "Changement de voie (descendant)", "cat": "Matériel", "w": 1400, "h": 360}];
+const BANK=[{"k": "rame", "label": "Rame de métro", "cat": "Matériel", "w": 386, "h": 148}, {"k": "rame_inverse", "label": "Rame de métro (autre sens)", "cat": "Matériel", "w": 386, "h": 148}, {"k": "rame_entiere", "label": "Rame entière", "cat": "Matériel", "w": 975, "h": 148}, {"k": "quai", "label": "Quai de station (nom modifiable)", "cat": "Matériel", "w": 900, "h": 300}, {"k": "voie", "label": "Voie ferrée", "cat": "Matériel", "w": 1390, "h": 40}, {"k": "voie_courte", "label": "Voie ferrée (courte)", "cat": "Matériel", "w": 560, "h": 40}, {"k": "aiguillage_montant", "label": "Changement de voie (montant)", "cat": "Matériel", "w": 1400, "h": 360}, {"k": "aiguillage_descendant", "label": "Changement de voie (descendant)", "cat": "Matériel", "w": 1400, "h": 360}, {"k": "signal_ferme", "label": "Signal de manœuvre fermé", "cat": "Signalisation", "w": 122, "h": 112}, {"k": "signal_ouvert", "label": "Signal de manœuvre ouvert", "cat": "Signalisation", "w": 134, "h": 112}, {"k": "signal_espacement_ferme", "label": "Signal d'espacement fermé", "cat": "Signalisation", "w": 108, "h": 154}, {"k": "signal_rouge", "label": "Signal rouge", "cat": "Signalisation", "w": 104, "h": 176}, {"k": "signal_vert", "label": "Signal vert", "cat": "Signalisation", "w": 106, "h": 152}, {"k": "signal_manoeuvre_triple", "label": "Signal de manœuvre (3 feux)", "cat": "Signalisation", "w": 172, "h": 104}, {"k": "signal_avertissement", "label": "Signal d'avertissement", "cat": "Signalisation", "w": 104, "h": 90}, {"k": "signal_reprise", "label": "Signal de reprise", "cat": "Signalisation", "w": 78, "h": 62}, {"k": "indicateur_croix", "label": "Indicateur croix allumée", "cat": "Signalisation", "w": 208, "h": 240}, {"k": "indicateur_barre", "label": "Indicateur barre horizontale allumée", "cat": "Signalisation", "w": 210, "h": 230}, {"k": "signal_manoeuvre_3feux_rouge", "label": "Signal de manœuvre 3 feux (rouge)", "cat": "Signalisation", "w": 222, "h": 126}, {"k": "signal_rouge_jaune", "label": "Signal rouge et jaune", "cat": "Signalisation", "w": 56, "h": 102}, {"k": "signal_manoeuvre_rouge", "label": "Signal de manœuvre (rouge)", "cat": "Signalisation", "w": 150, "h": 108}, {"k": "sp_clignotant", "label": "Indicateur SP clignotant", "cat": "Indicateurs", "w": 124, "h": 94}, {"k": "plaque_sp_apres", "label": "Plaque SP avant gare", "cat": "Indicateurs", "w": 86, "h": 66}, {"k": "plaque_sp_avant", "label": "Plaque SP après gare", "cat": "Indicateurs", "w": 88, "h": 66}, {"k": "depart", "label": "Indicateur « Départ »", "cat": "Indicateurs", "w": 82, "h": 82}, {"k": "quai1", "label": "Indicateur « Quai 1 »", "cat": "Indicateurs", "w": 86, "h": 80}, {"k": "afficheur", "label": "Indicateur de quai", "cat": "Indicateurs", "w": 128, "h": 186}, {"k": "limite_manoeuvre", "label": "Plaque limite de manœuvre", "cat": "Plaques", "w": 150, "h": 104}, {"k": "tiv_jc15", "label": "TIV « JC 15 »", "cat": "Plaques", "w": 92, "h": 74}, {"k": "tiv_45", "label": "TIV « 45 »", "cat": "Plaques", "w": 102, "h": 66}, {"k": "lanterne_clignotante", "label": "Lanterne feu clignotant", "cat": "Chantier", "w": 122, "h": 86}, {"k": "lanterne_fixe", "label": "Lanterne feu fixe", "cat": "Chantier", "w": 80, "h": 60}, {"k": "agent", "label": "Agent en intervention", "cat": "Chantier", "w": 86, "h": 140}];
 let stickers=[],stkSel=-1,stkDrag=null,_cleanRender=false;
 /* Sélection multiple : selIdx contient les éléments sélectionnés quand il y en a au moins 2 ;
    sinon la sélection simple est stkSel (avec poignées de redimensionnement). */
@@ -3221,7 +3222,7 @@ function ensureBankImg(k){
 }
 function buildBank(){
   buildStrip();initSelBar();
-  const g=$("bankGrid");if(!g)return;g.innerHTML="";
+  const g=$("bankGrid");if(!g)return;const trk=$("dtTrack");if(trk)trk.remove();g.innerHTML="";
   let cat=null;
   BANK.forEach(b=>{
     if(b.cat!==cat){cat=b.cat;g.appendChild(el("div","bank-cat",cat));}
@@ -3230,6 +3231,8 @@ function buildBank(){
     bt.appendChild(im);bt.appendChild(el("span",null,b.label));
     bt.addEventListener("click",()=>addSticker(b.k));
     g.appendChild(bt);
+    // « Voie à main levée » rangée avec les voies
+    if(b.k==="voie_courte"&&trk)g.appendChild(trk);
   });
 }
 // Barre de l'image sélectionnée (mobile) : taille et suppression sans glisser
