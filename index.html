@@ -1304,7 +1304,7 @@ let currentLineId=null,STATIONS=[],LINE_COLOR="#B7E600";
 const assets={};let interstations=[];const selectedStations=new Set();let trafficSegs=[];let trafficVoie="both"; // "1" (gauche → droite), "2" (droite → gauche), "both"
 let spPos={}; // SP : "avant" (avant gare) ou "apres" (après gare), par station
 let infoFmt={size:34,frame:""}; // taille des informations complémentaires
-let titleFmt={size:50,frame:""}; // taille / cadre du titre
+let titleFmt={size:70,frame:""}; // taille / cadre du titre
 let titleRich=null; // titre mis en forme
 let infoRich=null;
 let ANN_ON=false; // bloc « Annonce voyageurs – À dire »
@@ -2739,7 +2739,7 @@ function resetEdits(){
 function newVisual(){
   flushDraft();
   resetEdits();
-  curDraftId=null;modelChosen=false;pickTouched=false;lastAutoTitle="";trafficVoie="both";spPos={};infoFmt={size:34,frame:""};titleFmt={size:50,frame:""};ALTS=null;ANN_ON=false;ALT_ON=false;ALT_OFF=false;ALT_KEY="";ALT_RES=null;altTok++;$("altRes").innerHTML="";altUI();setTitre(null);setInfos(null);syncInfoFmtUI();
+  curDraftId=null;modelChosen=false;pickTouched=false;lastAutoTitle="";trafficVoie="both";spPos={};infoFmt={size:34,frame:""};titleFmt={size:70,frame:""};ALTS=null;ANN_ON=false;ALT_ON=false;ALT_OFF=false;ALT_KEY="";ALT_RES=null;altTok++;$("altRes").innerHTML="";altUI();setTitre(null);setInfos(null);syncInfoFmtUI();
   els.type.value="";els.titre.value="";els.infos.value="";desiredInter="";
   currentLineId=null;STATIONS=[];clearSegs();rows.clear();els.zlist.innerHTML="";
   els.titre.placeholder="Titre du visuel";$("titreEd").dataset.placeholder="Titre du visuel";
@@ -4277,8 +4277,8 @@ function drawTitleBlock(paras,yB,ts,maxW){
     o.bh=o.F?o.F.lines.length*o.lhT:0;
     o.h=o.bh+(o.lh?(o.F?o.pad*0.6:0)+o.lh:0);return o;};
   let o=M();for(let n=0;n<40&&o.w>maxW;n++){k*=0.94;o=M();}
-  // une seule ligne de titre + un seul tronçon : tout sur une ligne si la place le permet
-  const sepG=46*k,inline=!!(o.F&&o.F.lines.length===1&&segs.length===1&&!vRow&&o.hw+sepG+o.segW[0]<=maxW-2*o.pad);
+  // titre sur sa ligne, « Entre … et … » en dessous (format par défaut ; plus de mise sur une seule ligne)
+  const sepG=46*k,inline=false;
   if(inline){const iw=o.hw+sepG+o.segW[0];o.cw=iw;o.w=iw+2*o.pad;o.bh=0;o.h=Math.max(o.lhT,o.ph);}
   const y0=yB+16*k;
   ctx.save();ctx.textBaseline="middle";
@@ -4587,7 +4587,7 @@ function draw(){
   const hdrH=HDR*SCALE;
   // Logo — aligné à gauche, centré verticalement
   if(LOGO_IMG.complete&&LOGO_IMG.naturalWidth>0){
-    const lh=Math.round(64*SCALE*(OFF.logo.s||1)),lw=Math.round(lh/0.5459);
+    const lh=Math.round(88*SCALE*(OFF.logo.s||1)),lw=Math.round(lh/0.5459);
     const lx=52*SCALE+(OFF.logo.dx||0),ly=Math.round((hdrH-lh)/2)+(OFF.logo.dy||0);
     ctx.drawImage(LOGO_IMG,lx,ly,lw,lh);
     regBox('logo',lx,ly,lw,lh);
