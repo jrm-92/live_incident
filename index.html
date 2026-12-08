@@ -1303,7 +1303,7 @@ const KNOWN=["ralentissement_provisoire.png","service_securite.png","service_sec
 let currentLineId=null,STATIONS=[],LINE_COLOR="#B7E600";
 const assets={};let interstations=[];const selectedStations=new Set();let trafficSegs=[];let trafficVoie="both"; // "1" (gauche → droite), "2" (droite → gauche), "both"
 let spPos={}; // SP : "avant" (avant gare) ou "apres" (après gare), par station
-let infoFmt={size:34,frame:""}; // taille des informations complémentaires
+let infoFmt={size:44,frame:""}; // taille des informations complémentaires
 let titleFmt={size:70,frame:""}; // taille / cadre du titre
 let titleRich=null; // titre mis en forme
 let infoRich=null;
@@ -2739,7 +2739,7 @@ function resetEdits(){
 function newVisual(){
   flushDraft();
   resetEdits();
-  curDraftId=null;modelChosen=false;pickTouched=false;lastAutoTitle="";trafficVoie="both";spPos={};infoFmt={size:34,frame:""};titleFmt={size:70,frame:""};ALTS=null;ANN_ON=false;ALT_ON=false;ALT_OFF=false;ALT_KEY="";ALT_RES=null;altTok++;$("altRes").innerHTML="";altUI();setTitre(null);setInfos(null);syncInfoFmtUI();
+  curDraftId=null;modelChosen=false;pickTouched=false;lastAutoTitle="";trafficVoie="both";spPos={};infoFmt={size:44,frame:""};titleFmt={size:70,frame:""};ALTS=null;ANN_ON=false;ALT_ON=false;ALT_OFF=false;ALT_KEY="";ALT_RES=null;altTok++;$("altRes").innerHTML="";altUI();setTitre(null);setInfos(null);syncInfoFmtUI();
   els.type.value="";els.titre.value="";els.infos.value="";desiredInter="";
   currentLineId=null;STATIONS=[];clearSegs();rows.clear();els.zlist.innerHTML="";
   els.titre.placeholder="Titre du visuel";$("titreEd").dataset.placeholder="Titre du visuel";
@@ -4248,7 +4248,7 @@ function splitSep(l){const parts=l.split(SEP_RE);const names=[],seps=[];parts.fo
 let _dragHover=null,_titleDrag=null;
 var BLINK_ON=true;
 setInterval(()=>{BLINK_ON=!BLINK_ON;if(typeof els!=="undefined"&&els.type&&(els.type.value==="Interruption de trafic"||els.type.value==="Circuit des avertisseurs d'alarmes HS"||(typeof stickers!=="undefined"&&stickers.some(x=>x.k==="lant"&&x.st==="jauneclig")))&&(view==="app"||(typeof VIEWER!=="undefined"&&VIEWER)))scheduleDraw();},800);
-function drawTitleBlock(paras,yB,ts,maxW){
+function drawTitleBlock(paras,yB,ts,maxW,measure){
   // 1re(s) ligne(s) : texte mis en forme (rouge, majuscules par défaut, pictos) ; lignes « A ↔ B » : « Entre [plaque] et [plaque] » ; dernière ligne « Voie … »
   const plain=p=>p.map(x=>x.t).join("").replace(/\s+/g," ").trim();
   const rows=(paras||[]).filter(p=>plain(p)||p.some(x=>x.ico));
@@ -4280,6 +4280,7 @@ function drawTitleBlock(paras,yB,ts,maxW){
   // titre sur sa ligne, « Entre … et … » en dessous (format par défaut ; plus de mise sur une seule ligne)
   const sepG=46*k,inline=false;
   if(inline){const iw=o.hw+sepG+o.segW[0];o.cw=iw;o.w=iw+2*o.pad;o.bh=0;o.h=Math.max(o.lhT,o.ph);}
+  if(measure)return{h:o.h,k};
   const y0=yB+16*k;
   ctx.save();ctx.textBaseline="middle";
   const alert=!!(o.F&&els.type.value==="Interruption de trafic"),on=alert&&(exporting||BLINK_ON);
@@ -4393,7 +4394,7 @@ function annonceCols(){
   return cols;
 }
 // ── bloc par sens : en-tête « Sens … », annonce « À dire », reports ──
-function drawDirBlock(y0){
+function drawDirBlock(y0,opt){
   let cols=annonceCols();
   if(cols){cols.forEach(c=>{if(!ANN_ON)c.runs=null;if(!(ALTS&&ALTS.blocs))c.reports=[];});cols=cols.filter(c=>c.runs||c.term||(c.reports&&c.reports.length));if(!cols.length)cols=null;}
   if(!cols){ // annonce masquée : reports seuls (si présents)
@@ -4403,10 +4404,12 @@ function drawDirBlock(y0){
     cols=cols.filter(c=>c.reports.length);if(!cols.length)return null;
   }
   const u=SCALE,dx=OFF.alts.dx||0,gap=44*u,n=cols.length,SC=OFF.alts.s||1;
-  let cw=n===1?Math.min(2000*u,W-300*u):Math.min(1600*u,(W-2*120*u-gap)/2);
+  // interruption : cartes compactes posées en bas de l'écran (le titre se centre dans la place restante)
+  const BOT=els.type.value==="Interruption de trafic",BOTM=84*u;
+  let cw=BOT?(n===1?W*0.4:(W*0.72-gap)/2):n===1?Math.min(2000*u,W-300*u):Math.min(1600*u,(W-2*120*u-gap)/2);
   let x0=W/2-(n*cw+(n-1)*gap)/2+dx;
-  const top=y0+(OFF.alts.dy||0),avail=H-92*u-y0; // place mesurée à la position d'origine : déplacer le bloc ne change pas sa taille
-  if(avail<110*u)return null; // pas de place (contenu déjà en bas d'écran)
+  let top=y0+(OFF.alts.dy||0),avail=BOT?H*0.4:H-92*u-y0; // place mesurée à la position d'origine : déplacer le bloc ne change pas sa taille
+  if(!BOT&&avail<110*u)return null; // pas de place (contenu déjà en bas d'écran)
   let hf,af,rf,pad,chipH,durW,rowGap,hh,lay,ch;
   ctx.save();ctx.textBaseline="middle";
   // mise en page ; on réduit tout si le bloc ne tient pas dans la hauteur disponible
@@ -4427,11 +4430,13 @@ function drawDirBlock(y0){
     const repH=rows.length?(36*u+rows.reduce((a,r)=>a+r.h+rowGap,0)):0;
     return{c,F,rows,annH,repH,h:(c.term?hh*1.35:hh)+pad*0.6+annH+(annH&&repH?14*u:0)+repH+pad*0.6};});
   ch=Math.max(...lay.map(l=>l.h));};
-  let k=1;mesure(k);{for(let i=0;i<24&&ch>avail&&k>0.36;i++){k*=0.93;mesure(k);}
+  let k=BOT?0.85:1;mesure(k);{for(let i=0;i<24&&ch>avail&&k>0.36;i++){k*=0.93;mesure(k);}
   // place libre en bas : on agrandit les cartes pour mieux occuper l'écran (sans dépasser)
-  if(ch<avail*0.86){for(let i=0;i<30&&k<1.45;i++){const k2=k*1.04;mesure(k2);if(ch>avail*0.94){mesure(k);break;}k=k2;}}}
+  if(!BOT&&ch<avail*0.86){for(let i=0;i<30&&k<1.45;i++){const k2=k*1.04;mesure(k2);if(ch>avail*0.94){mesure(k);break;}k=k2;}}}
   // taille choisie à la poignée : appliquée par-dessus l'ajustement automatique
   if(SC!==1){cw*=SC;x0=W/2-(n*cw+(n-1)*gap*SC)/2+dx;mesure(k*SC);}
+  if(BOT)top=H-BOTM-ch+(OFF.alts.dy||0);
+  if(opt&&opt.measure){ctx.restore();return{h:ch,bot:BOTM};}
   lay.forEach((L,ci)=>{const x=x0+ci*(cw+gap*SC);let y=top;
     if(L.c.term){ // style écran d'information RATP : bandeau clair [M][ligne] Station … TERMINUS PROVISOIRE
       const hb=hh*1.35;
@@ -4663,6 +4668,15 @@ function draw(){
    if(_ps!==1)ctx.restore();
   }
 
+  // interruption avec reports en bas : titre + informations centrés dans la place libre
+  if(typeLow==="interruption de trafic"){const dm=drawDirBlock(0,{measure:true});
+    if(dm){const ts1=OFF.title.s||1,mw=W-2*110*SCALE,fr=titleFmt.frame?(/^m:/.test(titleFmt.frame)?30:22)*SCALE:0;let h=0;
+      const tb=drawTitleBlock(titleRich||plainToRich(titre||""),0,ts1,mw-(titleFmt.frame?90*SCALE:0),true);
+      if(tb)h+=2*fr+56*tb.k+tb.h;
+      const ifs=(infoFmt.size||34)*SCALE*ts1*(OFF.infos.s||1),iF=fitRich(infoRich||plainToRich(infos||""),mw,8,ifs,ifs*0.55);
+      if(iF.lines.length){let acc=0;iF.lines.forEach((L,i)=>{if(i)acc+=L.length?iF.fs*1.3:iF.fs*1.3*0.55;});
+        h+=iF.fs*0.35+(infoFmt.frame?(/^m:/.test(infoFmt.frame)?54:46)*SCALE:0)+acc+36*SCALE*ts1;}
+      const lim=H-dm.bot-dm.h-20*SCALE;yB+=Math.max(0,(lim-yB-h)/2);}}
   yB+=(OFF.title.dy||0);
   const _tdx=OFF.title.dx||0,_ty0=yB;let _tbw=0;
   ctx.save();ctx.translate(_tdx,0);
