@@ -657,27 +657,41 @@
   .bp-col{min-width:0;height:max(200px,27vh);overflow-y:auto;padding-right:4px;}
   .bp-col .fmt-help,.bp-col .field-hint{display:none;}
   .bp-col .rich-ed{min-height:64px;}
-  .alt-res{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
-  .alt-res .alt-col{min-width:0;}
-  .alt-res .alt-opt{padding:6px 8px;margin:4px 0;}
-  @media(max-width:520px){.alt-res{grid-template-columns:1fr;}}
+  .alt-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;align-items:start;}
+  .alt-res .alt-col{min-width:0;background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px;}
   .alt-sw{margin:0 0 8px;}
   #annRow{display:none !important;}
-  .alt-mode{display:flex;margin:0 0 8px;border:1.5px solid var(--border-strong);border-radius:10px;overflow:hidden;}
-  .alt-mode button{flex:1;min-height:36px;border:0;background:#fff;font-weight:700;font-size:14px;color:var(--muted);cursor:pointer;}
-  .alt-mode button[aria-pressed="true"]{background:var(--night);color:#fff;}
+  .alt-mode{display:flex;gap:4px;margin:0 0 10px;padding:4px;border:1px solid var(--border);border-radius:999px;background:#fff;}
+  .alt-mode button{flex:1;min-height:34px;border:0;border-radius:999px;background:transparent;font-weight:800;font-size:14px;color:var(--muted);cursor:pointer;}
+  .alt-mode button[aria-pressed="true"]{background:var(--night);color:#fff;box-shadow:0 1px 4px rgba(10,0,130,.25);}
   .bp-col .merge-title{margin-top:0;padding-top:0;border-top:0;}
   .bp-col .alt-zone{margin-top:0;}
   .merge-title{margin:22px 0 10px;padding-top:16px;border-top:2px solid var(--border);font-size:20px;color:var(--night);}
   /* ── Solution alternative ── */
   .alt-zone{margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--panel-2);}
   .alt-zone .btn{width:100%;}
-  .alt-seg{font-size:13px;font-weight:800;color:var(--night);margin:10px 0 4px;}
-  .alt-opt{display:flex;gap:8px;align-items:flex-start;padding:8px;border:1px solid var(--border);border-radius:10px;background:#fff;margin:6px 0;cursor:pointer;font-size:14px;line-height:1.35;}
-  .alt-opt input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:var(--night);}
-  .alt-opt b{color:var(--night);}
-  .alt-opt small{display:block;color:var(--muted);font-size:12px;}
-  .alt-chip{display:inline-block;min-width:22px;padding:0 5px;border-radius:5px;color:#fff;font-weight:900;font-size:12px;text-align:center;margin-right:3px;}
+  .alt-seg{display:flex;align-items:center;gap:8px;margin:0 0 8px;}
+  .alt-seg-ic{flex:none;width:26px;height:26px;border-radius:50%;background:var(--night);color:#fff;display:grid;place-items:center;font-weight:900;font-size:15px;}
+  .alt-seg b{display:block;font-size:14px;font-weight:900;color:var(--night);line-height:1.2;}
+  .alt-seg small{display:block;font-size:12px;color:var(--muted);line-height:1.2;}
+  .alt-opt{position:relative;display:block;padding:8px 10px;border:1.5px solid var(--border);border-radius:10px;background:#fff;margin:6px 0 0;cursor:pointer;font-size:14px;line-height:1.35;transition:border-color .12s,background .12s;}
+  .alt-opt:hover{border-color:var(--border-strong);}
+  .alt-opt input{position:absolute;opacity:0;pointer-events:none;}
+  .alt-opt.on{border-color:var(--night);background:#eef0fb;box-shadow:0 0 0 1px var(--night) inset;}
+  .alt-opt:has(input:focus-visible){outline:2px solid var(--night);outline-offset:2px;}
+  .alt-top{display:flex;align-items:center;gap:8px;}
+  .alt-chips{display:flex;flex-wrap:wrap;align-items:center;gap:3px;flex:1;min-width:0;}
+  .alt-arr{color:var(--muted);font-size:11px;font-weight:900;}
+  .alt-dur{flex:none;text-align:right;font-weight:900;color:var(--night);font-size:17px;line-height:1;white-space:nowrap;}
+  .alt-dur small{font-size:11px;font-weight:800;}
+  .alt-ck{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--border-strong);display:grid;place-items:center;font-size:12px;font-weight:900;color:transparent;}
+  .alt-opt.on .alt-ck{background:var(--night);border-color:var(--night);color:#fff;}
+  .alt-sub{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12px;color:var(--muted);min-width:0;}
+  .alt-sub span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+  .alt-tag{flex:none;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:900;background:#e3f6e8;color:#13702f;}
+  .alt-tag.slow{background:var(--panel-2);color:var(--muted);border:1px solid var(--border);}
+  .alt-chip{display:inline-flex;align-items:center;gap:3px;min-width:22px;height:22px;padding:0 6px;border-radius:5px;color:#fff;font-weight:900;font-size:12.5px;justify-content:center;}
+  .alt-chip i{font-style:normal;font-size:9.5px;font-weight:800;opacity:.85;text-transform:uppercase;}
   #altAdd{margin-top:6px;}
   /* ── Diffusion en direct ── */
   .diff-zone{margin-top:16px;padding-top:12px;border-top:1px solid var(--border);}
@@ -2969,15 +2983,29 @@ function altRender(){
   blocs.forEach((bl,bi)=>{
     [["aller",bl.a,bl.b],["retour",bl.b,bl.a]].forEach(([k,x,y])=>{
       const col=el("div","alt-col");res.appendChild(col);
-      col.appendChild(el("div","alt-seg","Vers "+y));
+      const hd=el("div","alt-seg");hd.appendChild(el("span","alt-seg-ic","→"));const ht=el("div");ht.appendChild(el("b",null,"Vers "+y));ht.appendChild(el("small",null,"depuis "+x));hd.appendChild(ht);col.appendChild(hd);
       if(!bl[k].some(ok)){col.appendChild(el("p","note","Aucun itinéraire trouvé."));return;}
-      bl[k].map((sol,si)=>[sol,si]).sort((p,q)=>p[0].duree-q[0].duree).forEach(([sol,si])=>{if(!ok(sol))return;
-        const lab=el("label","alt-opt");const cb=document.createElement("input");cb.type="radio";cb.name="alt"+bi+k;cb.checked=si===ALT_SEL[bi][k];
-        cb.addEventListener("change",()=>{ALT_SEL[bi][k]=si;altApply();});lab.appendChild(cb);
-        const tx=el("span");
-        (sol.etapes.length?sol.etapes:[{code:"à pied",couleur:"#5b6478"}]).forEach(e=>{const c=el("span","alt-chip",e.code||"?");c.style.background=e.couleur&&e.couleur.length>1?e.couleur:"#0A0082";c.style.color=inkOn(c.style.background.startsWith("#")?c.style.background:"#0A0082");tx.appendChild(c);});
-        tx.appendChild(el("b",null," ≈ "+sol.duree+" min"));
-        lab.appendChild(tx);col.appendChild(lab);});
+      const L=bl[k].map((sol,si)=>[sol,si]).filter(([sol])=>ok(sol)).sort((p,q)=>p[0].duree-q[0].duree),d0=L[0][0].duree;
+      L.forEach(([sol,si],rank)=>{
+        const on=si===ALT_SEL[bi][k];
+        const lab=el("label","alt-opt"+(on?" on":""));const cb=document.createElement("input");cb.type="radio";cb.name="alt"+bi+k;cb.checked=on;
+        cb.addEventListener("change",()=>{ALT_SEL[bi][k]=si;col.querySelectorAll(".alt-opt").forEach(o=>o.classList.toggle("on",o===lab));altApply();});lab.appendChild(cb);
+        const top=el("div","alt-top"),chips=el("div","alt-chips");
+        const steps=sol.etapes.length?sol.etapes:[{code:"À pied",couleur:"#5b6478",mode:""}];
+        steps.forEach((e,n)=>{if(n)chips.appendChild(el("span","alt-arr","›"));
+          const c=el("span","alt-chip");const bg=e.couleur&&e.couleur.length>1?e.couleur:"#0A0082";c.style.background=bg;c.style.color=inkOn(bg);
+          const md=altMode(e.mode),pf=md==="Métro"?"M":md==="Bus"?"Bus":md==="RER"?"RER":md==="Tram"?"T":md==="Train"?"Train":"";
+          if(pf&&!(md==="Tram"&&/^T/i.test(e.code||""))&&!(md==="RER"&&/^RER/i.test(e.code||"")))c.appendChild(el("i",null,pf));
+          c.appendChild(document.createTextNode(e.code||"?"));c.title=(md?md+" ":"")+(e.code||"")+(e.vers?" jusqu'à "+e.vers:"");chips.appendChild(c);});
+        top.appendChild(chips);
+        const du=el("span","alt-dur");du.appendChild(el("small",null,"≈ "));du.appendChild(document.createTextNode(sol.duree+" min"));top.appendChild(du);
+        top.appendChild(el("span","alt-ck","✓"));lab.appendChild(top);
+        const sub=el("div","alt-sub");
+        sub.appendChild(el("span","alt-tag"+(rank?" slow":""),rank?"+"+(sol.duree-d0)+" min":"Le plus rapide"));
+        const via=steps.slice(0,-1).map(e=>e.vers).filter(Boolean),nc=Math.max(0,sol.etapes.length-1);
+        const info=[nc?(nc+" corresp."+(via.length?" à "+via.join(", "):"")):(sol.etapes.length?"Direct":""),sol.marche?sol.marche+" min à pied":""].filter(Boolean).join(" · ");
+        if(info){const sp=el("span",null,info);sp.title=info;sub.appendChild(sp);}
+        lab.appendChild(sub);col.appendChild(lab);});
     });
   });
   altApply();
