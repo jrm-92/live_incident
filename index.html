@@ -1039,7 +1039,7 @@
       <div class="card step hidden" id="step2">
         <h1 class="step-title">Stations concernées</h1>
         <label class="live-sw" id="liveSwRow"><span class="opt-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 10h14M9 20l-2 2M15 20l2 2M8.5 13h.01M15.5 13h.01"/></svg><i class="opt-dot"></i></span><span class="live-sw-txt"><b>Trafic en direct</b></span>
-          <input type="checkbox" id="liveSw" role="switch" aria-label="Trafic en direct"><span class="live-sw-ui" aria-hidden="true"></span></label>
+          <input type="checkbox" id="liveSw" role="switch" autocomplete="off" aria-label="Trafic en direct"><span class="live-sw-ui" aria-hidden="true"></span></label>
         <p class="step-sub" id="step2Hint"></p>
         <div id="thermoBox">
           <div class="seg" id="pickMode" role="group" aria-label="Mode de sélection">
@@ -1088,7 +1088,7 @@
         <div class="alt-zone hidden" id="altZone">
           <div class="alt-bar">
           <label class="live-sw alt-sw" id="altSwRow"><span class="opt-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg></span><span class="live-sw-txt"><b>Itinéraire de substitution</b></span>
-            <input type="checkbox" id="altSw" role="switch" aria-label="Itinéraire de substitution"><span class="live-sw-ui" aria-hidden="true"></span></label>
+            <input type="checkbox" id="altSw" role="switch" autocomplete="off" aria-label="Itinéraire de substitution"><span class="live-sw-ui" aria-hidden="true"></span></label>
             <div class="alt-mode" id="altMode" role="group" aria-label="Modes de transport"><button type="button" data-m="tous" aria-pressed="true">Tous modes</button><button type="button" data-m="fer" aria-pressed="false">Ferré seul</button></div>
           </div>
           <div class="alt-body hidden" id="altBody">
@@ -2030,9 +2030,20 @@ function updateStep1UI(){
   $("modelList").querySelectorAll(".model").forEach(b=>b.setAttribute("aria-checked",String(modelChosen&&b.dataset.v===els.type.value)));
   $("lineGrid").querySelectorAll(".line-card").forEach(b=>b.setAttribute("aria-checked",String(b.dataset.id===currentLineId)));
 }
+// changement d'incident : le visuel repart de zéro (on garde seulement la ligne)
+function hasWork(){return selectedStations.size>0||trafficSegs.length>0||!!els.titre.value.trim()||stickers.length>0||strokes.length>0||textBoxes.length>0||!!ALTS||
+  (()=>{const cur=els.infos.value.trim();return !!cur&&!MODELS.some(x=>x.defInfos&&x.defInfos===cur);})();}
+function resetForModel(){
+  resetEdits();lastAutoTitle="";trafficVoie="both";spPos={};infoFmt={size:44,frame:""};titleFmt={size:70,frame:""};
+  ALTS=null;ANN_ON=false;ALT_ON=false;ALT_OFF=false;ALT_KEY="";ALT_RES=null;altTok++;$("altRes").innerHTML="";altUI();
+  setTitre(null);setInfos(null);syncInfoFmtUI();els.titre.value="";els.infos.value="";desiredInter="";
+  clearSegs();if(typeof updateVoieUI==="function")updateVoieUI();
+}
 function pickModel(v){
   const first=!modelChosen;
   const changed=!modelChosen||els.type.value!==v;
+  if(changed&&!first&&hasWork()&&!confirm("Changer de type d'incident remet le visuel à zéro (stations, textes, images, itinéraire). Continuer ?"))return;
+  if(changed&&!first)resetForModel();
   els.type.value=v;modelChosen=true;
   if(changed){pickTouched=false;pendingStart=null;
     // message par défaut du modèle (remplace seulement un message vide ou le message par défaut d'un autre modèle)
@@ -3971,6 +3982,8 @@ function liveToggle(on){
 }
 $("liveBtn").addEventListener("click",()=>liveToggle(!LIVE.on));
 $("liveSw").addEventListener("change",e=>liveToggle(e.target.checked));
+// retour arrière / rechargement : l'interrupteur affiché correspond toujours à l'état réel
+window.addEventListener("pageshow",()=>{liveUI();if(typeof altUI==="function")altUI();});
 // parcours (liste de stations) menant à une destination, dans le sens de circulation
 function liveRoute(dest,stopsWithData){
   const L=LINES[currentLineId];
