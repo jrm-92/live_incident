@@ -2686,7 +2686,7 @@ function loadSnapshot(s,draftId,startStep){
   (s.hidden||[]).forEach(h=>HIDDEN.add(h));
   textBoxes=(s.textBoxes||[]).map(b=>({...b}));
   (s.strokes||[]).forEach(x=>strokes.push(x));
-  stickers=(s.stickers||[]).filter(x=>x.k==="custom"?!!x.src:(isDrawn(x.k)||bankItem(x.k))).map(x=>({...x}));stickers.forEach(x=>ensureBankImg(x.k));stkSel=-1;selIdx.clear();renderStkList();
+  stickers=(s.stickers||[]).map(x=>{const m=MANSIG_OLD[x.k];if(!m)return x;const b=bankItem(m[0]);return {...x,k:m[0],st:m[1],w:x.h*b.w/b.h};}).filter(x=>x.k==="custom"?!!x.src:(isDrawn(x.k)||bankItem(x.k))).map(x=>({...x}));stickers.forEach(x=>ensureBankImg(x.k));stkSel=-1;selIdx.clear();renderStkList();
   const m=MODELS.find(x=>x.v===s.type);
   els.type.value=m?m.v:"";modelChosen=true;pickTouched=false;
   setLine(s.lineId);
@@ -3131,7 +3131,7 @@ function initApp(){
 }
 
 /* ── Banque d'images : éléments à placer sur le visuel (schéma explicatif) ── */
-const BANK=[{"k": "rame", "label": "Rame de métro", "cat": "Matériel", "w": 386, "h": 148}, {"k": "rame_inverse", "label": "Rame de métro (autre sens)", "cat": "Matériel", "w": 386, "h": 148}, {"k": "rame_entiere", "label": "Rame entière", "cat": "Matériel", "w": 975, "h": 148}, {"k": "quai", "label": "Quai de station (nom modifiable)", "cat": "Matériel", "w": 900, "h": 300}, {"k": "voie", "label": "Voie ferrée", "cat": "Matériel", "w": 1390, "h": 40}, {"k": "voie_courte", "label": "Voie ferrée (courte)", "cat": "Matériel", "w": 560, "h": 40}, {"k": "aiguillage_montant", "label": "Changement de voie (montant)", "cat": "Matériel", "w": 1400, "h": 360}, {"k": "aiguillage_descendant", "label": "Changement de voie (descendant)", "cat": "Matériel", "w": 1400, "h": 360}, {"k": "signal_ferme", "label": "Signal de manœuvre fermé", "cat": "Signalisation", "w": 122, "h": 112}, {"k": "signal_ouvert", "label": "Signal de manœuvre ouvert", "cat": "Signalisation", "w": 134, "h": 112}, {"k": "signal_espacement_ferme", "label": "Signal d'espacement fermé", "cat": "Signalisation", "w": 108, "h": 154}, {"k": "signal_rouge", "label": "Signal rouge", "cat": "Signalisation", "w": 104, "h": 176}, {"k": "signal_vert", "label": "Signal vert", "cat": "Signalisation", "w": 106, "h": 152}, {"k": "signal_manoeuvre_triple", "label": "Signal de manœuvre (3 feux)", "cat": "Signalisation", "w": 172, "h": 104}, {"k": "signal_avertissement", "label": "Signal d'avertissement", "cat": "Signalisation", "w": 104, "h": 90}, {"k": "signal_reprise", "label": "Signal de reprise", "cat": "Signalisation", "w": 78, "h": 62}, {"k": "indicateur_croix", "label": "Indicateur croix allumée", "cat": "Signalisation", "w": 208, "h": 240}, {"k": "indicateur_barre", "label": "Indicateur barre horizontale allumée", "cat": "Signalisation", "w": 210, "h": 230}, {"k": "signal_manoeuvre_3feux_rouge", "label": "Signal de manœuvre 3 feux (rouge)", "cat": "Signalisation", "w": 222, "h": 126}, {"k": "signal_rouge_jaune", "label": "Signal rouge et jaune", "cat": "Signalisation", "w": 56, "h": 102}, {"k": "signal_manoeuvre_rouge", "label": "Signal de manœuvre (rouge)", "cat": "Signalisation", "w": 150, "h": 108}, {"k": "sp_clignotant", "label": "Indicateur SP clignotant", "cat": "Indicateurs", "w": 124, "h": 94}, {"k": "plaque_sp_apres", "label": "Plaque SP avant gare", "cat": "Indicateurs", "w": 86, "h": 66}, {"k": "plaque_sp_avant", "label": "Plaque SP après gare", "cat": "Indicateurs", "w": 88, "h": 66}, {"k": "depart", "label": "Indicateur « Départ »", "cat": "Indicateurs", "w": 82, "h": 82}, {"k": "quai1", "label": "Indicateur « Quai 1 »", "cat": "Indicateurs", "w": 86, "h": 80}, {"k": "afficheur", "label": "Indicateur de quai", "cat": "Indicateurs", "w": 128, "h": 186}, {"k": "limite_manoeuvre", "label": "Plaque limite de manœuvre", "cat": "Plaques", "w": 150, "h": 104}, {"k": "tiv_jc15", "label": "TIV « JC 15 »", "cat": "Plaques", "w": 92, "h": 74}, {"k": "tiv_45", "label": "TIV « 45 »", "cat": "Plaques", "w": 102, "h": 66}, {"k": "lanterne_clignotante", "label": "Lanterne feu clignotant", "cat": "Chantier", "w": 122, "h": 86}, {"k": "lanterne_fixe", "label": "Lanterne feu fixe", "cat": "Chantier", "w": 80, "h": 60}, {"k": "agent", "label": "Agent en intervention", "cat": "Chantier", "w": 86, "h": 140}];
+const BANK=[{"k": "rame", "label": "Rame de métro", "cat": "Matériel", "w": 386, "h": 148}, {"k": "rame_inverse", "label": "Rame de métro (autre sens)", "cat": "Matériel", "w": 386, "h": 148}, {"k": "rame_entiere", "label": "Rame entière", "cat": "Matériel", "w": 975, "h": 148}, {"k": "quai", "label": "Quai de station (nom modifiable)", "cat": "Matériel", "w": 900, "h": 300}, {"k": "voie", "label": "Voie ferrée", "cat": "Matériel", "w": 1390, "h": 40}, {"k": "voie_courte", "label": "Voie ferrée (courte)", "cat": "Matériel", "w": 560, "h": 40}, {"k": "aiguillage_montant", "label": "Changement de voie (montant)", "cat": "Matériel", "w": 1400, "h": 360}, {"k": "aiguillage_descendant", "label": "Changement de voie (descendant)", "cat": "Matériel", "w": 1400, "h": 360}, {"k": "man2", "label": "Signal de manœuvre 2 feux", "cat": "Signalisation", "w": 120, "h": 104}, {"k": "man3", "label": "Signal de manœuvre 3 feux", "cat": "Signalisation", "w": 162, "h": 104}, {"k": "signal_espacement_ferme", "label": "Signal d'espacement fermé", "cat": "Signalisation", "w": 108, "h": 154}, {"k": "signal_rouge", "label": "Signal rouge", "cat": "Signalisation", "w": 104, "h": 176}, {"k": "signal_vert", "label": "Signal vert", "cat": "Signalisation", "w": 106, "h": 152}, {"k": "signal_avertissement", "label": "Signal d'avertissement", "cat": "Signalisation", "w": 104, "h": 90}, {"k": "signal_reprise", "label": "Signal de reprise", "cat": "Signalisation", "w": 78, "h": 62}, {"k": "indicateur_croix", "label": "Indicateur croix allumée", "cat": "Signalisation", "w": 208, "h": 240}, {"k": "indicateur_barre", "label": "Indicateur barre horizontale allumée", "cat": "Signalisation", "w": 210, "h": 230}, {"k": "signal_rouge_jaune", "label": "Signal rouge et jaune", "cat": "Signalisation", "w": 56, "h": 102}, {"k": "sp_clignotant", "label": "Indicateur SP clignotant", "cat": "Indicateurs", "w": 124, "h": 94}, {"k": "plaque_sp_apres", "label": "Plaque SP avant gare", "cat": "Indicateurs", "w": 86, "h": 66}, {"k": "plaque_sp_avant", "label": "Plaque SP après gare", "cat": "Indicateurs", "w": 88, "h": 66}, {"k": "depart", "label": "Indicateur « Départ »", "cat": "Indicateurs", "w": 82, "h": 82}, {"k": "quai1", "label": "Indicateur « Quai 1 »", "cat": "Indicateurs", "w": 86, "h": 80}, {"k": "afficheur", "label": "Indicateur de quai", "cat": "Indicateurs", "w": 128, "h": 186}, {"k": "limite_manoeuvre", "label": "Plaque limite de manœuvre", "cat": "Plaques", "w": 150, "h": 104}, {"k": "tiv_jc15", "label": "TIV « JC 15 »", "cat": "Plaques", "w": 92, "h": 74}, {"k": "tiv_45", "label": "TIV « 45 »", "cat": "Plaques", "w": 102, "h": 66}, {"k": "lanterne_clignotante", "label": "Lanterne feu clignotant", "cat": "Chantier", "w": 122, "h": 86}, {"k": "lanterne_fixe", "label": "Lanterne feu fixe", "cat": "Chantier", "w": 80, "h": 60}, {"k": "agent", "label": "Agent en intervention", "cat": "Chantier", "w": 86, "h": 140}];
 let stickers=[],stkSel=-1,stkDrag=null,_cleanRender=false;
 /* Sélection multiple : selIdx contient les éléments sélectionnés quand il y en a au moins 2 ;
    sinon la sélection simple est stkSel (avec poignées de redimensionnement). */
@@ -3165,6 +3165,27 @@ function drawTrackRun(x,y,w,th){
   ctx.save();ctx.beginPath();ctx.rect(x,y,w,th);ctx.clip();
   for(let xx=x;xx<x+w;xx+=tw)ctx.drawImage(m,xx,y,tw,th);
   ctx.restore();
+}
+// Signaux de manœuvre dessinés (jamais rognés) : 2 feux (rouge à gauche, vert à droite) ou 3 feux (rouge, orange au milieu, vert)
+const MANSIG={man2:{n:2,st:[["rouge","Rouge (feu de gauche)"],["vert","Vert (feu de droite)"],["eteint","Éteint"]]},
+  man3:{n:3,st:[["rouge","Rouge (feu de gauche)"],["orange","Orange (feu du milieu)"],["vert","Vert (feu de droite)"],["eteint","Éteint"]]}};
+const MANSIG_OLD={signal_ferme:["man2","eteint"],signal_ouvert:["man2","vert"],signal_manoeuvre_rouge:["man2","rouge"],signal_manoeuvre_triple:["man3","eteint"],signal_manoeuvre_3feux_rouge:["man3","rouge"]};
+function drawManSig(c,x,y,w,h,n,st){
+  const DW=n===3?162:120,DH=104;c.save();c.translate(x,y);c.scale(w/DW,h/DH);
+  const lw=34,g=4,hw=n*lw+(n-1)*g+10,x0=14,y0=8,hh=50;
+  const on={rouge:0,orange:n===3?1:-1,vert:n-1}[st];const col={rouge:"#ff1f1f",orange:"#ff9800",vert:"#1fd11f"}[st];
+  c.fillStyle="#111";
+  c.fillRect(x0+hw*0.45-2.5,y0+hh,5,DH-y0-hh-6);c.fillRect(x0+hw*0.45-15,DH-7,30,5);      // mât + socle
+  c.fillRect(2,y0+hh-14,x0,12);c.fillStyle="#fff";c.beginPath();c.arc(8,y0+hh-8,3,0,7);c.fill(); // patte + repère blanc
+  c.fillStyle="#111";c.fillRect(x0,y0,hw,hh);                                               // boîtier
+  for(let i=0;i<n;i++){const lx=x0+5+i*(lw+g);
+    if(i===on){c.fillStyle=col;c.shadowColor=col;c.shadowBlur=6;}else{c.fillStyle="#2e2e2e";c.shadowBlur=0;}
+    c.fillRect(lx,y0+5,lw,hh-10);c.shadowBlur=0;}
+  c.fillStyle="#2a2a2a";c.fillRect(x0+hw-30,y0+hh,28,15);                                   // plaque d'identification
+  c.fillStyle="#9a9a9a";c.font="bold 9px Arial";c.textAlign="center";c.textBaseline="middle";c.fillText("0107",x0+hw-16,y0+hh+8);
+  const bx=x0+hw+5;c.fillStyle="#111";c.fillRect(x0+hw,y0+6,5,2);c.fillRect(bx,y0-6,18,18);  // carré à croix
+  c.strokeStyle="#fff";c.lineWidth=2.4;c.beginPath();c.moveTo(bx+4,y0-2);c.lineTo(bx+14,y0+8);c.moveTo(bx+14,y0-2);c.lineTo(bx+4,y0+8);c.stroke();
+  c.restore();
 }
 const EDIT_TXT={tiv_45:"45",quai:"Station",text:"Texte"}; // images dont le texte se modifie (vitesse du TIV, nom de station)
 // Quai de station dessiné : mur carrelé, plaque nominative, bordure de quai
@@ -3274,7 +3295,7 @@ function addSticker(k){
   const last=stickers[stickers.length-1];
   if(last){x=last.x+last.w+gap;y=last.y+last.h-h;if(x+w>W-x0){x=x0;y=last.y+last.h+gap;}}
   if(y+h>H-110)y=Math.max(300,H-110-h);
-  const st={k,x,y,w,h};if(EDIT_TXT[k]!=null)st.txt=EDIT_TXT[k];
+  const st={k,x,y,w,h};if(EDIT_TXT[k]!=null)st.txt=EDIT_TXT[k];if(MANSIG[k])st.st="rouge";
   if(k==="quai"){const sel=[...selectedStations].sort((p,q)=>STATIONS.indexOf(p)-STATIONS.indexOf(q));if(sel.length)st.txt=sel[0];}if(isSwitch(k)){st.extL=0;st.extR=0;swFix(st);}
   stickers.push(st);
   selIdx.clear();stkSel=stickers.length-1;
@@ -3327,6 +3348,14 @@ function renderStkList(){
         ["click","pointerdown","mousedown","touchstart"].forEach(ev=>lab.addEventListener(ev,e=>e.stopPropagation()));row._field=lab;}
       else nm.appendChild(inp);
     }
+    if(MANSIG[s.k]){
+      const sel=el("select","stk-color");sel.setAttribute("aria-label","État du signal");
+      MANSIG[s.k].st.forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;sel.appendChild(o);});
+      sel.value=s.st||"rouge";
+      ["click","pointerdown","mousedown","touchstart"].forEach(ev=>sel.addEventListener(ev,e=>e.stopPropagation()));
+      sel.addEventListener("change",()=>{s.st=sel.value;scheduleDraw();touchDraft();});
+      nm.appendChild(sel);
+    }
     if(s.k==="arrow"||s.k==="text"){
       const sel=el("select","stk-color");sel.setAttribute("aria-label","Couleur");
       DRAW_COLORS.forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;sel.appendChild(o);});
@@ -3351,6 +3380,7 @@ function drawStickers(){
   stickers.forEach((s,i)=>{
     let img=stkImg(s);
     if(isDrawn(s.k)){drawDrawnSticker(s);}
+    else if(MANSIG[s.k]){drawManSig(ctx,s.x,s.y,s.w,s.h,MANSIG[s.k].n,s.st||"rouge");}
     else if(s.k==="quai"){drawQuai(s);}
     else if(EDIT_TXT[s.k]!=null){
       // TIV : panneau noir, vitesse en blanc (modifiable)
