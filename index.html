@@ -702,6 +702,9 @@
   .diff-link input{flex:1;min-width:0;font-size:13px;padding:8px 10px;}
   .diff-status{font-size:13px;color:var(--ok);font-weight:700;margin:0 0 8px;}
   .diff-status.err{color:#E2001A;}
+  .diff-mgr{margin-top:12px;padding:10px 12px;border:1px dashed var(--border-strong);border-radius:10px;background:var(--panel-2);}
+  .diff-mgr>b{display:block;font-size:14px;color:var(--night);}
+  .diff-mgr .note{margin:4px 0 0;font-size:12.5px;}
   /* page de consultation (lien de diffusion) */
   body.viewer{background:#fff;overflow:hidden;}
   body.viewer #topbar,body.viewer #home,body.viewer #listView,body.viewer .stepper,body.viewer .col-steps,body.viewer .dock-head,body.viewer .dock-foot,body.viewer #imgStrip,body.viewer #selBar,body.viewer .toast{display:none !important;}
@@ -1127,6 +1130,11 @@
             <p class="diff-status" id="diffStatus" role="status" aria-live="polite"></p>
             <button class="btn small danger-ghost" id="diffStop" type="button">Arrêter la diffusion</button>
             <p class="note" id="diffGeneral"></p>
+            <div class="diff-mgr">
+              <b>Arrêter ou modifier depuis un autre poste</b>
+              <p class="note">Envoyez ce <b>lien de gestion</b> à la personne qui prend le relais : il ouvre cette diffusion dans son éditeur, avec le bouton « Arrêter la diffusion ». Ne le donnez pas aux conducteurs (pour eux : le lien de consultation ci-dessus).</p>
+              <div class="diff-link"><input type="text" id="diffMgrUrl" readonly aria-label="Lien de gestion"><button class="btn small" id="diffMgrCopy" type="button">Copier</button></div>
+            </div>
           </div>
         </div>
       </div>
@@ -3038,10 +3046,13 @@ $("annOn").addEventListener("change",e=>{ANN_ON=e.target.checked;scheduleDraw();
 // ═══ Diffusion en direct : lien de consultation qui se met à jour tout seul ═══
 var VIEWER=null,DIFF=null;let diffT=null,diffBusy=false,diffAgain=false;
 const diffLink=id=>location.origin+location.pathname+"?voir="+id;
+// lien de gestion : la clé est après « # » (elle n'est jamais envoyée au serveur de la page)
+const diffMgrLink=d=>location.origin+location.pathname+"?gerer="+d.id+"#"+d.cle;
+let diffMine=0; // heure de la dernière mise à jour envoyée par ce poste
 function diffPayload(){const v=snapshot();delete v.diff;v.step=4;return JSON.stringify({visuel:v});}
 function diffUI(msg,err){
   const on=!!DIFF;$("diffStart").classList.toggle("hidden",on);$("diffOn").classList.toggle("hidden",!on);
-  if(on){$("diffUrl").value=diffLink(DIFF.id);$("diffGeneral").textContent="Elle apparaît aussi sur le lien général « En direct » : "+location.origin+location.pathname+"?direct (ligne "+currentLineId+").";}
+  if(on){$("diffUrl").value=diffLink(DIFF.id);$("diffMgrUrl").value=diffMgrLink(DIFF);$("diffGeneral").textContent="Elle apparaît aussi sur le lien général « En direct » : "+location.origin+location.pathname+"?direct (ligne "+currentLineId+").";}
   if(msg!==undefined){const st=$("diffStatus");st.textContent=msg;st.classList.toggle("err",!!err);}
 }
 async function diffCall(method,path,body){
@@ -3053,15 +3064,24 @@ async function diffCall(method,path,body){
 async function diffStart(){
   if(!RELAIS_PRIM){toast("Le relais n'est pas configuré.");return;}
   $("diffStart").disabled=true;
-  try{const d=await diffCall("POST","/diffusion",diffPayload());DIFF={id:d.id,cle:d.cle};touchDraft();clearTimeout(diffT);flushDraft();diffUI("✓ Diffusion active — à jour à "+hhmmss(Date.now()));}
+  try{const d=await diffCall("POST","/diffusion",diffPayload());DIFF={id:d.id,cle:d.cle};diffMine=Date.now();touchDraft();clearTimeout(diffT);flushDraft();diffUI("✓ Diffusion active — à jour à "+hhmmss(Date.now()));}
   catch(e){toast("Diffusion impossible : "+e.message);}
   finally{$("diffStart").disabled=false;}
 }
 function diffSchedule(){if(!DIFF||VIEWER)return;clearTimeout(diffT);diffUI("Modification en attente d'envoi…");diffT=setTimeout(diffPush,2500);}
-async function diffPush(){
+// état de la diffusion sur le relais (arrêtée ou modifiée depuis un autre poste ?)
+async function diffState(){const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/diffusion/"+DIFF.id,{cache:"no-store"});const d=await r.json().catch(()=>({}));
+  if(r.status===404)return{fin:true};if(!r.ok||d.erreur)throw new Error(d.erreur||("HTTP "+r.status));return d;}
+function diffEnded(){if(!DIFF)return;clearTimeout(diffT);DIFF=null;diffUI("");touchDraft();flushDraft();toast("La diffusion a été arrêtée depuis un autre poste.");}
+async function diffCheck(){if(!DIFF||VIEWER||diffBusy)return;try{const d=await diffState();if(d.fin)diffEnded();}catch(_){}}
+async function diffPush(heartbeat){
   if(!DIFF)return;if(diffBusy){diffAgain=true;return;}
   diffBusy=true;
-  try{await diffCall("PUT","/diffusion/"+DIFF.id,diffPayload());diffUI("✓ Diffusion à jour à "+hhmmss(Date.now())+" (les écrans suivent en moins d'une minute)");}
+  try{const st=await diffState().catch(()=>null);
+    if(st&&st.fin){diffBusy=false;diffEnded();return;}
+    // simple confirmation périodique : ne pas écraser une modification faite depuis un autre poste
+    if(heartbeat&&st&&st.maj>diffMine+2000)return;
+    await diffCall("PUT","/diffusion/"+DIFF.id,diffPayload());diffMine=Date.now();diffUI("✓ Diffusion à jour à "+hhmmss(Date.now())+" (les écrans suivent en moins d'une minute)");}
   catch(e){diffUI("⚠ Envoi impossible : "+e.message+" — nouvel essai à la prochaine modification",true);}
   finally{diffBusy=false;if(diffAgain){diffAgain=false;diffPush();}}
 }
@@ -3081,9 +3101,27 @@ function diffKill(d){
 }
 function diffActive(maj){return !!maj&&Date.now()-maj<DIFF_MAX_AGE;}
 // tant que l'éditeur est ouvert, la diffusion est confirmée toutes les 30 min
-setInterval(()=>{if(DIFF&&!VIEWER)diffPush();},30*60*1000);
+setInterval(()=>{if(DIFF&&!VIEWER)diffPush(true);},30*60*1000);
+// arrêt depuis un autre poste : vérifié chaque minute tant que la page est affichée
+setInterval(()=>{if(DIFF&&!VIEWER&&document.visibilityState==="visible")diffCheck();},60*1000);
+// ouverture d'un lien de gestion sur un autre poste : la diffusion s'ouvre dans l'éditeur
+async function diffTakeover(id,cle){
+  try{history.replaceState(null,"",location.pathname);}catch(_){}
+  if(!RELAIS_PRIM){toast("Le relais n'est pas configuré.");return;}
+  try{
+    const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/diffusion/"+id,{cache:"no-store"});const d=await r.json().catch(()=>({}));
+    if(r.status===404||d.fin){toast("Cette diffusion est déjà terminée.");return;}
+    if(!r.ok||d.erreur||!d.visuel)throw new Error(d.erreur||("HTTP "+r.status));
+    const mine=LS.get(K_DR,[]).find(x=>x.diff&&x.diff.id===id);
+    if(mine)loadSnapshot(mine,mine.id,4);
+    else{const v=d.visuel;v.diff={id,cle};loadSnapshot(v,null,4);curDraftId=null;saveDraft();}
+    diffMine=d.maj||Date.now();
+    toast("Diffusion ouverte sur ce poste : vous pouvez la modifier ou l'arrêter.");
+  }catch(e){toast("Impossible d'ouvrir la diffusion : "+e.message);}
+}
 $("diffStop").addEventListener("click",diffStop);
 $("diffCopy").addEventListener("click",async()=>{const u=$("diffUrl").value;try{await navigator.clipboard.writeText(u);toast("Lien copié.");}catch(_){$("diffUrl").select();document.execCommand("copy");toast("Lien copié.");}});
+$("diffMgrCopy").addEventListener("click",async()=>{const u=$("diffMgrUrl").value;try{await navigator.clipboard.writeText(u);}catch(_){$("diffMgrUrl").select();document.execCommand("copy");}toast("Lien de gestion copié.");});
 $("diffOpen").addEventListener("click",()=>window.open($("diffUrl").value,"_blank","noopener"));
 // ── page de consultation ──
 let viewerMaj=0,viewerT=null,VIEW_LINE=null;
@@ -3175,7 +3213,9 @@ function initApp(){
   try{if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){const sv=document.querySelector(".hero-svg");if(sv&&sv.pauseAnimations)sv.pauseAnimations();}}catch(e){}
   showView("home",{noPush:true});
   {const q=new URLSearchParams(location.search),v=q.get("voir"),dl=q.get("direct");
-   if(v&&/^[a-z0-9]{6,20}$/.test(v))startViewer(v);
+   const g=q.get("gerer"),gk=location.hash.slice(1);
+   if(g&&/^[a-z0-9]{6,20}$/.test(g)&&/^[A-Za-z0-9_-]{8,64}$/.test(gk))diffTakeover(g,gk);
+   else if(v&&/^[a-z0-9]{6,20}$/.test(v))startViewer(v);
    else if(dl&&LINES[dl])startDirectLine(dl);
    else if(q.has("direct"))directList();}
   diffUI();
