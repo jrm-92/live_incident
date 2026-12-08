@@ -3140,7 +3140,7 @@ function initApp(){
 }
 
 /* ── Banque d'images : éléments à placer sur le visuel (schéma explicatif) ── */
-const BANK=[{"k": "rame", "label": "Rame de métro", "cat": "Matériel", "w": 386, "h": 148}, {"k": "rame_inverse", "label": "Rame de métro (autre sens)", "cat": "Matériel", "w": 386, "h": 148}, {"k": "rame_entiere", "label": "Rame entière", "cat": "Matériel", "w": 975, "h": 148}, {"k": "quai", "label": "Quai de station (nom modifiable)", "cat": "Matériel", "w": 900, "h": 300}, {"k": "voie", "label": "Voie ferrée", "cat": "Matériel", "w": 1390, "h": 40}, {"k": "voie_courte", "label": "Voie ferrée (courte)", "cat": "Matériel", "w": 560, "h": 40}, {"k": "aiguillage_montant", "label": "Changement de voie (montant)", "cat": "Matériel", "w": 1400, "h": 360}, {"k": "aiguillage_descendant", "label": "Changement de voie (descendant)", "cat": "Matériel", "w": 1400, "h": 360}, {"k": "man2", "label": "Signal de manœuvre 2 feux", "cat": "Signalisation", "w": 120, "h": 104}, {"k": "man3", "label": "Signal de manœuvre 3 feux", "cat": "Signalisation", "w": 162, "h": 104}, {"k": "esp2", "label": "Signal d'espacement 2 feux", "cat": "Signalisation", "w": 72, "h": 120}, {"k": "esp3", "label": "Signal d'espacement 3 feux", "cat": "Signalisation", "w": 72, "h": 154}, {"k": "indicateur_croix", "label": "Indicateur croix allumée", "cat": "Signalisation", "w": 208, "h": 240}, {"k": "indicateur_barre", "label": "Indicateur barre horizontale allumée", "cat": "Signalisation", "w": 210, "h": 230}, {"k": "sp_clignotant", "label": "Indicateur SP clignotant", "cat": "Indicateurs", "w": 124, "h": 94}, {"k": "plaque_sp_apres", "label": "Plaque SP avant gare", "cat": "Indicateurs", "w": 86, "h": 66}, {"k": "plaque_sp_avant", "label": "Plaque SP après gare", "cat": "Indicateurs", "w": 88, "h": 66}, {"k": "depart", "label": "Indicateur « Départ »", "cat": "Indicateurs", "w": 82, "h": 82}, {"k": "quai1", "label": "Indicateur « Quai 1 »", "cat": "Indicateurs", "w": 86, "h": 80}, {"k": "afficheur", "label": "Indicateur de quai", "cat": "Indicateurs", "w": 128, "h": 186}, {"k": "limite_manoeuvre", "label": "Plaque limite de manœuvre", "cat": "Plaques", "w": 150, "h": 104}, {"k": "tiv_jc15", "label": "TIV « JC 15 »", "cat": "Plaques", "w": 92, "h": 74}, {"k": "tiv_45", "label": "TIV « 45 »", "cat": "Plaques", "w": 102, "h": 66}, {"k": "lant", "label": "Lanterne", "cat": "Avertissement", "w": 100, "h": 120}, {"k": "agent", "label": "Agent en intervention", "cat": "Avertissement", "w": 86, "h": 140}];
+const BANK=[{"k": "rame", "label": "Rame de métro", "cat": "Matériel", "w": 386, "h": 148}, {"k": "rame_inverse", "label": "Rame de métro (autre sens)", "cat": "Matériel", "w": 386, "h": 148}, {"k": "rame_entiere", "label": "Rame entière", "cat": "Matériel", "w": 975, "h": 148}, {"k": "quai", "label": "Quai de station", "cat": "Matériel", "w": 900, "h": 300}, {"k": "voie", "label": "Voie ferrée", "cat": "Matériel", "w": 1390, "h": 40}, {"k": "voie_courte", "label": "Voie ferrée (courte)", "cat": "Matériel", "w": 560, "h": 40}, {"k": "aiguillage_montant", "label": "Changement de voie (montant)", "cat": "Matériel", "w": 1400, "h": 360}, {"k": "aiguillage_descendant", "label": "Changement de voie (descendant)", "cat": "Matériel", "w": 1400, "h": 360}, {"k": "man2", "label": "Signal de manœuvre 2 feux", "cat": "Signalisation", "w": 120, "h": 104}, {"k": "man3", "label": "Signal de manœuvre 3 feux", "cat": "Signalisation", "w": 162, "h": 104}, {"k": "esp2", "label": "Signal d'espacement 2 feux", "cat": "Signalisation", "w": 72, "h": 120}, {"k": "esp3", "label": "Signal d'espacement 3 feux", "cat": "Signalisation", "w": 72, "h": 154}, {"k": "indicateur_croix", "label": "Indicateur croix allumée", "cat": "Signalisation", "w": 208, "h": 240}, {"k": "indicateur_barre", "label": "Indicateur barre horizontale allumée", "cat": "Signalisation", "w": 210, "h": 230}, {"k": "sp_clignotant", "label": "Indicateur SP clignotant", "cat": "Indicateurs", "w": 124, "h": 94}, {"k": "plaque_sp_apres", "label": "Plaque SP avant gare", "cat": "Indicateurs", "w": 86, "h": 66}, {"k": "plaque_sp_avant", "label": "Plaque SP après gare", "cat": "Indicateurs", "w": 88, "h": 66}, {"k": "depart", "label": "Indicateur « Départ »", "cat": "Indicateurs", "w": 82, "h": 82}, {"k": "quai1", "label": "Indicateur « Quai 1 »", "cat": "Indicateurs", "w": 86, "h": 80}, {"k": "afficheur", "label": "Indicateur de quai", "cat": "Indicateurs", "w": 128, "h": 186}, {"k": "limite_manoeuvre", "label": "Plaque limite de manœuvre", "cat": "Plaques", "w": 150, "h": 104}, {"k": "tiv_jc15", "label": "TIV « JC 15 »", "cat": "Plaques", "w": 92, "h": 74}, {"k": "tiv_45", "label": "TIV « 45 »", "cat": "Plaques", "w": 102, "h": 66}, {"k": "lant", "label": "Lanterne", "cat": "Avertissement", "w": 100, "h": 120}, {"k": "agent", "label": "Agent en intervention", "cat": "Avertissement", "w": 86, "h": 140}];
 let stickers=[],stkSel=-1,stkDrag=null,_cleanRender=false;
 /* Sélection multiple : selIdx contient les éléments sélectionnés quand il y en a au moins 2 ;
    sinon la sélection simple est stkSel (avec poignées de redimensionnement). */
@@ -3234,7 +3234,7 @@ function drawManSig(c,x,y,w,h,k,st,lit){
   }
   c.restore();
 }
-const EDIT_TXT={tiv_45:"45",quai:"Station",text:"Texte"}; // images dont le texte se modifie (vitesse du TIV, nom de station)
+const EDIT_TXT={tiv_45:"45",tiv_jc15:"15",quai:"Station",text:"Texte"}; // images dont le texte se modifie (vitesse du TIV, nom de station)
 // Quai de station dessiné : mur carrelé, plaque nominative, bordure de quai
 function drawQuai(s){
   const {x,y,w,h}=s,name=((s.txt==null?EDIT_TXT.quai:s.txt)||"").toString().trim()||" ";
@@ -3306,7 +3306,8 @@ function buildBank(){
       SIG_THUMBS.push({cv,k:b.k,i:0});
     }else{
     const im=el("img");im.src="banque/"+b.k+".png";im.alt="";im.loading="lazy";
-    bt.appendChild(im);bt.appendChild(el("span",null,b.label));}
+    bt.appendChild(im);bt.appendChild(el("span",null,b.label));
+    if(EDIT_TXT[b.k]!=null){const m=b.k==="quai"?"Nom modifiable":"Vitesse modifiable";bt.classList.add("sig");bt.appendChild(el("span","sig-badge",m));bt.title="Ajouter : "+b.label+" ("+m.toLowerCase()+")";}}
     bt.addEventListener("click",()=>addSticker(b.k));
     g.appendChild(bt);
     // « Voie à main levée » rangée avec les voies
@@ -3398,7 +3399,7 @@ function renderStkList(){
     const nm=el("span","stk-name",s.k==="custom"?(s.name||"Image importée"):(isDrawn(s.k)?DRAWN_LABEL[s.k]:(b?b.label:s.k)));
     if(EDIT_TXT[s.k]!=null){
       const isQ=s.k==="quai"||s.k==="text";
-      nm.textContent=s.k==="quai"?"Quai":(s.k==="text"?"":"TIV");
+      nm.textContent=s.k==="quai"?"Quai":(s.k==="text"?"":(s.k==="tiv_jc15"?"TIV JC":"TIV"));
       const inp=el("input","stk-txt"+(isQ?" wide":""));inp.type="text";inp.inputMode=isQ?"text":"numeric";inp.maxLength=s.k==="text"?80:(isQ?40:3);inp.value=s.txt==null?EDIT_TXT[s.k]:s.txt;
       inp.setAttribute("aria-label",s.k==="quai"?"Nom de la station":(s.k==="text"?"Texte":"Vitesse du TIV"));
       inp.addEventListener("input",()=>{s.txt=inp.value;scheduleDraw();touchDraft();});
@@ -3449,6 +3450,18 @@ function drawStickers(){
     if(isDrawn(s.k)){drawDrawnSticker(s);}
     else if(MANSIG[s.k]){drawManSig(ctx,s.x,s.y,s.w,s.h,s.k,s.st||MANSIG[s.k].st[0][0],s.lit);}
     else if(s.k==="quai"){drawQuai(s);}
+    else if(s.k==="tiv_jc15"){
+      // TIV JC : panneau jaune/noir coupé en diagonale, « JC » en noir, vitesse en blanc (modifiable)
+      const t=(s.txt==null?EDIT_TXT[s.k]:s.txt).toString().trim()||" ",{x,y,w,h}=s;
+      ctx.save();ctx.fillStyle="#ffe600";ctx.fillRect(x,y,w,h);
+      ctx.beginPath();ctx.moveTo(x,y+h);ctx.lineTo(x+w,y);ctx.lineTo(x+w,y+h);ctx.closePath();ctx.fillStyle="#000";ctx.fill();
+      ctx.strokeStyle="#000";ctx.lineWidth=Math.max(2,h*0.05);ctx.strokeRect(x,y,w,h);
+      ctx.textBaseline="middle";
+      let fs=h*0.42;ctx.font=`900 ${fs}px Arial, sans-serif`;ctx.fillStyle="#000";ctx.textAlign="left";ctx.fillText("JC",x+w*0.08,y+h*0.28);
+      fs=h*0.5;ctx.font=`900 ${fs}px Arial, sans-serif`;const mw=w*0.62,tw=ctx.measureText(t).width;if(tw>mw){fs*=mw/tw;ctx.font=`900 ${fs}px Arial, sans-serif`;}
+      ctx.fillStyle="#fff";ctx.textAlign="right";ctx.fillText(t,x+w*0.92,y+h*0.72);
+      ctx.restore();
+    }
     else if(EDIT_TXT[s.k]!=null){
       // TIV : panneau noir, vitesse en blanc (modifiable)
       const t=(s.txt==null?EDIT_TXT[s.k]:s.txt).toString().trim()||" ";
