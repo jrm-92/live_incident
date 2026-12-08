@@ -3150,14 +3150,14 @@ function isSelIdx(i){return selIdx.size?selIdx.has(i):i===stkSel;}
 function setSel(arr){const s=[...new Set(arr)].filter(i=>i>=0&&i<stickers.length);selIdx.clear();stkSel=-1;if(s.length===1)stkSel=s[0];else s.forEach(i=>selIdx.add(i));}
 function toggleSel(i){const cur=new Set(selList());cur.has(i)?cur.delete(i):cur.add(i);setSel([...cur]);}
 function selectAllStk(){setSel(stickers.map((_,i)=>i));renderStkList();scheduleDraw();}
-function copySel(){const L=selList();if(!L.length){toast("Sélectionnez d'abord un élément.");return false;}stkClip=JSON.parse(JSON.stringify(L.map(i=>stickers[i])));pasteN=0;renderStkList();toast(L.length>1?L.length+" éléments copiés.":"Élément copié.");return true;}
+function copySel(quiet){const L=selList();if(!L.length){toast("Sélectionnez d'abord un élément.");return false;}stkClip=JSON.parse(JSON.stringify(L.map(i=>stickers[i])));pasteN=0;renderStkList();if(!quiet)toast(L.length>1?L.length+" éléments copiés.":"Élément copié.");return true;}
 function pasteClip(){
   if(!stkClip.length){toast("Rien à coller : copiez d'abord un élément.");return;}
   pasteN++;const off=50*pasteN,start=stickers.length;
   stkClip.forEach(o=>{const c=JSON.parse(JSON.stringify(o));c.x+=off;c.y+=off;if(c.k==="custom")c.id=uid();stickers.push(c);});
   setSel(stkClip.map((_,j)=>start+j));renderStkList();scheduleDraw();touchDraft();
 }
-function duplicateSel(){if(copySel())pasteClip();}
+function duplicateSel(){if(copySel(true))pasteClip();}
 function deleteSel(){const L=selList();if(!L.length)return;L.sort((p,q)=>q-p).forEach(i=>stickers.splice(i,1));setSel([]);renderStkList();scheduleDraw();touchDraft();}
 function nudgeSel(dx,dy){const L=selList();if(!L.length)return false;L.forEach(i=>{stickers[i].x+=dx;stickers[i].y+=dy;});scheduleDraw();touchDraft();return true;}
 const bankImgs={};
@@ -3382,8 +3382,6 @@ function renderStkList(){
   const tb=el("div","stk-tools");const n=selList().length;
   const tbtn=(t,lab,fn,dis)=>{const x=el("button","btn small",t);x.type="button";x.title=lab;x.setAttribute("aria-label",lab);x.disabled=!!dis;x.addEventListener("click",fn);tb.appendChild(x);};
   tbtn(n===stickers.length?"Désélectionner":"Tout sélectionner",n===stickers.length?"Désélectionner tout":"Tout sélectionner (Ctrl+A)",()=>{n===stickers.length?setSel([]):setSel(stickers.map((_,j)=>j));renderStkList();scheduleDraw();});
-  tbtn("Copier","Copier la sélection (Ctrl+C)",copySel,!n);
-  tbtn("Coller","Coller (Ctrl+V)",pasteClip,!stkClip.length);
   tbtn("Dupliquer","Dupliquer la sélection (Ctrl+D)",duplicateSel,!n);
   tbtn("Supprimer","Supprimer la sélection (Suppr)",deleteSel,!n);
   box.appendChild(tb);
