@@ -629,6 +629,21 @@
   /* ordinateur : « Texte du visuel » et « Solution alternative » côte à côte sous l'aperçu */
   .below-prev{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);}
   .below-prev.hidden{display:none;}
+  .fmt-menu.up{top:auto;bottom:calc(100% + 4px);}
+  #dockBody>.live-sw{max-width:440px;margin:12px 0 0;}
+  .bp-col .bank-box{margin:14px 0 0;padding:12px 14px;border:1.5px solid var(--border-strong);border-radius:12px;background:#fff;}
+  .bp-col .bank-box>summary{font-size:18px;font-weight:800;color:var(--night);cursor:pointer;}
+  .bp-col .bank-box .bank{max-height:none;}
+  @media(min-width:1500px){
+    /* grand écran : aperçu à gauche, texte + banque d'images à droite */
+    #previewDock .card.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:24px;min-height:calc(100vh - var(--colTop,150px) - 36px);}
+    #previewDock .card.split>.dock-head{grid-column:1/-1;grid-row:1;}
+    #previewDock .card.split>.dock-body{grid-column:1;grid-row:2;min-width:0;}
+    #previewDock .card.split>.below-prev{grid-column:2;grid-row:2;display:block;margin:0;padding:0 6px 0 22px;border-top:0;border-left:1px solid var(--border);contain:size;overflow-y:auto;overscroll-behavior:contain;}
+    #previewDock .card.split .bp-col{height:auto;overflow:visible;padding-right:0;}
+    #previewDock .card.split .bp-col:empty{display:none;}
+    #previewDock .card.split .below-prev>.dock-foot{margin:0 0 6px;padding:0 0 8px;border-bottom:1px solid var(--border);}
+  }
   .bp-col{min-width:0;height:max(200px,27vh);overflow-y:auto;padding-right:4px;}
   .bp-col .fmt-help,.bp-col .field-hint{display:none;}
   .bp-col .rich-ed{min-height:64px;}
@@ -1043,9 +1058,9 @@
           </div>
         </div>
         <details class="adv bank-box" id="bankBox">
-          <summary>Images et QR codes : schéma explicatif<span id="bankCount" class="bank-count"></span></summary>
+          <summary>Banque d'images<span id="bankCount" class="bank-count"></span></summary>
           <div class="adv-body">
-            <p class="note" style="margin-top:0">Touchez une image pour l'ajouter au visuel, puis déplacez-la avec le doigt sur l'aperçu. Le carré bleu en bas à droite permet de la redimensionner ; pour une voie, il l'allonge sans changer son épaisseur ; un changement de voie a un carré à chaque extrémité pour prolonger ses voies.</p>
+            <p class="note" style="margin-top:0">Cliquez sur une image pour l'ajouter, puis déplacez-la sur l'aperçu. Le carré bleu en bas à droite la redimensionne.</p>
             <div class="draw-tools" role="group" aria-label="Outils de dessin">
               <button class="btn small" id="dtArrow" data-t="arrow" type="button" aria-pressed="false">➜ Flèche</button>
               <button class="btn small" id="dtTrack" data-t="track_path" type="button" aria-pressed="false">〰 Voie à main levée</button>
@@ -2330,13 +2345,24 @@ function goStep(n,opts){
 }
 function setHint(msg){$("navHint").textContent=msg||"";}
 // ordinateur : le texte et la solution alternative passent sous l'aperçu (côte à côte)
+let _bankHome=null;
 function placeBelow(){
   if(typeof VIEWER!=="undefined"&&VIEWER)return;
-  const desk=matchMedia("(min-width:1000px)").matches&&step===2&&view==="app";
+  const desk=matchMedia("(min-width:1000px)").matches&&step===2&&view==="app",wide=desk&&matchMedia("(min-width:1500px)").matches;
   const txt=[document.querySelector(".merge-title"),$("titreField"),$("infosField"),$("annRow"),$("interRow")],alt=$("altZone"),s2=$("step2"),ref=$("moreOpts");
-  if(desk){txt.forEach(e=>e&&$("bpText").appendChild(e));$("bpAlt").appendChild(alt);}
-  else{txt.forEach(e=>e&&e.parentNode!==s2&&s2.insertBefore(e,ref));if(alt.parentNode!==s2)s2.insertBefore(alt,$("interRow").parentNode===s2?$("interRow"):ref);}
-  $("belowPrev").classList.toggle("hidden",!desk);
+  const bank=$("bankBox"),live=$("liveSwRow"),foot=$("dockFoot"),body=$("dockBody"),bp=$("belowPrev"),card=$("previewDock").querySelector(".card");
+  if(bank&&!_bankHome)_bankHome={p:bank.parentNode,n:bank.nextSibling};
+  if(desk){txt.forEach(e=>e&&$("bpText").appendChild(e));$("bpAlt").appendChild(alt);
+    if(bank){$("bpAlt").appendChild(bank);bank.open=true;}
+    // grand écran : aperçu à gauche (avec « Trafic en direct » dessous), texte et banque d'images à droite
+    if(wide){if(live.parentNode!==body)body.insertBefore(live,$("selBar"));if(foot.parentNode!==bp)bp.insertBefore(foot,bp.firstChild);}
+    else{if(live.parentNode!==s2)s2.insertBefore(live,s2.querySelector(".step-title").nextSibling);if(foot.parentNode!==body)body.appendChild(foot);}
+  }else{txt.forEach(e=>e&&e.parentNode!==s2&&s2.insertBefore(e,ref));if(alt.parentNode!==s2)s2.insertBefore(alt,$("interRow").parentNode===s2?$("interRow"):ref);
+    if(bank&&_bankHome&&bank.parentNode!==_bankHome.p)_bankHome.p.insertBefore(bank,_bankHome.n);
+    if(live.parentNode!==s2)s2.insertBefore(live,s2.querySelector(".step-title").nextSibling);
+    if(foot.parentNode!==body)body.appendChild(foot);}
+  card.classList.toggle("split",wide);
+  bp.classList.toggle("hidden",!desk);
 }
 function fitEditor(){
   if(VIEWER)return;
@@ -2417,7 +2443,17 @@ function setEdFromRich(ed,paras){
     ed.appendChild(d);
   });
 }
-function closeColMenu(){document.querySelectorAll(".fmt-menu").forEach(m=>m.classList.add("hidden"));document.querySelectorAll(".fmt-ddbtn").forEach(b=>b.setAttribute("aria-expanded","false"));}
+// menu déroulant : s'ouvre vers le haut s'il serait coupé en bas (zone qui défile ou bas de l'écran)
+function menuFit(m,btn){m.classList.remove("up");
+  let sc=m.parentNode;while(sc&&sc!==document.body){const oy=getComputedStyle(sc).overflowY;if(oy==="auto"||oy==="scroll")break;sc=sc.parentNode;}
+  const lim=sc&&sc!==document.body?Math.min(window.innerHeight,sc.getBoundingClientRect().bottom):window.innerHeight;
+  const top=sc&&sc!==document.body?Math.max(0,sc.getBoundingClientRect().top):0;
+  const r=m.getBoundingClientRect(),b=btn.getBoundingClientRect();
+  if(r.bottom>lim-4&&b.top-top>lim-b.bottom)m.classList.add("up");
+  // pas coupé à gauche : on l'aligne alors sur le bord gauche du bouton
+  const L=sc&&sc!==document.body?sc.getBoundingClientRect().left:0;
+  if(!m.classList.contains("left")&&r.left<L+4){m.classList.add("left");m.dataset.autoLeft="1";}}
+function closeColMenu(){document.querySelectorAll(".fmt-menu").forEach(m=>{m.classList.add("hidden");if(m.dataset.autoLeft){m.classList.remove("left");delete m.dataset.autoLeft;}});document.querySelectorAll(".fmt-ddbtn").forEach(b=>b.setAttribute("aria-expanded","false"));}
 document.addEventListener("pointerdown",e=>{if(!e.target.closest(".fmt-dd"))closeColMenu();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeColMenu();});
 function fmtBarHTML(p,help){
@@ -2467,7 +2503,7 @@ function makeRich(p,o){
   if(o.label)o.label.addEventListener("click",e=>{e.preventDefault();ed.focus();});
   bar.addEventListener("mousedown",e=>{if(e.target.closest("button"))e.preventDefault();});
   bar.querySelectorAll(".fmt-ddbtn").forEach(btn=>{btn.addEventListener("pointerdown",save);
-    btn.addEventListener("click",()=>{save();const m=btn.nextElementSibling,open=m.classList.contains("hidden");closeColMenu();m.classList.toggle("hidden",!open);btn.setAttribute("aria-expanded",String(open));});});
+    btn.addEventListener("click",()=>{save();const m=btn.nextElementSibling,open=m.classList.contains("hidden");closeColMenu();m.classList.toggle("hidden",!open);btn.setAttribute("aria-expanded",String(open));if(open)menuFit(m,btn);});});
   Object.keys(ICONS).forEach(k=>{const b=document.createElement("button");b.type="button";b.dataset.ico=k;b.setAttribute("role","option");
     const im=document.createElement("img");im.src=icoSrc(k);im.alt="";b.appendChild(im);b.appendChild(document.createTextNode(ICONS[k].label));$(p+"IcoMenu").appendChild(b);});
   $(p+"IcoMenu").addEventListener("click",e=>{const b=e.target.closest("button[data-ico]");if(!b)return;closeColMenu();restore();
