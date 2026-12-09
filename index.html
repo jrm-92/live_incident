@@ -879,10 +879,15 @@
   /* téléphone : l'accueil occupe tout l'écran, le bandeau s'étire et pousse les actions vers le bas */
   @media(max-width:599px){
     #home:not(.hidden){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;}
-    .hm-head{flex:1 0 auto;display:flex;flex-direction:column;}
-    .hm-hero{flex:1 0 auto;height:auto;min-height:var(--hm-hero-h);}
+    /* zone de la barre d'état iOS : même bleu que le bandeau (Safari reprend la couleur de fond de la page) */
+    html:has(#home:not(.hidden)),body:has(#home:not(.hidden)){background:var(--night);}
+    #home:not(.hidden){background:var(--bg);}
+    /* logo + phrase forment un seul bloc, centré dans le bandeau */
+    .hm-head{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;}
+    .hm-hero{flex:none;height:clamp(var(--hm-hero-h),28svh,280px);}
+    .hm-tag{margin-top:2px;}
     .logo-split{position:absolute;inset:0;width:clamp(min(236px,64vw),31svh,min(300px,74vw));height:auto;max-height:100%;margin:auto;aspect-ratio:236/210;}
-    .hm-body{flex:none;width:100%;}
+    .hm-body{flex:none;width:100%;padding-bottom:calc(16px + var(--sab));}
     #home:not(.hidden)~#main{padding-top:0;padding-bottom:0;}
   }
   @media(min-width:600px) and (max-width:899px){
