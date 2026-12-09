@@ -99,7 +99,8 @@
   .topbar .icon-btn{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.25);
     background:transparent;color:#fff;font-size:22px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;}
   .topbar .icon-btn:active{background:rgba(255,255,255,.12);}
-  .brand-chip{display:inline-flex;align-items:center;gap:9px;flex:none;}
+  .brand-chip{display:inline-flex;flex:none;}
+  .brand-chip img{height:40px;display:block;}
   .top-title{flex:1;min-width:0;font-weight:800;font-size:15px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .top-ctx{flex:none;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;}
   .top-ctx img{width:32px;height:32px;border-radius:50%;display:block;background:#fff;}
@@ -721,17 +722,21 @@
   /* ══ ACCUEIL ══
      Bandeau compact bleu RATP (identité + accroche + action principale), puis accès rapides
      regroupés, état du direct et présentation repliée. */
-  .hm-head{background:var(--night);color:#fff;padding:calc(18px + var(--sat)) calc(20px + var(--sar)) 22px calc(20px + var(--sal));border-radius:0 0 22px 22px;}
+  .hm-head{background:var(--night);color:#fff;padding:calc(10px + var(--sat)) calc(20px + var(--sar)) 22px calc(20px + var(--sal));border-radius:0 0 22px 22px;overflow:hidden;}
+  /* bandeau animé : rames (ronds de couleur) qui circulent sur les lignes, logo « live » au-dessus, « incident » en dessous */
+  .hm-hero{position:relative;height:210px;margin:0 calc(-20px - var(--sar)) 0 calc(-20px - var(--sal));}
+  .hero-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+  @keyframes trkDraw{to{stroke-dashoffset:0}}
+  .trk{fill:none;stroke:rgba(255,255,255,.10);stroke-width:1.5;stroke-dasharray:2500;stroke-dashoffset:2500;animation:trkDraw 2s cubic-bezier(.4,0,.2,1) forwards;}
+  .trk-mid{stroke:rgba(255,255,255,.17);}
+  .trk-faint{stroke:rgba(255,255,255,.05);}
+  @media(prefers-reduced-motion:reduce){.trk{stroke-dashoffset:0 !important;}}
+  .logo-split{position:relative;height:100%;width:min(236px,64vw);margin:0 auto;display:grid;grid-template-rows:1fr 32px 1fr;}
+  .logo-live{grid-row:1;align-self:end;justify-self:center;width:64.8%;height:auto;display:block;}
+  .logo-incident{grid-row:3;align-self:start;justify-self:start;width:100%;height:auto;display:block;}
+  .logo-split img{user-select:none;-webkit-user-select:none;-webkit-user-drag:none;pointer-events:none;}
   .hm-in,.hm-body{max-width:560px;margin:0 auto;}
-  .hm-brand{display:flex;align-items:center;gap:10px;}
-  .hm-mark{flex:none;width:34px;height:34px;border-radius:10px;background:var(--teal);color:var(--night);display:grid;place-items:center;}
-  .hm-mark svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;}
-  .hm-mark.sm{width:30px;height:30px;border-radius:9px;}
-  .hm-mark.sm svg{width:19px;height:19px;}
-  .hm-wm{margin:0;font-family:var(--title);font-weight:800;font-size:22px;line-height:1;letter-spacing:-.01em;color:#fff;white-space:nowrap;}
-  .hm-wm.sm{font-size:17px;}
-  .wm-a{color:var(--teal);}
-  .hm-tag{margin:16px 0 18px;max-width:34ch;font-family:var(--title);font-weight:600;font-size:17px;line-height:1.38;color:rgba(255,255,255,.9);text-wrap:pretty;}
+  .hm-tag{margin:4px auto 18px;max-width:34ch;text-align:center;font-family:var(--title);font-weight:600;font-size:17px;line-height:1.38;color:rgba(255,255,255,.9);text-wrap:pretty;}
   .hm-tag em{font-style:normal;font-weight:700;color:#5fe0c8;}
   .hm-cta{display:flex;align-items:center;gap:14px;width:100%;min-height:68px;padding:10px 18px 10px 10px;border:0;border-radius:16px;
     background:var(--teal);color:var(--night);text-align:left;cursor:pointer;font:inherit;transition:background .15s,transform .12s;}
@@ -783,17 +788,14 @@
   #home .about[open]{background:#fff;border-color:var(--border);}
   #home .about[open]>summary{border-radius:16px 16px 0 0;}
   .hm-head,.hm-row,.hm-live,#home .about>summary{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
-  @media(max-width:599px){.brand-chip .hm-wm{display:none;}}
-  @media(min-width:600px) and (max-width:899px){.hm-head{padding-top:calc(26px + var(--sat));padding-bottom:28px;}}
+  @media(min-width:600px) and (max-width:899px){.hm-head{padding-bottom:28px;}.hm-hero{height:240px;}}
   @media(min-width:900px){
-    .hm-head{border-radius:0;padding:34px 32px 40px;}
+    .hm-head{border-radius:0;padding:16px 32px 40px;}
+    .hm-hero{height:300px;margin:0 -32px 8px;}
+    .logo-split{width:min(360px,34vw);grid-template-rows:1fr 42px 1fr;}
     .hm-in,.hm-body{max-width:1080px;}
     .hm-in{display:grid;grid-template-columns:1fr 400px;column-gap:56px;align-items:end;}
-    .hm-brand{grid-column:1/-1;margin-bottom:26px;gap:12px;}
-    .hm-mark{width:40px;height:40px;border-radius:11px;}
-    .hm-mark svg{width:26px;height:26px;}
-    .hm-wm{font-size:26px;}
-    .hm-tag{margin:0;max-width:26ch;font-size:28px;line-height:1.28;color:#fff;}
+    .hm-tag{margin:0;max-width:26ch;text-align:left;font-size:28px;line-height:1.28;color:#fff;}
     .hm-cta{min-height:88px;padding:14px 22px 14px 14px;gap:16px;}
     .hm-cta-ic{width:58px;height:58px;border-radius:14px;}
     .hm-cta-ic svg{width:28px;height:28px;}
@@ -823,7 +825,7 @@
 <div id="viewerMsg" class="hidden"><span id="viewerMsgTxt">Chargement du visuel…</span><small id="viewerMsgSub"></small></div>
 <header class="topbar" id="topbar">
   <button class="icon-btn hidden" id="navBack" type="button" aria-label="Retour">‹</button>
-  <span class="brand-chip" id="brandChip" role="img" aria-label="Live Incident"><span class="hm-mark sm"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/><path d="M8.3 8.6a5 5 0 0 0 0 6.8M15.7 8.6a5 5 0 0 1 0 6.8M5.4 5.9a9 9 0 0 0 0 12.2M18.6 5.9a9 9 0 0 1 0 12.2"/></svg></span><span class="hm-wm sm" aria-hidden="true"><span class="wm-a">Live</span> <span class="wm-b">Incident</span></span></span>
+  <span class="brand-chip" id="brandChip"><img src="live_incident_clair.png" alt="Live Incident"></span>
   <span class="top-title" id="topTitle"></span>
   <span class="top-ctx hidden" id="topCtx"><img id="topCtxImg" alt=""><span id="topCtxTxt"></span></span>
 </header>
@@ -831,8 +833,43 @@
 <!-- ── ACCUEIL ── -->
 <section id="home" aria-labelledby="homeTitle">
   <header class="hm-head">
+    <div class="hm-hero">
+    <svg class="hero-svg" viewBox="0 0 1000 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <filter id="fglow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="3.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <filter id="fglow-lg" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="12" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <radialGradient id="ng" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="white" stop-opacity=".7"/><stop offset="100%" stop-color="white" stop-opacity="0"/></radialGradient>
+          <path id="hp1" d="M 0 22 C 200 22, 380 126, 500 130 C 650 134, 800 68, 1000 62"/>
+          <path id="hp2" d="M 0 74 C 200 74, 380 128, 500 130 C 650 132, 800 128, 1000 122"/>
+          <path id="hp3" d="M 0 130 L 500 130 C 650 130, 800 148, 1000 164"/>
+          <path id="hp4" d="M 0 186 C 200 186, 380 132, 500 130 C 650 128, 800 202, 1000 218"/>
+          <path id="hp5" d="M 0 238 C 200 238, 380 134, 500 130 C 650 126, 800 70, 1000 62"/>
+        </defs>
+        <path class="trk trk-faint" d="M 0 -8 C 200 -5, 380 125, 500 130" style="animation-delay:.3s"/>
+        <path class="trk" d="M 0 22 C 200 22, 380 126, 500 130" style="animation-delay:.05s"/>
+        <path class="trk" d="M 0 74 C 200 74, 380 128, 500 130" style="animation-delay:.15s"/>
+        <path class="trk trk-mid" d="M 0 130 L 500 130" style="animation-delay:0s"/>
+        <path class="trk" d="M 0 186 C 200 186, 380 132, 500 130" style="animation-delay:.15s"/>
+        <path class="trk" d="M 0 238 C 200 238, 380 134, 500 130" style="animation-delay:.05s"/>
+        <path class="trk trk-faint" d="M 0 268 C 200 265, 380 135, 500 130" style="animation-delay:.3s"/>
+        <path class="trk" d="M 500 130 C 650 134, 800 68, 1000 62" style="animation-delay:.55s"/>
+        <path class="trk" d="M 500 130 C 650 132, 800 128, 1000 122" style="animation-delay:.6s"/>
+        <path class="trk trk-mid" d="M 500 130 C 650 130, 800 148, 1000 164" style="animation-delay:.5s"/>
+        <path class="trk" d="M 500 130 C 650 128, 800 202, 1000 218" style="animation-delay:.65s"/>
+        <g filter="url(#fglow)" opacity=".92"><circle r="6" fill="#FFCD00"/><text x="0" y="0" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-size="6" font-weight="900" fill="#000">1</text><animateMotion dur="4s" repeatCount="indefinite" begin="-2s"><mpath href="#hp1"/></animateMotion></g>
+        <g filter="url(#fglow)" opacity=".92"><circle r="6" fill="#FFCD00"/><text x="0" y="0" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-size="6" font-weight="900" fill="#000">1</text><animateMotion dur="4s" repeatCount="indefinite" begin="0s"><mpath href="#hp1"/></animateMotion></g>
+        <g filter="url(#fglow)" opacity=".9"><circle r="6" fill="#0064B0"/><text x="0" y="0" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-size="6" font-weight="900" fill="#fff">2</text><animateMotion dur="4s" repeatCount="indefinite" begin="-1.56s"><mpath href="#hp2"/></animateMotion></g>
+        <g filter="url(#fglow)" opacity=".88"><circle r="5.5" fill="#662483"/><text x="0" y="0" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-size="4.5" font-weight="900" fill="#fff">14</text><animateMotion dur="4s" repeatCount="indefinite" begin="-3.56s"><mpath href="#hp2"/></animateMotion></g>
+        <g filter="url(#fglow)" opacity=".95"><circle r="6" fill="#B6BD00"/><text x="0" y="0" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-size="6" font-weight="900" fill="#000">9</text><animateMotion dur="4s" repeatCount="indefinite" begin="-1.11s"><mpath href="#hp3"/></animateMotion></g>
+        <g filter="url(#fglow)" opacity=".95"><circle r="6" fill="#B6BD00"/><text x="0" y="0" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-size="6" font-weight="900" fill="#000">9</text><animateMotion dur="4s" repeatCount="indefinite" begin="-3.11s"><mpath href="#hp3"/></animateMotion></g>
+        <g filter="url(#fglow)" opacity=".9"><circle r="6" fill="#C04191"/><text x="0" y="0" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-size="6" font-weight="900" fill="#fff">4</text><animateMotion dur="4s" repeatCount="indefinite" begin="-0.67s"><mpath href="#hp4"/></animateMotion></g>
+        <g filter="url(#fglow)" opacity=".88"><circle r="5.5" fill="#00814F"/><text x="0" y="0" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-size="4.5" font-weight="900" fill="#fff">12</text><animateMotion dur="4s" repeatCount="indefinite" begin="-2.67s"><mpath href="#hp4"/></animateMotion></g>
+        <g filter="url(#fglow)" opacity=".9"><circle r="6" fill="#F28E42"/><text x="0" y="0" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-size="6" font-weight="900" fill="#000">5</text><animateMotion dur="4s" repeatCount="indefinite" begin="-0.22s"><mpath href="#hp5"/></animateMotion></g>
+      </svg>
+      <div class="logo-split" aria-hidden="true"><img class="logo-live" src="live_clair_haut.png" alt=""><img class="logo-incident" src="incident_clair_bas.png" alt=""></div>
+      <h1 class="sr-only" id="homeTitle">Live Incident</h1>
+    </div>
     <div class="hm-in">
-      <div class="hm-brand"><span class="hm-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/><path d="M8.3 8.6a5 5 0 0 0 0 6.8M15.7 8.6a5 5 0 0 1 0 6.8M5.4 5.9a9 9 0 0 0 0 12.2M18.6 5.9a9 9 0 0 1 0 12.2"/></svg></span><h1 class="hm-wm" id="homeTitle"><span class="wm-a">Live</span> <span class="wm-b">Incident</span></h1></div>
       <p class="hm-tag">Un outil pour optimiser <em>la circulation de l'information</em> lors d'un incident.</p>
       <button class="hm-cta" id="actNew" type="button"><span class="hm-cta-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="hm-tx"><b>Créer un visuel</b><small>Modèle, ligne, stations, texte, image</small></span><svg class="hm-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
     </div>
