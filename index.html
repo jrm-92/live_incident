@@ -17,24 +17,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,400;1,700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-  .hero{position:relative;overflow:hidden;border-radius:0 0 24px 24px;margin:0 -24px 32px;
-    min-height:260px;display:flex;align-items:center;justify-content:center;text-align:center;
-    background:radial-gradient(ellipse 55% 70% at 50% 60%,rgba(0,79,158,.25) 0%,transparent 65%),
-    linear-gradient(160deg,#010f22 0%,#021d40 55%,#010e1f 100%);
-    box-shadow:0 12px 40px rgba(1,20,55,.35);}
-  .hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;
-    background:linear-gradient(90deg,#FFCD00,#F28E42,#E2001A,#B6BD00,#00814F,#5ea4de,#662483);}
-  .hero-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
-  .hero-content{position:relative;z-index:2;padding:38px 24px 44px;}
-  .hero .logo-wrap{display:inline-flex;align-items:center;justify-content:center;
-    background:#fff;border-radius:14px;padding:14px 22px;overflow:hidden;margin-bottom:18px;
-    box-shadow:0 6px 24px rgba(0,0,0,.28),0 0 0 1px rgba(255,255,255,.08);}
-  .hero .logo-hero{height:72px;display:block;}
-  @keyframes trkDraw{to{stroke-dashoffset:0}}
-  .trk{fill:none;stroke:rgba(255,255,255,.10);stroke-width:1.5;stroke-dasharray:2500;
-    stroke-dashoffset:2500;animation:trkDraw 2s cubic-bezier(.4,0,.2,1) forwards;}
-  .trk-mid{stroke:rgba(255,255,255,.17);}
-  .trk-faint{stroke:rgba(255,255,255,.05);}
   /* ── SECTION QR CODE ── */
   .qr-section{margin-top:18px;border-top:1px solid var(--border);padding-top:16px;}
   .qr-label{display:block;font-size:11px;font-weight:800;letter-spacing:.10em;
@@ -117,8 +99,7 @@
   .topbar .icon-btn{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.25);
     background:transparent;color:#fff;font-size:22px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;}
   .topbar .icon-btn:active{background:rgba(255,255,255,.12);}
-  .brand-chip{background:#fff;border-radius:8px;padding:3px 9px;display:inline-flex;flex:none;}
-  .brand-chip img{height:32px;display:block;}
+  .brand-chip{display:inline-flex;align-items:center;gap:9px;flex:none;}
   .top-title{flex:1;min-width:0;font-weight:800;font-size:15px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .top-ctx{flex:none;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;}
   .top-ctx img{width:32px;height:32px;border-radius:50%;display:block;background:#fff;}
@@ -133,22 +114,6 @@
   .btn.ghost{border-color:transparent;background:transparent;color:var(--brand);}
   .btn:disabled,.btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed;}
   .btn.small{min-height:44px;padding:8px 12px;font-size:14px;}
-
-  /* ── ACCUEIL ── */
-  .home-wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px;padding-top:8px;}
-  .home-intro{text-align:center;color:var(--muted);font-size:15px;margin:0 0 6px;}
-  .home-logo{align-self:center;background:#fff;border:1px solid var(--border);border-radius:14px;padding:10px 20px;margin-bottom:6px;}
-  .home-logo img{height:88px;display:block;}
-  .home-act{display:flex;align-items:center;gap:14px;text-align:left;width:100%;min-height:72px;padding:14px 16px;border-radius:14px;
-    border:1.5px solid var(--border-strong);background:#fff;color:var(--ink);cursor:pointer;}
-  .home-act:active{background:var(--panel-2);}
-  .home-act.primary{background:var(--brand);border-color:var(--brand);color:#fff;}
-  .home-act .ico{flex:none;width:44px;height:44px;border-radius:12px;background:rgba(0,79,158,.10);color:var(--brand);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;}
-  .home-act.primary .ico{background:rgba(255,255,255,.18);color:#fff;}
-  .home-act b{display:block;font-size:18px;}
-  .home-act small{display:block;font-size:13px;opacity:.8;margin-top:2px;}
-  .home-act .count{margin-left:auto;flex:none;min-width:28px;height:28px;border-radius:14px;padding:0 9px;background:var(--panel-2);border:1px solid var(--border);
-    font-weight:800;font-size:14px;display:inline-flex;align-items:center;justify-content:center;color:var(--ink);}
 
   /* ── LISTES (brouillons / récents) ── */
   .list-head{display:flex;align-items:baseline;gap:10px;margin:4px 0 10px;flex-wrap:wrap;}
@@ -446,47 +411,11 @@
   }
   @media(prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important;}}
 
-  /* accueil : bandeau animé (lignes de métro) */
-  #home .hero{border-radius:0;margin:0;min-height:240px;}
-  #home .hero-content{padding:calc(30px + var(--sat)) 24px 36px;}
-  #home .hero .logo-wrap{margin-bottom:0;}
-  @media(prefers-reduced-motion:reduce){.trk{stroke-dashoffset:0 !important;}}
-
-  /* bandeau : fond bleu nuit de la charte, sans halo ovale ; logo fondu dans le bandeau */
-  #home .hero{background:#0A0082;box-shadow:none;}
-  #home .hero .logo-wrap{border-radius:18px;box-shadow:0 0 0 1px rgba(255,255,255,.35),0 0 36px rgba(94,164,222,.38);}
-
-  /* logo transparent (version claire) directement sur le fond bleu nuit */
-  .brand-chip{background:none;padding:0;border-radius:0;}
-  .brand-chip img{height:40px;}
-  #home .hero .logo-wrap{background:none;box-shadow:none;padding:0;border-radius:0;}
-  #home .hero .logo-hero{height:112px;}
-
   .trow.xin .dot{border-color:#c8102e;color:#c8102e;}
   .trow.xin .dot::after{content:"✕";}
 
-  /* logo en deux parties : « live » au-dessus des lignes, « incident » en dessous */
-  #home .hero{min-height:260px;}
-  #home .hero-content{position:absolute;inset:0;padding:0;}
-  .logo-split{height:100%;width:min(236px,64vw);margin:0 auto;display:grid;grid-template-rows:1fr 32px 1fr;}
-  .logo-live{grid-row:1;align-self:end;justify-self:center;width:64.8%;height:auto;display:block;}
-  .logo-incident{grid-row:3;align-self:start;justify-self:start;width:100%;height:auto;display:block;}
-
-  /* accueil hors du conteneur principal : bandeau pleine largeur */
-  #home .home-wrap{padding:22px calc(14px + var(--sar)) calc(32px + var(--sab)) calc(14px + var(--sal));}
   /* ── Version ordinateur ── */
   @media(min-width:900px){
-    #home .hero{min-height:380px;}
-    .logo-split{width:min(400px,38vw);grid-template-rows:1fr 46px 1fr;}
-    #home .home-wrap{max-width:1080px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;padding-top:34px;}
-    #home .home-intro{grid-column:1/-1;font-size:19px;margin:0 0 6px;}
-    .home-act{position:relative;flex-direction:column;align-items:flex-start;gap:16px;min-height:190px;padding:24px;transition:border-color .15s,box-shadow .15s;}
-    .home-act:hover{border-color:var(--brand);box-shadow:0 6px 20px rgba(0,40,100,.12);}
-    .home-act.primary:hover{background:var(--brand-strong);}
-    .home-act .ico{width:56px;height:56px;font-size:28px;}
-    .home-act b{font-size:21px;}
-    .home-act small{font-size:14px;}
-    .home-act .count{position:absolute;top:18px;right:18px;margin:0;}
     main{padding-top:24px;}
     .model-list{grid-template-columns:repeat(2,1fr);}
   }
@@ -500,8 +429,6 @@
     .items{grid-template-columns:repeat(3,1fr);}
   }
 
-  /* logo : pas de surbrillance de sélection ni de glisser-déposer */
-  .logo-split img{user-select:none;-webkit-user-select:none;-webkit-user-drag:none;pointer-events:none;}
 
   .about-grid{display:grid;grid-template-columns:1fr;gap:12px;}
   .about-item{background:var(--panel-2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;}
@@ -518,11 +445,6 @@
   .flow li span{color:var(--muted);}
   @media(min-width:600px){.about-grid{grid-template-columns:1fr 1fr;}}
 
-  .home-actions{display:flex;flex-direction:column;gap:12px;}
-  @media(min-width:900px){
-    .home-actions{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:18px;}
-    #home .about{grid-column:1/-1;}
-  }
   /* « Qu'est-ce que Live Incident ? » déroulant */
   .about{background:#fff;border:1px solid var(--border-strong);border-radius:14px;margin-top:6px;}
   .about>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:64px;padding:14px 18px;border-radius:14px;}
@@ -593,7 +515,7 @@
      Titres : Montserrat Bold ; texte : Parisine (police interne RATP, non diffusable) remplacée par Lato. */
   :root{--ratp-pink:#EBA0C8;--ratp-lime:#C8D741;--ratp-yellow:#F0AA00;--ratp-raspberry:#D72864;
     --title:"Montserrat","Lato","Arial",sans-serif;}
-  h1,h2,h3,.step-title,.top-title,.home-act b,.model b,.about-q,.list-head h1,.dock-head h2,.btn.primary,.stepper button,.flow-title,.about-h{font-family:var(--title);}
+  h1,h2,h3,.step-title,.top-title,.model b,.about-q,.list-head h1,.dock-head h2,.btn.primary,.stepper button,.flow-title,.about-h{font-family:var(--title);}
   .step-title,.list-head h1,.about-q{color:var(--night);font-weight:800;}
   /* trait vert d'eau sous les titres, comme sur les diapositives RATP */
   .step-title::after,.list-head h1::after{content:"";display:block;width:56px;height:4px;border-radius:4px;background:var(--teal);margin-top:6px;}
@@ -602,11 +524,8 @@
   .about-item{display:flex;align-items:center;gap:14px;}
   .about-ico{flex:none;width:72px;height:72px;border-radius:14px;background:#fff;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;}
   .about-ico svg{width:60px;height:60px;display:block;}
-  .home-act.primary{background:var(--night);border-color:var(--night);}
   .stepper li.done .num{background:var(--teal);border-color:var(--teal);}
   .dock-live::before{background:var(--teal);}
-  /* pas de liseré entre le bandeau bleu et le fond */
-  .hero::after{display:none !important;}
   :focus-visible{outline-color:var(--ratp-yellow);}
   .import-btn{width:100%;margin-bottom:6px;border-style:dashed;border-color:var(--brand);color:var(--brand);}
   .stk-txt.wide{width:100%;flex:1 1 0;min-width:0;text-align:left;}
@@ -760,7 +679,6 @@
   #viewerMsg{display:none;}
   body.viewer #viewerMsg:not(.hidden){display:flex;position:fixed;inset:0;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:#fff;color:#0A0082;font:800 22px/1.3 Lato,Arial,sans-serif;text-align:center;padding:24px;z-index:50;}
 
-  .home-act.live{text-decoration:none;color:inherit;}
   /* lien général « En direct » : choix de la ligne */
   #directList{display:none;}
   body.direct-list #directList{display:block;max-width:1100px;margin:0 auto;padding:20px 16px 60px;}
@@ -799,50 +717,97 @@
   .dl-card.offc{border-color:#F28E00;background:#fffaf2;}
   #viewerMsg small{font-weight:600;font-size:15px;color:#5b6478;}
 
-  /* ── Accueil retravaillé : accroche dans le bandeau, actions hiérarchisées ── */
-  .hero-tag{position:relative;margin-top:-12px;background:var(--night);padding:0 calc(24px + var(--sar)) 30px calc(24px + var(--sal));border-radius:0 0 28px 28px;}
-  #home .hero-tag .home-intro{max-width:30ch;margin:0 auto;color:#fff;font-family:var(--title);font-weight:700;font-size:19px;line-height:1.35;text-align:center;text-wrap:balance;}
-  .home-intro em{font-style:normal;color:#5fe0c8;}
-  #home .hero-tag,#home .home-act{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
-  #home .home-wrap{padding-top:20px;}
-  .home-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
-  .home-act.primary,.home-act.live{grid-column:1/-1;}
-  .home-act{border-width:1px;border-color:var(--border);box-shadow:0 1px 2px rgba(10,0,130,.06),0 4px 14px rgba(10,0,130,.05);transition:transform .12s,box-shadow .15s,border-color .15s;}
-  .home-act:active{transform:scale(.98);}
-  .home-act .ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
-  .home-act.primary{min-height:84px;box-shadow:0 8px 24px rgba(10,0,130,.28);}
-  .home-act.primary .ico{background:var(--teal);}
-  .home-act.primary b{font-size:19px;}
-  .home-act .go{margin-left:auto;flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;}
-  .home-act .go svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;}
-  .home-act.primary .go{background:rgba(255,255,255,.14);}
-  .home-act.live .go{color:var(--night);background:var(--panel-2);}
-  .home-act.tile{position:relative;flex-direction:column;align-items:flex-start;gap:10px;padding:16px 14px;}
-  .home-act.tile b{font-size:16px;line-height:1.2;}
-  .home-act.tile small{font-size:12.5px;line-height:1.3;}
-  .home-act.tile .count{position:absolute;top:12px;right:12px;margin:0;background:var(--night);border-color:var(--night);color:#fff;}
-  .home-act .count[hidden]{display:none;}
-  .home-act.live .ico{background:rgba(0,166,80,.12);}
+
+  /* ══ ACCUEIL ══
+     Bandeau compact bleu RATP (identité + accroche + action principale), puis accès rapides
+     regroupés, état du direct et présentation repliée. */
+  .hm-head{background:var(--night);color:#fff;padding:calc(18px + var(--sat)) calc(20px + var(--sar)) 22px calc(20px + var(--sal));border-radius:0 0 22px 22px;}
+  .hm-in,.hm-body{max-width:560px;margin:0 auto;}
+  .hm-brand{display:flex;align-items:center;gap:10px;}
+  .hm-mark{flex:none;width:34px;height:34px;border-radius:10px;background:var(--teal);color:var(--night);display:grid;place-items:center;}
+  .hm-mark svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;}
+  .hm-mark.sm{width:30px;height:30px;border-radius:9px;}
+  .hm-mark.sm svg{width:19px;height:19px;}
+  .hm-wm{margin:0;font-family:var(--title);font-weight:800;font-size:22px;line-height:1;letter-spacing:-.01em;color:#fff;white-space:nowrap;}
+  .hm-wm.sm{font-size:17px;}
+  .wm-a{color:var(--teal);}
+  .hm-tag{margin:16px 0 18px;max-width:34ch;font-family:var(--title);font-weight:600;font-size:17px;line-height:1.38;color:rgba(255,255,255,.9);text-wrap:pretty;}
+  .hm-tag em{font-style:normal;font-weight:700;color:#5fe0c8;}
+  .hm-cta{display:flex;align-items:center;gap:14px;width:100%;min-height:68px;padding:10px 18px 10px 10px;border:0;border-radius:16px;
+    background:var(--teal);color:var(--night);text-align:left;cursor:pointer;font:inherit;transition:background .15s,transform .12s;}
+  .hm-cta:hover{background:#00bba0;}
+  .hm-cta:active{transform:scale(.985);background:#009a84;}
+  .hm-cta-ic{flex:none;width:48px;height:48px;border-radius:12px;background:var(--night);color:#fff;display:grid;place-items:center;}
+  .hm-cta-ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;}
+  .hm-tx{flex:1;min-width:0;display:block;}
+  .hm-tx b{display:block;font-family:var(--title);font-weight:700;font-size:16px;line-height:1.25;color:var(--night);}
+  .hm-tx small{display:block;margin-top:2px;font-size:13px;line-height:1.3;color:var(--muted);}
+  .hm-cta .hm-tx b{font-size:18px;font-weight:800;}
+  .hm-cta .hm-tx small{color:var(--night);font-weight:600;opacity:.85;}
+  .hm-go{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;}
+  .hm-body{max-width:592px;display:flex;flex-direction:column;gap:12px;padding:16px calc(16px + var(--sar)) calc(28px + var(--sab)) calc(16px + var(--sal));}
+  .hm-group,.hm-live{background:#fff;border:1px solid var(--border);border-radius:16px;box-shadow:0 1px 2px rgba(10,0,130,.05);overflow:hidden;}
+  .hm-row,.hm-live-main{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 14px;
+    background:none;border:0;color:var(--ink);text-align:left;cursor:pointer;font:inherit;transition:background .12s;}
+  .hm-row+.hm-row::before{content:"";position:absolute;top:0;left:66px;right:0;height:1px;background:var(--border);}
+  .hm-row:hover,.hm-live:hover .hm-live-main{background:var(--panel-2);}
+  .hm-row:active,.hm-live:active .hm-live-main{background:#e8edf6;}
+  .hm-ic{flex:none;width:40px;height:40px;border-radius:11px;background:#EDEEFA;color:var(--night);display:grid;place-items:center;}
+  .hm-ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;}
+  .hm-count{flex:none;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:var(--night);color:#fff;font-size:13px;font-weight:800;display:inline-grid;place-items:center;}
+  .hm-count[hidden]{display:none;}
+  .hm-chev{flex:none;width:18px;height:18px;fill:none;stroke:var(--faint);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;}
+  .hm-live{display:flex;flex-direction:column;text-decoration:none;color:inherit;}
+  .hm-live-main{flex:1;}
+  .hm-ic.live{background:#E2F5EA;}
   .live-dot{position:relative;width:12px;height:12px;border-radius:50%;background:#00A650;}
   .live-dot::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid #00A650;opacity:0;animation:liveRing 1.8s ease-out infinite;}
   @keyframes liveRing{0%{transform:scale(.4);opacity:.9}100%{transform:scale(1.4);opacity:0}}
+  .hm-live-st{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-top:1px solid var(--border);font-size:13.5px;font-weight:700;line-height:1.25;}
+  .hm-live-st[hidden]{display:none;}
+  .hm-live-st svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;}
+  .hm-live-st.ok{color:var(--ok);background:#F3FAF6;}
+  .hm-live-st.alert{color:#6e4700;background:#FFF5DC;border-top-color:#F3DB9C;}
+  .hm-live-st .t{margin-left:auto;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;}
+  .hm-lines{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;}
+  .hm-lines img,.hm-lines i{width:24px;height:24px;border-radius:50%;display:block;}
+  .hm-lines i{font:800 11px/24px Arial,sans-serif;text-align:center;font-style:normal;}
+  #home .about{background:transparent;border:1px solid transparent;border-radius:16px;margin:0;}
+  #home .about>summary{min-height:52px;padding:8px 14px;gap:12px;border-radius:16px;}
+  #home .about>summary:hover{background:rgba(10,0,130,.04);}
+  #home .about .hm-ic.info{width:32px;height:32px;border-radius:50%;background:none;color:var(--muted);}
+  #home .about .hm-ic.info svg{width:22px;height:22px;stroke-width:1.9;}
+  #home .about-q{font-size:15px;font-weight:700;color:var(--night);}
+  #home .about .chev{width:auto;height:auto;margin-left:auto;border:0;background:none;color:var(--faint);}
+  #home .about .chev svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;}
+  #home .about[open]{background:#fff;border-color:var(--border);}
+  #home .about[open]>summary{border-radius:16px 16px 0 0;}
+  .hm-head,.hm-row,.hm-live,#home .about>summary{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+  @media(max-width:599px){.brand-chip .hm-wm{display:none;}}
+  @media(min-width:600px) and (max-width:899px){.hm-head{padding-top:calc(26px + var(--sat));padding-bottom:28px;}}
   @media(min-width:900px){
-    .hero-tag{padding-bottom:40px;}
-    #home .hero-tag .home-intro{font-size:24px;max-width:36ch;}
-    #home .home-wrap{padding-top:30px;}
-    .home-actions{grid-template-columns:repeat(4,1fr);}
-    .home-act.primary,.home-act.live{grid-column:auto;}
-    .home-act.tile{padding:24px;gap:16px;}
-    .home-act.tile b{font-size:21px;}
-    .home-act.tile small{font-size:14px;}
-    .home-act.tile .count{top:18px;right:18px;}
-    .home-act .go{position:absolute;top:18px;right:18px;}
-    .home-act:hover{transform:translateY(-2px);}
-    .home-act .ico svg{width:28px;height:28px;}
-    .home-act.primary b{font-size:21px;}
-    .home-act.primary small{font-size:14px;}
+    .hm-head{border-radius:0;padding:34px 32px 40px;}
+    .hm-in,.hm-body{max-width:1080px;}
+    .hm-in{display:grid;grid-template-columns:1fr 400px;column-gap:56px;align-items:end;}
+    .hm-brand{grid-column:1/-1;margin-bottom:26px;gap:12px;}
+    .hm-mark{width:40px;height:40px;border-radius:11px;}
+    .hm-mark svg{width:26px;height:26px;}
+    .hm-wm{font-size:26px;}
+    .hm-tag{margin:0;max-width:26ch;font-size:28px;line-height:1.28;color:#fff;}
+    .hm-cta{min-height:88px;padding:14px 22px 14px 14px;gap:16px;}
+    .hm-cta-ic{width:58px;height:58px;border-radius:14px;}
+    .hm-cta-ic svg{width:28px;height:28px;}
+    .hm-cta .hm-tx b{font-size:21px;}
+    .hm-cta .hm-tx small{font-size:14px;}
+    .hm-body{max-width:1144px;display:grid;grid-template-columns:1fr 1fr;align-items:stretch;gap:20px;padding:28px 32px 48px;}
+    .hm-row,.hm-live-main{min-height:80px;padding:14px 18px;gap:14px;}
+    .hm-row+.hm-row::before{left:76px;}
+    .hm-ic{width:44px;height:44px;border-radius:12px;}
+    .hm-tx b{font-size:17px;}
+    .hm-tx small{font-size:14px;}
+    .hm-live-st{padding:10px 18px;font-size:14px;}
+    #home .about{grid-column:1/-1;}
   }
-  @media(prefers-reduced-motion:reduce){.live-dot::after{animation:none;opacity:.5;}}
 </style>
 </head>
 <body>
@@ -858,62 +823,31 @@
 <div id="viewerMsg" class="hidden"><span id="viewerMsgTxt">Chargement du visuel…</span><small id="viewerMsgSub"></small></div>
 <header class="topbar" id="topbar">
   <button class="icon-btn hidden" id="navBack" type="button" aria-label="Retour">‹</button>
-  <span class="brand-chip" id="brandChip"><img src="live_incident_clair.png" alt="Live Incident"></span>
+  <span class="brand-chip" id="brandChip" role="img" aria-label="Live Incident"><span class="hm-mark sm"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/><path d="M8.3 8.6a5 5 0 0 0 0 6.8M15.7 8.6a5 5 0 0 1 0 6.8M5.4 5.9a9 9 0 0 0 0 12.2M18.6 5.9a9 9 0 0 1 0 12.2"/></svg></span><span class="hm-wm sm" aria-hidden="true"><span class="wm-a">Live</span> <span class="wm-b">Incident</span></span></span>
   <span class="top-title" id="topTitle"></span>
   <span class="top-ctx hidden" id="topCtx"><img id="topCtxImg" alt=""><span id="topCtxTxt"></span></span>
 </header>
 
 <!-- ── ACCUEIL ── -->
 <section id="home" aria-labelledby="homeTitle">
-    <div class="hero">
-    <svg class="hero-svg" viewBox="0 0 1000 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <filter id="fglow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="3.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-        <filter id="fglow-lg" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="12" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-        <radialGradient id="ng" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="white" stop-opacity=".7"/><stop offset="100%" stop-color="white" stop-opacity="0"/></radialGradient>
-        <path id="hp1" d="M 0 22 C 200 22, 380 126, 500 130 C 650 134, 800 68, 1000 62"/>
-        <path id="hp2" d="M 0 74 C 200 74, 380 128, 500 130 C 650 132, 800 128, 1000 122"/>
-        <path id="hp3" d="M 0 130 L 500 130 C 650 130, 800 148, 1000 164"/>
-        <path id="hp4" d="M 0 186 C 200 186, 380 132, 500 130 C 650 128, 800 202, 1000 218"/>
-        <path id="hp5" d="M 0 238 C 200 238, 380 134, 500 130 C 650 126, 800 70, 1000 62"/>
-      </defs>
-      <path class="trk trk-faint" d="M 0 -8 C 200 -5, 380 125, 500 130" style="animation-delay:.3s"/>
-      <path class="trk" d="M 0 22 C 200 22, 380 126, 500 130" style="animation-delay:.05s"/>
-      <path class="trk" d="M 0 74 C 200 74, 380 128, 500 130" style="animation-delay:.15s"/>
-      <path class="trk trk-mid" d="M 0 130 L 500 130" style="animation-delay:0s"/>
-      <path class="trk" d="M 0 186 C 200 186, 380 132, 500 130" style="animation-delay:.15s"/>
-      <path class="trk" d="M 0 238 C 200 238, 380 134, 500 130" style="animation-delay:.05s"/>
-      <path class="trk trk-faint" d="M 0 268 C 200 265, 380 135, 500 130" style="animation-delay:.3s"/>
-      <path class="trk" d="M 500 130 C 650 134, 800 68, 1000 62" style="animation-delay:.55s"/>
-      <path class="trk" d="M 500 130 C 650 132, 800 128, 1000 122" style="animation-delay:.6s"/>
-      <path class="trk trk-mid" d="M 500 130 C 650 130, 800 148, 1000 164" style="animation-delay:.5s"/>
-      <path class="trk" d="M 500 130 C 650 128, 800 202, 1000 218" style="animation-delay:.65s"/>
-      <g filter="url(#fglow)" opacity=".92"><circle r="6" fill="#FFCD00"/><text x="0" y="0" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-size="6" font-weight="900" fill="#000">1</text><animateMotion dur="4s" repeatCount="indefinite" begin="-2s"><mpath href="#hp1"/></animateMotion></g>
-      <g filter="url(#fglow)" opacity=".92"><circle r="6" fill="#FFCD00"/><text x="0" y="0" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-size="6" font-weight="900" fill="#000">1</text><animateMotion dur="4s" repeatCount="indefinite" begin="0s"><mpath href="#hp1"/></animateMotion></g>
-      <g filter="url(#fglow)" opacity=".9"><circle r="6" fill="#0064B0"/><text x="0" y="0" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-size="6" font-weight="900" fill="#fff">2</text><animateMotion dur="4s" repeatCount="indefinite" begin="-1.56s"><mpath href="#hp2"/></animateMotion></g>
-      <g filter="url(#fglow)" opacity=".88"><circle r="5.5" fill="#662483"/><text x="0" y="0" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-size="4.5" font-weight="900" fill="#fff">14</text><animateMotion dur="4s" repeatCount="indefinite" begin="-3.56s"><mpath href="#hp2"/></animateMotion></g>
-      <g filter="url(#fglow)" opacity=".95"><circle r="6" fill="#B6BD00"/><text x="0" y="0" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-size="6" font-weight="900" fill="#000">9</text><animateMotion dur="4s" repeatCount="indefinite" begin="-1.11s"><mpath href="#hp3"/></animateMotion></g>
-      <g filter="url(#fglow)" opacity=".95"><circle r="6" fill="#B6BD00"/><text x="0" y="0" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-size="6" font-weight="900" fill="#000">9</text><animateMotion dur="4s" repeatCount="indefinite" begin="-3.11s"><mpath href="#hp3"/></animateMotion></g>
-      <g filter="url(#fglow)" opacity=".9"><circle r="6" fill="#C04191"/><text x="0" y="0" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-size="6" font-weight="900" fill="#fff">4</text><animateMotion dur="4s" repeatCount="indefinite" begin="-0.67s"><mpath href="#hp4"/></animateMotion></g>
-      <g filter="url(#fglow)" opacity=".88"><circle r="5.5" fill="#00814F"/><text x="0" y="0" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-size="4.5" font-weight="900" fill="#fff">12</text><animateMotion dur="4s" repeatCount="indefinite" begin="-2.67s"><mpath href="#hp4"/></animateMotion></g>
-      <g filter="url(#fglow)" opacity=".9"><circle r="6" fill="#F28E42"/><text x="0" y="0" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-size="6" font-weight="900" fill="#000">5</text><animateMotion dur="4s" repeatCount="indefinite" begin="-0.22s"><mpath href="#hp5"/></animateMotion></g>
-    </svg>
-    <div class="hero-content">
-      <div class="logo-split" role="img" aria-label="Live Incident"><img class="logo-live" src="live_clair_haut.png" alt=""><img class="logo-incident" src="incident_clair_bas.png" alt=""></div>
+  <header class="hm-head">
+    <div class="hm-in">
+      <div class="hm-brand"><span class="hm-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/><path d="M8.3 8.6a5 5 0 0 0 0 6.8M15.7 8.6a5 5 0 0 1 0 6.8M5.4 5.9a9 9 0 0 0 0 12.2M18.6 5.9a9 9 0 0 1 0 12.2"/></svg></span><h1 class="hm-wm" id="homeTitle"><span class="wm-a">Live</span> <span class="wm-b">Incident</span></h1></div>
+      <p class="hm-tag">Un outil pour optimiser <em>la circulation de l'information</em> lors d'un incident.</p>
+      <button class="hm-cta" id="actNew" type="button"><span class="hm-cta-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="hm-tx"><b>Créer un visuel</b><small>Modèle, ligne, stations, texte, image</small></span><svg class="hm-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
     </div>
-  </div>
-  <div class="hero-tag">
-    <p class="home-intro" id="homeTitle">Un outil pour optimiser <em>la circulation de l'information</em> lors d'un incident.</p>
-  </div>
-  <div class="home-wrap">
-    <div class="home-actions">
-    <button class="home-act primary" id="actNew" type="button"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span><b>Créer un visuel</b><small>Modèle, ligne, stations, texte, image</small></span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span></button>
-    <button class="home-act tile" id="actDrafts" type="button"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span><span><b>Mes brouillons</b><small>Reprendre un visuel en cours</small></span><span class="count" id="cntDrafts">0</span></button>
-    <button class="home-act tile" id="actRecents" type="button"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg></span><span><b>Mes visuels récents</b><small>Dupliquer un visuel déjà généré</small></span><span class="count" id="cntRecents">0</span></button>
-    <a class="home-act live" id="actDirect" href="?direct"><span class="ico"><span class="live-dot" aria-hidden="true"></span></span><span><b>Consulter en direct</b><small>Incident en cours et rames, par ligne</small></span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span></a>
+  </header>
+  <div class="hm-body">
+    <div class="hm-group">
+      <button class="hm-row" id="actDrafts" type="button"><span class="hm-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span><span class="hm-tx"><b>Mes brouillons</b><small>Reprendre un visuel en cours</small></span><span class="hm-count" id="cntDrafts" hidden>0</span><svg class="hm-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="hm-row" id="actRecents" type="button"><span class="hm-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg></span><span class="hm-tx"><b>Mes visuels récents</b><small>Dupliquer un visuel déjà généré</small></span><span class="hm-count" id="cntRecents" hidden>0</span><svg class="hm-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
+    <a class="hm-live" id="actDirect" href="?direct">
+      <span class="hm-live-main"><span class="hm-ic live"><span class="live-dot" aria-hidden="true"></span></span><span class="hm-tx"><b>Consulter en direct</b><small>Incident en cours et rames, par ligne</small></span><svg class="hm-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>
+      <span class="hm-live-st" id="hmLiveSt" hidden></span>
+    </a>
     <details class="about" id="about">
-      <summary><span class="about-q">Qu'est-ce que Live Incident&nbsp;?</span><span class="chev" aria-hidden="true">▾</span></summary>
+      <summary><span class="hm-ic info" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg></span><span class="about-q">Qu'est-ce que Live Incident&nbsp;?</span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></summary>
       <div class="about-body">
 
         <div class="about-grid">
@@ -2456,7 +2390,7 @@ function showView(name,opts){
   $("topbar").classList.toggle("hidden",name==="home");
   $("topTitle").textContent=name==="list"?(listKind==="drafts"?"Mes brouillons":"Mes visuels récents"):"";
   updateTopCtx();
-  if(name==="home")updateCounts();
+  if(name==="home"){updateCounts();setTimeout(homeLive,0);}
   if(!opts.noPush)pushNav();
   window.scrollTo(0,0);
 }
@@ -3334,12 +3268,29 @@ async function directList(){
     catch(e){$("dlFoot").textContent="Connexion impossible, nouvel essai dans 30 s… ("+(e.message||e)+")";}};
   poll();setInterval(poll,30000);
 }
+/* Accueil : état du direct (incidents diffusés), actualisé toutes les minutes tant que l'accueil est affiché */
+async function homeLive(){
+  const box=$("hmLiveSt");if(!box||!RELAIS_PRIM||view!=="home"||document.hidden)return;
+  if(document.body.classList.contains("viewer")||document.body.classList.contains("direct-list"))return;
+  try{
+    const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/direct",{cache:"no-store"});const d=await r.json();if(!r.ok||d.erreur)throw new Error();
+    const ids=LINE_ORDER.filter(k=>d.lignes&&d.lignes[k]&&diffActive(d.lignes[k].maj));
+    const n=ids.reduce((t,k)=>t+(d.lignes[k].n||1),0);
+    box.innerHTML="";box.className="hm-live-st "+(n?"alert":"ok");
+    box.insertAdjacentHTML("beforeend",n?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.4v.1"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>');
+    box.appendChild(el("span",null,n?(n>1?n+" incidents diffusés":"1 incident diffusé"):"Aucun incident diffusé"));
+    if(n){const ls=el("span","hm-lines");ids.forEach(k=>{let b;if(LINE_LOGOS[k]){b=el("img");b.src=LINE_LOGOS[k];b.alt="Ligne "+k;}else{b=el("i",null,k);b.style.background=LINES[k].color;b.style.color=inkOn(LINES[k].color);b.setAttribute("aria-label","Ligne "+k);}ls.appendChild(b);});box.appendChild(ls);}
+    else box.appendChild(el("span","t","mis à jour "+hhmmss(Date.now()).slice(0,5)));
+    box.hidden=false;
+  }catch(e){box.hidden=true;}
+}
+setInterval(homeLive,60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)homeLive();});
 function initApp(){
   try{history.replaceState({d:0,v:"home",s:1},"");}catch(e){}
   buildModelList();buildLineList();buildBank();renderStkList();
   $("dockBody").classList.remove("collapsed"); // aperçu toujours affiché (bouton « Réduire » retiré)
   updateCounts();updateTextHints();
-  try{if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){const sv=document.querySelector(".hero-svg");if(sv&&sv.pauseAnimations)sv.pauseAnimations();}}catch(e){}
   showView("home",{noPush:true});
   {const q=new URLSearchParams(location.search),v=q.get("voir"),dl=q.get("direct");
    const g=q.get("gerer"),gk=location.hash.slice(1);
