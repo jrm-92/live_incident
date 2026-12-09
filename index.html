@@ -743,11 +743,16 @@
     --hm-meta-size:13px;
     --hm-tag-size:17px;
     /* action principale */
-    --hm-cta-bg:var(--teal);
-    --hm-cta-bg-hover:#00bba0;
-    --hm-cta-bg-active:#009a84;
-    --hm-cta-ink:var(--night);
+    --hm-cta-bg:var(--night);
+    --hm-cta-bg-hover:#120c9c;
+    --hm-cta-bg-active:#06005c;
+    --hm-cta-ink:#ffffff;
+    --hm-cta-sub:rgba(255,255,255,.74);
+    --hm-cta-accent:var(--teal);
+    --hm-cta-accent-ink:var(--night);
+    --hm-cta-lines:rgba(95,224,200,.22);
     --hm-cta-ic:48px;
+    --hm-cta-go:40px;
     /* couleurs d'état */
     --hm-accent-on-night:#5fe0c8;
     --hm-live:#00a650;
@@ -797,15 +802,21 @@
   .hm-tx small{display:block;margin-top:3px;font-size:var(--hm-meta-size);line-height:1.3;color:var(--muted);}
 
   /* action principale */
-  .hm-cta{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:72px;
-    padding:10px var(--hm-pad-x) 10px calc(var(--hm-pad-x) + var(--hm-ic)/2 - var(--hm-cta-ic)/2);
+  /* action principale : bleu RATP, accents turquoise ; les lignes du bandeau convergent vers la flèche « aller » */
+  .hm-cta{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:14px;width:100%;min-height:76px;
+    padding:12px var(--hm-pad-x) 12px calc(var(--hm-pad-x) + var(--hm-ic)/2 - var(--hm-cta-ic)/2);
     border:0;border-radius:var(--hm-radius);background:var(--hm-cta-bg);color:var(--hm-cta-ink);text-align:left;cursor:pointer;font:inherit;
-    box-shadow:0 1px 2px rgba(0,80,68,.18);transition:background var(--hm-dur),transform var(--hm-dur) var(--hm-ease),box-shadow var(--hm-dur);}
-  .hm-cta-ic{flex:none;width:var(--hm-cta-ic);height:var(--hm-cta-ic);border-radius:12px;background:var(--night);color:#fff;display:grid;place-items:center;}
-  .hm-cta-ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;}
+    box-shadow:0 2px 6px rgba(10,0,130,.18),0 10px 24px rgba(10,0,130,.14);transition:background var(--hm-dur),transform var(--hm-dur) var(--hm-ease),box-shadow var(--hm-dur);}
+  .hm-cta-lines{position:absolute;z-index:-1;top:0;bottom:0;right:calc(var(--hm-pad-x) + var(--hm-cta-go)/2);width:62%;height:100%;pointer-events:none;}
+  .hm-cta-lines{-webkit-mask-image:linear-gradient(90deg,transparent 40%,#000 92%);mask-image:linear-gradient(90deg,transparent 40%,#000 92%);}
+  .hm-cta-lines path{fill:none;stroke:var(--hm-cta-lines);stroke-width:1.5;vector-effect:non-scaling-stroke;}
+  .hm-cta-ic{flex:none;width:var(--hm-cta-ic);height:var(--hm-cta-ic);border-radius:12px;background:var(--hm-cta-accent);color:var(--hm-cta-accent-ink);display:grid;place-items:center;}
+  .hm-cta-ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;}
   .hm-cta .hm-tx b{font-size:calc(var(--hm-title-size) + 2px);font-weight:800;color:var(--hm-cta-ink);}
-  .hm-cta .hm-tx small{color:var(--hm-cta-ink);font-weight:600;opacity:.85;}
+  .hm-cta .hm-tx small{color:var(--hm-cta-sub);font-weight:400;}
   .hm-go{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform var(--hm-dur) var(--hm-ease);}
+  .hm-cta .hm-go{width:var(--hm-cta-go);height:var(--hm-cta-go);padding:calc(var(--hm-cta-go)*.25);border-radius:50%;background:var(--hm-cta-accent);color:var(--hm-cta-accent-ink);stroke-width:2.6;
+    box-shadow:0 0 0 5px rgba(0,170,145,.14);transition:transform var(--hm-dur) var(--hm-ease),background var(--hm-dur);}
   .hm-cta:active{transform:scale(.985);background:var(--hm-cta-bg-active);}
 
   /* cartes blanches : accès rapides et direct */
@@ -854,10 +865,11 @@
 
   /* survol (souris uniquement) */
   @media(hover:hover){
-    .hm-cta:hover{background:var(--hm-cta-bg-hover);box-shadow:0 8px 20px rgba(0,120,100,.22);}
-    .hm-cta:hover .hm-go{transform:translateX(3px);}
+    .hm-cta:hover{background:var(--hm-cta-bg-hover);box-shadow:0 4px 10px rgba(10,0,130,.20),0 14px 30px rgba(10,0,130,.18);}
+    .hm-cta:hover .hm-go{transform:translateX(3px);background:#fff;}
     .hm-group:hover,.hm-live:hover{border-color:var(--hm-border-hover);box-shadow:var(--hm-shadow-hover);}
     .hm-row:hover,.hm-live:hover .hm-live-main{background:var(--panel-2);}
+    .hm-row:hover{border-color:var(--hm-border-hover);box-shadow:var(--hm-shadow-hover);}
     .hm-row:hover .hm-chev,.hm-live:hover .hm-chev{transform:translateX(2px);stroke:var(--night);}
     #home .about>summary:hover{background:rgba(10,0,130,.035);}
   }
@@ -874,26 +886,27 @@
       --hm-gap:16px;--hm-pad-x:20px;--hm-row-h:80px;--hm-ic:44px;--hm-ic-gap:14px;
       --hm-title-size:17px;--hm-meta-size:13.5px;--hm-tag-size:24px;
       /* le bandeau s'adapte à la hauteur de l'écran pour éviter un grand vide en bas */
-      --hm-hero-h:clamp(260px,calc(100vh - 568px),440px);
+      --hm-hero-h:clamp(260px,calc(100vh - 528px),440px);
     }
     .hm-head{border-radius:0;padding:16px 32px 40px;}
     .hm-hero{margin:0 -32px 6px;}
     .logo-split{width:min(360px,34vw);grid-template-rows:1fr 42px 1fr;}
     .hm-in{max-width:1080px;}
     .hm-tag{margin-top:0;max-width:none;line-height:1.3;color:#fff;text-wrap:pretty;}
-    .hm-body{max-width:1144px;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);
-      grid-template-areas:"cta group" "cta live" "about about";align-items:stretch;padding:32px 32px 48px;}
+    /* action principale sur toute la largeur, puis trois accès égaux, puis la présentation */
+    .hm-body{max-width:1144px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;padding:32px 32px 48px;}
     /* tuile principale : icône et texte groupés et centrés, titre dimensionné à la tuile */
-    .hm-cta{grid-area:cta;flex-direction:column;align-items:flex-start;justify-content:center;gap:18px;min-height:0;padding:28px 32px;}
-    .hm-cta-ic{width:64px;height:64px;border-radius:16px;}
-    .hm-cta-ic svg{width:32px;height:32px;}
-    .hm-cta .hm-tx{flex:none;}
-    .hm-cta .hm-tx b{font-size:clamp(30px,2.6vw,38px);line-height:1.1;letter-spacing:-.02em;}
-    .hm-cta .hm-tx small{margin-top:8px;font-size:16px;}
-    .hm-cta .hm-go{position:absolute;top:50%;right:28px;margin-top:-22px;width:44px;height:44px;padding:11px;border-radius:50%;background:rgba(10,0,130,.10);}
-    .hm-group{grid-area:group;}
-    .hm-live{grid-area:live;}
-    #home .about{grid-area:about;}
+    .hm-cta{grid-column:1/-1;--hm-cta-ic:64px;--hm-cta-go:56px;--hm-pad-x:32px;gap:22px;min-height:120px;padding:20px var(--hm-pad-x);}
+    .hm-cta-lines{width:62%;}
+    .hm-cta-ic{border-radius:16px;}
+    .hm-cta-ic svg{width:30px;height:30px;}
+    .hm-cta .hm-tx b{font-size:clamp(26px,2.1vw,32px);line-height:1.12;letter-spacing:-.02em;}
+    .hm-cta .hm-tx small{margin-top:8px;font-size:15px;}
+    /* les deux accès rapides deviennent deux cartes, au même format que « Consulter en direct » */
+    .hm-group{display:contents;}
+    .hm-row{background:var(--hm-surface);border:1px solid var(--hm-border);border-radius:var(--hm-radius);box-shadow:var(--hm-shadow);transition:background var(--hm-dur),border-color var(--hm-dur),box-shadow var(--hm-dur);}
+    .hm-row+.hm-row::before{display:none;}
+    #home .about{grid-column:1/-1;}
     .hm-ic{border-radius:12px;}
   }
 </style>
@@ -960,7 +973,7 @@
     </div>
   </header>
   <div class="hm-body">
-    <button class="hm-cta" id="actNew" type="button"><span class="hm-cta-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="hm-tx"><b>Créer un visuel</b><small>Modèle, ligne, stations, texte, image</small></span><svg class="hm-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
+    <button class="hm-cta" id="actNew" type="button"><svg class="hm-cta-lines" viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8C140 8 210 100 300 100"/><path d="M0 54C140 54 220 100 300 100"/><path d="M0 100H300"/><path d="M0 146C140 146 220 100 300 100"/><path d="M0 192C140 192 210 100 300 100"/></svg><span class="hm-cta-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="hm-tx"><b>Créer un visuel</b><small>Modèle, ligne, stations, texte, image</small></span><svg class="hm-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
     <div class="hm-group">
       <button class="hm-row" id="actDrafts" type="button"><span class="hm-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span><span class="hm-tx"><b>Mes brouillons</b><small>Reprendre un visuel en cours</small></span><span class="hm-count" id="cntDrafts" hidden>0</span><svg class="hm-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="hm-row" id="actRecents" type="button"><span class="hm-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg></span><span class="hm-tx"><b>Mes visuels récents</b><small>Dupliquer un visuel déjà généré</small></span><span class="hm-count" id="cntRecents" hidden>0</span><svg class="hm-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
