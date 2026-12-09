@@ -1664,6 +1664,8 @@ let HIDDEN=new Set();
 const SHOW_HELP_BUBBLE=false; // bulle « Besoin d'aide ? » + QR retirés du visuel
 const SHOW_REFERENCE_IMAGE=false; // image de consignes sous le plan, retirée du visuel
 const DELETABLE=['bubble'];
+// mise en page automatique : zoom du contenu sous le plan (k) et centrage vertical (dy)
+const LAYOUT={k:1,dy:0,used:0,avail:0,KMAX:1.6};
 const OFF={logo:{dx:0,dy:0,s:1},badge:{dx:0,dy:0,s:1},plan:{dx:0,dy:0,s:1},title:{dx:0,dy:0,s:1},stations:{dx:0,dy:0,s:1},infos:{dx:0,dy:0,s:1},alts:{dx:0,dy:0,s:1},bubble:{dx:0,dy:0,s:0.65}};
 const BBOX={};
 const HC={logo:'#004f9e',badge:'#e2001a',plan:'#00814F',title:'#662483',stations:'#F28E42',bubble:'#B7E600'};
@@ -4639,7 +4641,7 @@ const SEP_RE=/\s*(↔|→|←)\s*/;
 function splitSep(l){const parts=l.split(SEP_RE);const names=[],seps=[];parts.forEach((x,i)=>i%2?seps.push(x):names.push(x.trim()));return{names,seps};}
 let _dragHover=null,_titleDrag=null;
 var BLINK_ON=true;
-setInterval(()=>{BLINK_ON=!BLINK_ON;if(typeof els!=="undefined"&&els.type&&(els.type.value==="Interruption de trafic"||els.type.value==="Circuit des avertisseurs d'alarmes HS"||(typeof stickers!=="undefined"&&stickers.some(x=>x.k==="lant"&&x.st==="jauneclig")))&&(view==="app"||(typeof VIEWER!=="undefined"&&VIEWER)))scheduleDraw();},800);
+setInterval(()=>{BLINK_ON=!BLINK_ON;if(typeof els!=="undefined"&&els.type&&(els.type.value==="Interruption de trafic"||els.type.value==="Circuit des avertisseurs d'alarmes HS"||(typeof titleRich!=="undefined"&&Array.isArray(titleRich)&&titleRich.some(p=>p.some(x=>x.ico==="alert")))||(typeof stickers!=="undefined"&&stickers.some(x=>x.k==="lant"&&x.st==="jauneclig")))&&(view==="app"||(typeof VIEWER!=="undefined"&&VIEWER)))scheduleDraw();},800);
 function drawTitleBlock(paras,yB,ts,maxW,measure){
   // 1re(s) ligne(s) : texte mis en forme (rouge, majuscules par défaut, pictos) ; lignes « A ↔ B » : « Entre [plaque] et [plaque] » ; dernière ligne « Voie … »
   const plain=p=>p.map(x=>x.t).join("").replace(/\s+/g," ").trim();
@@ -4669,6 +4671,10 @@ function drawTitleBlock(paras,yB,ts,maxW,measure){
     o.bh=o.F?o.F.lines.length*o.lhT:0;
     o.h=o.bh+(o.lh?(o.F?o.pad*0.6:0)+o.lh:0);return o;};
   let o=M();for(let n=0;n<40&&o.w>maxW;n++){k*=0.94;o=M();}
+  // zoom auto : on n'agrandit pas au point de couper le titre sur plus de lignes qu'à taille normale
+  {const LK=LAYOUT.k||1;if(LK>1&&o.F){const k1=k;k=k1/LK;let b=M();for(let n=0;n<40&&b.w>maxW;n++){k*=0.94;b=M();}
+    const nl=b.F?b.F.lines.length:0,kMin=k;k=k1;
+    for(let n=0;n<30&&o.F&&o.F.lines.length>nl&&k>kMin;n++){k=Math.max(kMin,k*0.95);o=M();}}}
   // titre sur sa ligne, « Entre … et … » en dessous (format par défaut ; plus de mise sur une seule ligne)
   const sepG=46*k,inline=false;
   if(inline){const iw=o.hw+sepG+o.segW[0];o.cw=iw;o.w=iw+2*o.pad;o.bh=0;o.h=Math.max(o.lhT,o.ph);}
@@ -4680,7 +4686,7 @@ function drawTitleBlock(paras,yB,ts,maxW,measure){
     rrect(bx-px,by-py,bw+2*px,bh+2*py,o.hf*0.22);
     ctx.fillStyle="#fff";ctx.fill();ctx.lineWidth=5*k;ctx.strokeStyle=RED;ctx.stroke();}
   if(o.F){o.F.lines.forEach((L,i)=>{const lw=L.reduce((a,t)=>a+t.w,0);let x=inline?W/2-o.cw/2:W/2-lw/2;const y=inline?y0+o.h/2:y0+o.lhT*(i+0.5);
-    L.forEach(t=>{if(t.ico){const im=ICO_IMG[t.ico],sz=o.F.fs*1.08;ctx.save();if(alert&&!on)ctx.globalAlpha=0;if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,x+(t.w-sz)/2-o.F.fs*0.08,y-sz/2,sz,sz);ctx.restore();x+=t.w;return;}
+    L.forEach(t=>{if(t.ico){const im=ICO_IMG[t.ico],sz=o.F.fs*1.08;ctx.save();if((alert||t.ico==="alert")&&!(exporting||BLINK_ON))ctx.globalAlpha=0;if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,x+(t.w-sz)/2-o.F.fs*0.08,y-sz/2,sz,sz);ctx.restore();x+=t.w;return;}
       ctx.font=t.f;ctx.fillStyle=t.c||RED;ctx.textAlign="left";ctx.fillText(t.t,x,y+o.F.fs*0.04);if(t.u)ctx.fillRect(x,y+o.F.fs*0.55,t.w,Math.max(2,o.F.fs*0.07));x+=t.w;});});}
   const top=inline?y0+o.h/2-o.ph/2:y0+o.bh+(o.F&&o.lh?o.pad*0.6:0),lx=inline?W/2-o.cw/2+o.hw+sepG-(o.lw-o.segW[0])/2:W/2-o.r2w/2;
   ctx.textAlign="left";
@@ -4800,7 +4806,7 @@ function drawDirBlock(y0,opt){
   const BOT=els.type.value==="Interruption de trafic",BOTM=84*u;
   let cw=BOT?(n===1?W*0.4:(W*0.72-gap)/2):n===1?Math.min(2000*u,W-300*u):Math.min(1600*u,(W-2*120*u-gap)/2);
   let x0=W/2-(n*cw+(n-1)*gap)/2+dx;
-  let top=y0+(OFF.alts.dy||0),avail=BOT?H*0.4:H-92*u-y0; // place mesurée à la position d'origine : déplacer le bloc ne change pas sa taille
+  let top=y0+(OFF.alts.dy||0),avail=BOT?H*0.46:H-92*u-y0; // place mesurée à la position d'origine : déplacer le bloc ne change pas sa taille
   if(!BOT&&avail<110*u)return null; // pas de place (contenu déjà en bas d'écran)
   let hf,af,rf,pad,chipH,durW,rowGap,hh,lay,ch;
   ctx.save();ctx.textBaseline="middle";
@@ -4822,9 +4828,10 @@ function drawDirBlock(y0,opt){
     const repH=rows.length?(36*u+rows.reduce((a,r)=>a+r.h+rowGap,0)):0;
     return{c,F,rows,annH,repH,h:(c.term?hh*1.35:hh)+pad*0.6+annH+(annH&&repH?14*u:0)+repH+pad*0.6};});
   ch=Math.max(...lay.map(l=>l.h));};
-  let k=BOT?0.85:1;mesure(k);{for(let i=0;i<24&&ch>avail&&k>0.36;i++){k*=0.93;mesure(k);}
+  const LK=LAYOUT.k||1;if(LK!==1)cw=Math.min(cw*LK,(W-2*90*u-(n-1)*gap)/n);x0=W/2-(n*cw+(n-1)*gap)/2+dx;
+  let k=(BOT?0.85:1)*LK;mesure(k);{for(let i=0;i<24&&ch>avail&&k>0.36;i++){k*=0.93;mesure(k);}
   // place libre en bas : on agrandit les cartes pour mieux occuper l'écran (sans dépasser)
-  if(!BOT&&ch<avail*0.86){for(let i=0;i<30&&k<1.45;i++){const k2=k*1.04;mesure(k2);if(ch>avail*0.94){mesure(k);break;}k=k2;}}}
+  }
   // taille choisie à la poignée : appliquée par-dessus l'ajustement automatique
   if(SC!==1){cw*=SC;x0=W/2-(n*cw+(n-1)*gap*SC)/2+dx;mesure(k*SC);}
   if(BOT)top=H-BOTM-ch+(OFF.alts.dy||0);
@@ -4971,9 +4978,34 @@ function drawSPBadge(name,x,yLine,isTerm,below){
   ctx.stroke();
   ctx.restore();
 }
+// Disposition intelligente : on dessine, on mesure la place occupée sous le plan,
+// puis on agrandit (ou réduit, jamais sous la taille d'origine) le contenu pour remplir
+// l'espace, et on le centre verticalement. 1 à 3 passes, seulement quand le contenu change.
 function draw(){
+  _drawPass();
+  if(!currentLineId)return;
+  // 1) zoom : vise ~86 % de la hauteur libre, avec une marge de tolérance pour éviter les allers-retours
+  let lo=1,hi=LAYOUT.KMAX;
+  for(let i=0;i<6;i++){
+    const {used,avail,k}=LAYOUT;if(!(avail>0)||!(used>0))break;
+    let kn;
+    if(used>avail*0.93){hi=Math.min(hi,k);kn=Math.max(lo,Math.min(k*0.95,k*Math.pow(avail*0.85/used,0.9)));}
+    else if(used<avail*0.76){lo=Math.max(lo,k);kn=Math.min(hi,k*Math.pow(avail*0.85/used,0.9));}
+    else break;
+    kn=Math.max(1,Math.min(LAYOUT.KMAX,kn));
+    if(kn>=hi&&hi<LAYOUT.KMAX)kn=(k+hi)/2;
+    if(Math.abs(kn-k)<0.015*k)break;
+    LAYOUT.k=kn;_drawPass();
+  }
+  // 2) centrage vertical dans la place restante
+  const {used,avail}=LAYOUT;
+  const dyn=(LAYOUT.bot||!(avail>0))?0:Math.max(0,Math.min((avail-used)/2,avail*0.3));
+  if(Math.abs(dyn-LAYOUT.dy)>=2*SCALE){LAYOUT.dy=dyn;_drawPass();}
+}
+function _drawPass(){
   if(!currentLineId)return;
   if(!_cleanRender)updateSelBar();
+  const LK=LAYOUT.k;LAYOUT.bot=false;
   const type=els.type.value,typeLow=type.toLowerCase();
   const chosen=[...selectedStations].sort((a,b)=>STATIONS.indexOf(a)-STATIONS.indexOf(b));
   const titre=els.titre.value,infos=els.infos.value;
@@ -5015,6 +5047,7 @@ function draw(){
   const isTraf=trT.includes(typeLow);
   const plan=buildPlan();const pos=plan.pos,edges=plan.edges;
   let yB=plan.planBottom+50*SCALE; // plan.dy déjà baked dans buildPlan
+  const _yStart=yB,_yEnd=H-84*SCALE;
   regBox('plan',0,plan.yL-240*SCALE,W,(plan.planBottom-plan.yL)+240*SCALE);
 
   // Le plan de ligne s'affiche toujours dès qu'une ligne est ouverte
@@ -5062,18 +5095,21 @@ function draw(){
 
   // interruption avec reports en bas : titre + informations centrés dans la place libre
   if(typeLow==="interruption de trafic"){const dm=drawDirBlock(0,{measure:true});
-    if(dm){const ts1=OFF.title.s||1,mw=W-2*110*SCALE,fr=titleFmt.frame?(/^m:/.test(titleFmt.frame)?30:22)*SCALE:0;let h=0;
+    if(dm){const ts1=(OFF.title.s||1)*LK,mw=W-2*110*SCALE,fr=titleFmt.frame?(/^m:/.test(titleFmt.frame)?30:22)*SCALE:0;let h=0;
       const tb=drawTitleBlock(titleRich||plainToRich(titre||""),0,ts1,mw-(titleFmt.frame?90*SCALE:0),true);
       if(tb)h+=2*fr+56*tb.k+tb.h;
       const ifs=(infoFmt.size||34)*SCALE*ts1*(OFF.infos.s||1),iF=fitRich(infoRich||plainToRich(infos||""),mw,8,ifs,ifs*0.55);
       if(iF.lines.length){let acc=0;iF.lines.forEach((L,i)=>{if(i)acc+=L.length?iF.fs*1.3:iF.fs*1.3*0.55;});
         h+=iF.fs*0.35+(infoFmt.frame?(/^m:/.test(infoFmt.frame)?54:46)*SCALE:0)+acc+36*SCALE*ts1;}
-      const lim=H-dm.bot-dm.h-20*SCALE;yB+=Math.max(0,(lim-yB-h)/2);}}
+      const lim=H-dm.bot-dm.h-20*SCALE;yB+=Math.max(0,(lim-yB-h)/2);
+      LAYOUT.bot=true;LAYOUT.used=h+dm.h+20*SCALE;LAYOUT.avail=H-dm.bot-_yStart;}}
+  if(!LAYOUT.bot)yB+=LAYOUT.dy;
+  const _yTop=yB;
   yB+=(OFF.title.dy||0);
   const _tdx=OFF.title.dx||0,_ty0=yB;let _tbw=0;
   ctx.save();ctx.translate(_tdx,0);
   // === Titre : typographie pure, rouge RATP — description anthracite (retour à la ligne + réduction auto) ===
-  const _ts=OFF.title.s||1,_tfs=30*SCALE*_ts,_tlh=52*SCALE*_ts,_maxTW=W-2*110*SCALE;
+  const _ts=(OFF.title.s||1)*LK,_tfs=30*SCALE*_ts,_tlh=52*SCALE*_ts,_maxTW=W-2*110*SCALE;
   textOver={titre:false,infos:false};
   if(titleFmt.frame)yB+=(/^m:/.test(titleFmt.frame)?30:22)*SCALE;
   const _TB=drawTitleBlock(titleRich||plainToRich(titre||""),yB,_ts,_maxTW-(titleFmt.frame?90*SCALE:0));
@@ -5114,10 +5150,10 @@ function draw(){
   BBOX.stations=null;
   if(chosen.length&&(isFerme||isFerme20)){
     yB+=40*SCALE;
-    const _sts=OFF.stations.s||1;
+    const _sts=(OFF.stations.s||1)*LK;
     let fs=27*SCALE*_sts,padX=38*SCALE*_sts,padY=21*SCALE*_sts,gapRow=16*SCALE*_sts,colGap=28*SCALE*_sts,gapCN=20*SCALE*_sts;
     let cols=chosen.length>18?3:chosen.length>6?2:1;
-    const usableW=W-200*SCALE,maxListH=H*0.44;
+    const usableW=W-200*SCALE,maxListH=H*0.5;
     let maxText=0,cs=0,plaqueW=0,plaqueH=0,perCol=1,needH=0;
     const recompute=()=>{ctx.font=`bold ${fs}px Lato, Arial`;maxText=0;chosen.forEach(s=>maxText=Math.max(maxText,ctx.measureText(s).width));
       cs=fs;plaqueH=fs+padY*2;
@@ -5158,6 +5194,7 @@ function draw(){
     if(typeLow==="ralentissement provisoire"){const w=1340*SCALE,h=205*SCALE;ctx.drawImage(interImg,(W-w)/2,yFlow,w,h);yFlow+=h+22*SCALE;}
     else if(typeLow.includes("service de sécurité")){const w=1345*SCALE,h=189*SCALE;ctx.drawImage(interImg,(W-w)/2,yFlow,w,h);yFlow+=h+22*SCALE;}}
 
+  if(!LAYOUT.bot){LAYOUT.used=Math.max(0,yFlow-30*SCALE-_yTop);LAYOUT.avail=_yEnd-_yStart;}
   // === Image « bonnes pratiques » : ancrée en bas, au-dessus de la date (réduite si besoin) ===
   const A=assets;
   const pick={"ralentissement provisoire":["ralentissement_provisoire.png",1278,410],
