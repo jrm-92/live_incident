@@ -909,6 +909,89 @@
     #home .about{grid-column:1/-1;}
     .hm-ic{border-radius:12px;}
   }
+
+  /* ══ ÉDITEUR · ÉTAPE 1 (barre d'étapes, modèles, lignes) ══════════════════
+     Même langage que l'accueil : listes groupées, bordures fines, ombres légères,
+     sélection en bleu RATP. Réglages via les variables --ed-*. */
+  #app{
+    --ed-surface:#ffffff;
+    --ed-border:#dce2ee;
+    --ed-border-hover:#c3cde0;
+    --ed-radius:14px;
+    --ed-shadow:0 1px 2px rgba(10,0,130,.05),0 2px 8px rgba(10,0,130,.04);
+    --ed-shadow-hover:0 6px 18px rgba(10,0,130,.10);
+    --ed-sel-bg:#eef0fb;
+    --ed-sel:var(--night);
+    --ed-row-h:52px;
+    --ed-line-h:60px;
+    --ed-logo:38px;
+    --ed-gap:8px;
+    --ed-label:15px;
+    --ed-meta:12.5px;
+    --ed-focus:var(--ratp-yellow);
+    --ed-dur:.15s;
+  }
+  /* barre d'étapes : segments nets, étape en cours pleine, étapes à venir lisibles */
+  .stepper{gap:4px;padding:4px;background:var(--ed-surface);border:1px solid var(--ed-border);border-radius:calc(var(--ed-radius) + 2px);box-shadow:var(--ed-shadow);}
+  .stepper button{min-height:42px;border:0;border-radius:var(--ed-radius);background:transparent;color:var(--ink);font-size:13.5px;gap:8px;transition:background var(--ed-dur),color var(--ed-dur);}
+  .stepper .num{width:24px;height:24px;border:0;background:#e9ecf5;color:var(--night);font-size:12px;}
+  .stepper li.done .num{background:var(--teal);color:#fff;}
+  .stepper li.cur button{background:var(--night);color:#fff;}
+  .stepper li.cur .num{background:#fff;color:var(--night);}
+  .stepper button:disabled{opacity:1;color:#9aa3b5;}
+  .stepper button:disabled .num{background:#f1f3f8;color:#9aa3b5;}
+  @media(hover:hover){.stepper li:not(.cur) button:not(:disabled):hover{background:var(--panel-2);}}
+
+  /* panneau de l'étape 1 : sans cadre, les listes portent leur propre carte */
+  #step1{background:transparent;border:0;padding:0;}
+  #step1 h2.sec{display:flex;align-items:center;gap:8px;margin:18px 0 10px;font-size:12.5px;letter-spacing:.12em;color:var(--night);}
+  #step1 h2.sec::before{content:"";width:4px;height:14px;border-radius:2px;background:var(--teal);}
+  #step1 h2.sec:first-child{margin-top:4px;}
+
+  /* modèles : une carte groupée par catégorie */
+  .model-list{display:flex;flex-direction:column;gap:14px;}
+  .model-sec{min-width:0;}
+  .model-group{margin:0 0 6px 2px;font-size:11.5px;letter-spacing:.09em;color:var(--muted);}
+  .model-set{background:var(--ed-surface);border:1px solid var(--ed-border);border-radius:var(--ed-radius);box-shadow:var(--ed-shadow);overflow:hidden;}
+  .model{position:relative;min-height:var(--ed-row-h);padding:8px 16px;gap:12px;border:0;border-radius:0;background:transparent;transition:background var(--ed-dur);}
+  .model+.model::before{content:"";position:absolute;top:0;right:0;left:50px;height:1px;background:var(--ed-border);}
+  .model .rad{width:22px;height:22px;border:2px solid #c5cddc;transition:border-color var(--ed-dur),background var(--ed-dur);}
+  .model b{font-size:var(--ed-label);font-weight:700;color:var(--night);line-height:1.25;}
+  .model[aria-checked="true"]{background:var(--ed-sel-bg);box-shadow:inset 4px 0 0 var(--ed-sel);border:0;}
+  .model[aria-checked="true"]+.model::before,.model[aria-checked="true"]::before{background:transparent;}
+  .model[aria-checked="true"] .rad{border-color:var(--ed-sel);background:var(--ed-sel);}
+  .model[aria-checked="true"] .rad::after{font-size:12px;}
+  .model:active{background:#e6eaf4;}
+  .model:focus-visible{outline:3px solid var(--ed-focus);outline-offset:-3px;}
+
+  /* lignes : cartes nettes, logo de ligne seul porteur de la couleur */
+  .line-grid{gap:var(--ed-gap);}
+  .line-card{min-height:var(--ed-line-h);padding:8px 14px;gap:12px;border:1px solid var(--ed-border);border-radius:var(--ed-radius);background:var(--ed-surface);box-shadow:var(--ed-shadow);
+    transition:border-color var(--ed-dur),box-shadow var(--ed-dur),background var(--ed-dur);}
+  .line-card::before{display:none;}
+  .line-card .disc-img,.line-card .disc{width:var(--ed-logo);height:var(--ed-logo);}
+  .line-card .disc{font-size:16px;}
+  .line-card .terms{font-size:14px;font-weight:700;color:var(--night);line-height:1.3;}
+  .line-card .terms small{margin-top:2px;font-size:var(--ed-meta);color:var(--muted);font-variant-numeric:tabular-nums;}
+  .line-card[aria-checked="true"]{border-color:var(--ed-sel);background:var(--ed-sel-bg);box-shadow:inset 0 0 0 1px var(--ed-sel);}
+  .line-card[aria-checked="true"]::after{width:22px;height:22px;font-size:12px;background:var(--ed-sel);}
+  .line-card:active{background:#e6eaf4;}
+  .line-card:focus-visible{outline:3px solid var(--ed-focus);outline-offset:2px;}
+  @media(hover:hover){
+    .model:hover{background:var(--panel-2);}
+    .model[aria-checked="true"]:hover{background:var(--ed-sel-bg);}
+    .line-card:hover{border-color:var(--ed-border-hover);box-shadow:var(--ed-shadow-hover);}
+    .line-card[aria-checked="true"]:hover{border-color:var(--ed-sel);}
+  }
+  @media(min-width:700px){
+    .model-list{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;align-items:start;}
+  }
+  @media(min-width:1200px){
+    #app{--ed-row-h:54px;--ed-line-h:64px;--ed-logo:40px;}
+    #step1{column-gap:40px;}
+    #step1 .model-list{display:flex;align-items:stretch;}
+    #step1 h2.sec,#step1 #lineSec{margin-top:4px;}
+  }
 </style>
 </head>
 <body>
@@ -2129,15 +2212,17 @@ const termsText=id=>{const t=lineTerms(id);return t[0]+" ⇄ "+t.slice(1).join("
 function buildModelList(){
   const box=$("modelList");box.innerHTML="";
   els.type.innerHTML="";
-  let lastG=null;
+  let lastG=null,set=null;
   MODELS.forEach(m=>{
     const o=document.createElement("option");o.value=m.v;o.textContent=m.label;els.type.appendChild(o);
-    if(m.group!==lastG){lastG=m.group;const g=el("div","model-group",m.group==="Trafic"?"Incident de trafic":m.group==="Stations"?"Stations fermées":m.group==="Équipements"?"Équipements":"Information");g.style.gridColumn="1/-1";box.appendChild(g);}
+    if(m.group!==lastG){lastG=m.group;
+      const sec=el("div","model-sec");const g=el("div","model-group",m.group==="Trafic"?"Incident de trafic":m.group==="Stations"?"Stations fermées":m.group==="Équipements"?"Équipements":"Information");
+      set=el("div","model-set");sec.appendChild(g);sec.appendChild(set);box.appendChild(sec);}
     const b=el("button","model");b.type="button";b.setAttribute("role","radio");b.setAttribute("aria-checked","false");b.dataset.v=m.v;
     const r=el("span","rad");const t=el("span");t.appendChild(el("b",null,m.label));
     b.appendChild(r);b.appendChild(t);
     b.addEventListener("click",()=>pickModel(m.v));
-    box.appendChild(b);
+    set.appendChild(b);
   });
 }
 function buildLineList(){
