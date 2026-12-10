@@ -53,7 +53,7 @@ elle ouvre « Consulter en direct », choisit la ligne, puis touche **✏ Modifi
    - Variable name : `EQUIPE_CODE`
    - Value : un code long et difficile à deviner (par exemple 3 ou 4 mots : `quai-orage-violet-27`)
    - **Deploy**.
-3. Dans Live Incident, étape **Diffusion** → bouton **Entrer le code** (une fois par appareil).
+3. Dans Live Incident, **page d'accueil** → carte **Connexion équipe** → **Se connecter** (une fois par appareil).
 
 Pour changer de code (départ d'une personne, code diffusé par erreur) : modifier le secret `EQUIPE_CODE`. Les anciens codes ne marchent plus.
 Le code n'est jamais mis dans la page : il reste seulement sur les appareils où il a été saisi.
