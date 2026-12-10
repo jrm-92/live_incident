@@ -4,7 +4,7 @@
 // Appel : https://<votre-relais>.workers.dev/?ligne=9
 //
 // Diffusion en direct (lien de consultation) — nécessite un espace KV relié sous le nom DIFFUSIONS :
-//   POST   /diffusion            crée une diffusion  -> { id, cle }
+//   POST   /diffusion            crée une diffusion  -> { id, cle }   (en-tête X-Equipe obligatoire si EQUIPE_CODE est configuré)
 //   GET    /diffusion/<id>       lit la diffusion    -> { maj, fin, visuel }
 //   PUT    /diffusion/<id>       met à jour (en-tête X-Cle obligatoire)
 //   DELETE /diffusion/<id>       termine la diffusion (en-tête X-Cle obligatoire)
@@ -222,6 +222,8 @@ async function diffusion(req, env, json, chemin) {
   };
   if (!id) {
     if (req.method !== "POST") return json({ erreur: "Méthode non autorisée" }, 405);
+    // outil réservé aux personnes connectées : créer une diffusion demande le code équipe (s'il est configuré)
+    if (env.EQUIPE_CODE && !equipeOk(env, req)) return json({ erreur: "Connexion requise (code équipe)" }, 403);
     let visuel; try { visuel = await lireCorps(); } catch (e) { return json({ erreur: e.message }, 400); }
     const nid = aleatoire(10), cle = aleatoire(24);
     const rec = { cle, maj: Date.now(), fin: false, visuel };

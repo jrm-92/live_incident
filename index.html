@@ -898,7 +898,13 @@
   .hm-team-go:disabled{opacity:.6;cursor:wait;}
   .hm-team-row:focus-visible{outline:3px solid var(--hm-focus);outline-offset:-3px;}
   @media(max-width:420px){.hm-team-form{padding-left:var(--hm-pad-x);}}
-  @media(hover:hover){.hm-team:not(.on) .hm-team-row:hover{background:var(--panel-2);}}
+  @media(hover:hover){#home:not(.locked) .hm-team:not(.on) .hm-team-row:hover{background:var(--panel-2);}}
+  /* outil verrouillé tant que le code de connexion n'a pas été saisi : seule la carte de connexion reste */
+  #home.locked .hm-body>:not(.hm-team){display:none !important;}
+  #home.locked .hm-team{grid-column:1/-1;justify-self:center;width:100%;max-width:520px;margin:0 auto;box-shadow:0 4px 18px rgba(10,0,130,.10);}
+  #home.locked .hm-team-act{display:none;}
+  #home.locked .hm-team-row{cursor:default;min-height:72px;}
+  #home.locked .hm-team-form{padding-left:var(--hm-pad-x);padding-bottom:18px;}
 
   /* focus clavier visible (jaune RATP), dessiné à l'intérieur des cartes pour ne pas être rogné */
   .hm-cta:focus-visible,.hm-live:focus-visible{outline:3px solid var(--hm-focus);outline-offset:3px;}
@@ -2814,6 +2820,7 @@ function pushNav(){
 }
 function showView(name,opts){
   opts=opts||{};
+  if(name!=="home"&&!teamCode())name="home"; /* outil verrouillé sans code de connexion */
   view=name;
   els.home.classList.toggle("hidden",name!=="home");
   els.listView.classList.toggle("hidden",name!=="list");
@@ -3607,14 +3614,18 @@ function resUI(){const v=$("resSel").value;document.querySelectorAll("#resSeg bu
 document.querySelectorAll("#resSeg button").forEach(b=>b.addEventListener("click",()=>{$("resSel").value=b.dataset.r;$("resSel").dispatchEvent(new Event("change"));resUI();}));
 // ── Code équipe : toute personne qui l'a saisi peut modifier ou arrêter n'importe quelle diffusion ──
 const K_TEAM="li.equipe.v1";
+let PENDING_TAKE=null; /* lien « reprendre » ouvert avant connexion : exécuté juste après */
 function teamCode(){try{return localStorage.getItem("li.equipe.v1")||"";}catch(_){return "";}}
 function teamUI(){const on=!!teamCode(),c=$("hmTeam");if(!c)return;c.classList.toggle("on",on);
+  els.home.classList.toggle("locked",!on);
   if(on){c.classList.remove("open");$("hmTeamForm").hidden=true;$("hmTeamBtn").setAttribute("aria-expanded","false");}
-  $("hmTeamT").textContent=on?"Connecté · vous avez la main":"Connexion équipe";
-  $("hmTeamS").textContent=on?"Reprenez, modifiez ou arrêtez les diffusions en cours (« Consulter en direct » → ✏ Modifier)":"Entrez le code pour avoir la main sur les diffusions";
+  else{c.classList.add("open");$("hmTeamForm").hidden=false;$("hmTeamBtn").setAttribute("aria-expanded","true");}
+  $("hmTeamT").textContent=on?"Connecté · vous avez la main":"Connexion";
+  $("hmTeamS").textContent=on?"Reprenez, modifiez ou arrêtez les diffusions en cours (« Consulter en direct » → ✏ Modifier)":"Entrez le code de connexion pour utiliser Live Incident";
   $("hmTeamAct").textContent=on?"Se déconnecter":(c.classList.contains("open")?"Annuler":"Se connecter");}
 $("hmTeamBtn").addEventListener("click",()=>{
   if(teamCode()){if(confirm("Se déconnecter sur cet appareil ?")){try{localStorage.removeItem(K_TEAM);}catch(_){}teamUI();toast("Déconnecté.");}return;}
+  if(els.home.classList.contains("locked")){$("hmTeamIn").focus();return;}
   const c=$("hmTeam"),open=!c.classList.contains("open");c.classList.toggle("open",open);$("hmTeamForm").hidden=!open;
   $("hmTeamBtn").setAttribute("aria-expanded",String(open));teamUI();if(open)setTimeout(()=>$("hmTeamIn").focus(),30);
 });
@@ -3626,7 +3637,8 @@ $("hmTeamForm").addEventListener("submit",async ev=>{
   try{const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/equipe",{headers:{"X-Equipe":c},cache:"no-store"});const d=await r.json().catch(()=>({}));
     if(r.status===501)throw new Error("la connexion n'est pas encore activée sur le relais");
     if(!r.ok||!d.ok)throw new Error(d.erreur||"code incorrect");
-    try{localStorage.setItem(K_TEAM,c);}catch(_){}inp.value="";teamUI();toast("Connecté : vous avez la main.");}
+    try{localStorage.setItem(K_TEAM,c);}catch(_){}inp.value="";inp.blur();teamUI();updateCounts();toast("Connecté : vous avez la main.");
+    if(PENDING_TAKE){const t=PENDING_TAKE;PENDING_TAKE=null;diffTakeover(t[0],t[1]);}}
   catch(e){void f.offsetWidth;f.classList.add("err");toast("Code refusé : "+e.message);inp.select();}
   finally{go.disabled=false;go.textContent="Valider";}
 });
@@ -3761,8 +3773,8 @@ function initApp(){
   {const q=new URLSearchParams(location.search),v=q.get("voir"),dl=q.get("direct");
    const g=q.get("gerer"),gk=location.hash.slice(1);
    const rp=q.get("reprendre");
-   if(g&&/^[a-z0-9]{6,20}$/.test(g)&&/^[A-Za-z0-9_-]{8,64}$/.test(gk))diffTakeover(g,gk);
-   else if(rp&&/^[a-z0-9]{6,20}$/.test(rp)){if(teamCode())diffTakeover(rp,"");else toast("Connectez-vous d'abord avec le code (page d'accueil).");}
+   if(g&&/^[a-z0-9]{6,20}$/.test(g)&&/^[A-Za-z0-9_-]{8,64}$/.test(gk)){if(teamCode())diffTakeover(g,gk);else{PENDING_TAKE=[g,gk];toast("Connectez-vous pour reprendre cette diffusion.");}}
+   else if(rp&&/^[a-z0-9]{6,20}$/.test(rp)){if(teamCode())diffTakeover(rp,"");else{PENDING_TAKE=[rp,""];toast("Connectez-vous pour reprendre cette diffusion.");}}
    else if(v&&/^[a-z0-9]{6,20}$/.test(v))startViewer(v);
    else if(dl&&LINES[dl])startDirectLine(dl);
    else if(q.has("direct"))directList();}
