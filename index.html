@@ -734,6 +734,9 @@
   .dl-fi small{display:block;font-size:11px;color:#5b6478;margin-top:2px;}
   .dl-ok{font-size:12px;font-weight:700;color:#00A650;}
   .dl-card.offc{border-color:#F28E00;background:#fffaf2;}
+  .dl-stop{align-self:flex-start;margin-top:auto;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border:1.5px solid #E2001A;border-radius:999px;background:#fff;color:#c8102e;font:inherit;font-size:13px;font-weight:800;cursor:pointer;}
+  .dl-stop:disabled{opacity:.6;cursor:wait;}
+  @media(hover:hover){.dl-stop:not(:disabled):hover{background:#E2001A;color:#fff;}}
   #viewerMsg small{font-weight:600;font-size:15px;color:#5b6478;}
 
 
@@ -3744,7 +3747,17 @@ async function directList(){
           if(pp.texte){const t=pp.texte.replace(/\s+/g," ");it.appendChild(el("span",null,t.length>220?t.slice(0,217)+"…":t));}
           const f=infoFin(pp.fin);if(f)it.appendChild(el("small",null,f));fil.appendChild(it);});
         else fil.appendChild(el("div","dl-ok","✓ Trafic normal (info officielle)"));}
-      a.appendChild(fil);grid.appendChild(a);});};
+      a.appendChild(fil);
+      // personne connectée : arrêt direct de la diffusion de la ligne (sans ouvrir l'outil)
+      if(inc&&teamCode()){const bt=el("button","dl-stop",nInc>1?"■ Arrêter les "+nInc+" diffusions":"■ Arrêter la diffusion");bt.type="button";
+        bt.addEventListener("click",async ev=>{ev.preventDefault();ev.stopPropagation();
+          const ids=(Array.isArray(inc.items)&&inc.items.length?inc.items.map(x=>x.id):[inc.id]).filter(Boolean);
+          if(!ids.length||!confirm("Arrêter "+(ids.length>1?"les "+ids.length+" diffusions":"la diffusion")+" de la ligne "+id+" ?\nLes écrans afficheront « Diffusion terminée ».")) return;
+          bt.disabled=true;bt.textContent="Arrêt…";let ko=0;
+          for(const did of ids){try{const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/diffusion/"+encodeURIComponent(did),{method:"DELETE",headers:{"X-Equipe":teamCode()}});if(!r.ok&&r.status!==404)ko++;}catch(_){ko++;}}
+          if(ko){bt.disabled=false;bt.textContent="⚠ Échec, réessayer";}else poll();});
+        a.appendChild(bt);}
+      grid.appendChild(a);});};
   infoStart(()=>draw(last));
   draw(null);
   const poll=async()=>{try{const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/direct",{cache:"no-store"});const d=await r.json();if(!r.ok||d.erreur)throw new Error(d.erreur||r.status);
