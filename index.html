@@ -650,6 +650,24 @@
   .diff-link input{flex:1;min-width:0;font-size:13px;padding:8px 10px;}
   .diff-status{font-size:13px;color:var(--ok);font-weight:700;margin:0 0 8px;}
   .diff-status.err{color:#E2001A;}
+  .diff-go{min-height:54px;font-size:16px;font-weight:800;}
+  .diff-live{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#e2f5ea;border:1px solid #bfe6cf;color:#0b6b3f;}
+  .diff-live i{width:10px;height:10px;border-radius:50%;background:#00a650;box-shadow:0 0 0 0 rgba(0,166,80,.5);animation:diffPulse 1.6s ease-out infinite;}
+  @keyframes diffPulse{to{box-shadow:0 0 0 8px rgba(0,166,80,0)}}
+  .diff-live b{font-size:15px;}
+  .diff-live .diff-status{margin:0;font-size:12.5px;font-weight:600;color:inherit;flex-basis:100%;}
+  .diff-live .diff-status.err{color:#E2001A;}
+  .diff-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .diff-act{min-height:52px;font-size:14.5px;font-weight:800;color:var(--night);justify-content:center;gap:6px;}
+  .diff-act.danger-ghost{color:#c8102e;}
+  .diff-gen{margin:10px 0 0;font-size:12.5px;}
+  .diff-team{display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--panel-2);}
+  .diff-team-ic{font-size:20px;flex:none;}
+  .diff-team-tx{flex:1;min-width:0;font-size:12.5px;line-height:1.35;color:var(--muted);}
+  .diff-team.on .diff-team-tx{color:var(--ok);font-weight:700;}
+  .diff-team .btn{flex:none;}
+  #resSeg small{display:block;font-size:11px;font-weight:600;opacity:.75;}
+  #resSeg button{min-height:48px;line-height:1.15;}
   .diff-mgr{margin-top:12px;padding:10px 12px;border:1px dashed var(--border-strong);border-radius:10px;background:var(--panel-2);}
   .diff-mgr>b{display:block;font-size:14px;color:var(--night);}
   .diff-mgr .note{margin:4px 0 0;font-size:12.5px;}
@@ -697,6 +715,9 @@
   .dl-card.inc .st b{color:#E2001A;}
   .dl-card.inc .st b::before{content:"● ";}
   .dl-foot{margin-top:16px;font-size:13px;color:var(--muted);}
+  /* consultation avec le code équipe : bouton « Modifier » discret en bas à droite */
+  #viewerEdit{display:none;}
+  body.viewer #viewerEdit:not(.hidden){display:inline-flex;align-items:center;position:fixed;right:calc(12px + var(--sar));bottom:calc(12px + var(--sab));z-index:40;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:#0A0082;color:#fff;font:800 14px/1 Lato,Arial,sans-serif;box-shadow:0 4px 14px rgba(10,0,130,.3);cursor:pointer;}
   #viewerBar a{color:#0A0082;font-weight:800;text-decoration:none;margin-right:6px;}
   /* info trafic officielle (PRIM) */
   #infoPanel{display:none;}
@@ -1145,6 +1166,7 @@
 <div class="sb-tint" aria-hidden="true"></div>
 <a class="sr-only" href="#main">Aller au contenu</a>
 <div id="viewerBar" role="status" aria-live="polite"><a href="?direct" id="viewerBack" class="hidden">‹ Lignes</a><span class="dot"></span><span id="viewerTxt">Connexion…</span></div>
+<button type="button" id="viewerEdit" class="ve hidden">✏ Modifier</button>
 <section id="directList" aria-labelledby="directTitle">
   <div class="dl-head"><img src="live_incident_transparent.png" alt="Live Incident" class="dl-logo"><div><h1 id="directTitle">En direct</h1><p>Choisissez votre ligne</p></div></div>
   <div class="dl-grid" id="dlGrid"></div>
@@ -1504,8 +1526,12 @@
         <dl class="recap hidden" id="recap"></dl>
         <ul class="checks" id="checks"></ul>
         <div class="field">
-          <label class="fld" for="resSel">Résolution du fichier</label>
-          <select id="resSel">
+          <span class="fld" id="resLbl">Format de l'image</span>
+          <div class="seg" id="resSeg" role="group" aria-labelledby="resLbl">
+            <button type="button" data-r="4k" aria-pressed="true">4K <small>recommandé</small></button>
+            <button type="button" data-r="fhd" aria-pressed="false">Full HD <small>plus léger</small></button>
+          </div>
+          <select id="resSel" hidden aria-hidden="true" tabindex="-1">
             <option value="4k">4K · 3840 × 2160 px (recommandé)</option>
             <option value="fhd">Full HD · 1920 × 1080 px (fichier plus léger)</option>
           </select>
@@ -1513,18 +1539,26 @@
         <div class="msg hidden" id="exportMsg" role="status" aria-live="polite"></div>
         <div class="diff-zone">
           <h2 class="sec">Diffusion en direct</h2>
-          <p class="note" style="margin-top:0">Un lien de consultation qui se met à jour tout seul (rames en direct, modifications du visuel) sur téléphone, tablette ou écran.</p>
-          <button class="btn primary" id="diffStart" type="button">📡 Diffuser en direct</button>
+          <div id="diffOff">
+            <p class="note" style="margin-top:0">Un lien qui se met à jour tout seul, à ouvrir sur téléphone, tablette ou écran.</p>
+            <button class="btn primary diff-go" id="diffStart" type="button"><span aria-hidden="true">📡</span> Diffuser en direct</button>
+          </div>
           <div class="diff-on hidden" id="diffOn">
-            <div class="diff-link"><input type="text" id="diffUrl" readonly aria-label="Lien de consultation"><button class="btn small" id="diffCopy" type="button">Copier</button><button class="btn small" id="diffOpen" type="button">Ouvrir</button></div>
-            <p class="diff-status" id="diffStatus" role="status" aria-live="polite"></p>
-            <button class="btn small danger-ghost" id="diffStop" type="button">Arrêter la diffusion</button>
-            <p class="note" id="diffGeneral"></p>
-            <div class="diff-mgr">
-              <b>Arrêter ou modifier depuis un autre poste</b>
-              <p class="note">Envoyez ce <b>lien de gestion</b> à la personne qui prend le relais : il ouvre cette diffusion dans son éditeur, avec le bouton « Arrêter la diffusion ». Ne le donnez pas aux conducteurs (pour eux : le lien de consultation ci-dessus).</p>
-              <div class="diff-link"><input type="text" id="diffMgrUrl" readonly aria-label="Lien de gestion"><button class="btn small" id="diffMgrCopy" type="button">Copier</button></div>
+            <div class="diff-live"><i aria-hidden="true"></i><b>En direct</b><span class="diff-status" id="diffStatus" role="status" aria-live="polite"></span></div>
+            <div class="diff-acts">
+              <button class="btn diff-act" id="diffCopy" type="button"><span aria-hidden="true">🔗</span> Copier le lien</button>
+              <button class="btn diff-act" id="diffOpen" type="button"><span aria-hidden="true">↗</span> Ouvrir</button>
+              <button class="btn diff-act" id="diffMgrCopy" type="button"><span aria-hidden="true">🤝</span> Passer la main</button>
+              <button class="btn diff-act danger-ghost" id="diffStop" type="button"><span aria-hidden="true">■</span> Arrêter</button>
             </div>
+            <p class="note diff-gen" id="diffGeneral"></p>
+            <input type="text" id="diffUrl" readonly hidden aria-hidden="true" tabindex="-1">
+            <input type="text" id="diffMgrUrl" readonly hidden aria-hidden="true" tabindex="-1">
+          </div>
+          <div class="diff-team" id="diffTeam">
+            <span class="diff-team-ic" aria-hidden="true">👥</span>
+            <span class="diff-team-tx" id="diffTeamTx">Code équipe : permet de modifier ou d'arrêter une diffusion depuis un autre appareil.</span>
+            <button class="btn small" id="diffTeamBtn" type="button">Entrer le code</button>
           </div>
         </div>
       </div>
@@ -3150,7 +3184,7 @@ function loadSnapshot(s,draftId,startStep){
   if(ALTS&&typeof altSearch==="function"&&!(typeof VIEWER!=="undefined"&&VIEWER)){const keep=ALTS;setTimeout(()=>{if(ALT_ON&&!ALT_RES&&RELAIS_PRIM&&sortedSegs().some(([a,b])=>a!==b))altSearch(keep);},0);}
   curDraftId=draftId;
   if(typeof buildThermo==="function"&&!VIEWER){buildThermo();}
-  if(!VIEWER){DIFF=s.diff&&s.diff.id&&s.diff.cle?{id:s.diff.id,cle:s.diff.cle}:null;diffUI();}
+  if(!VIEWER){DIFF=s.diff&&s.diff.id&&(s.diff.cle||s.diff.equipe)?{id:s.diff.id,cle:s.diff.cle||"",equipe:!!s.diff.equipe}:null;diffUI();}
   restoring=false;
   let st=Math.max(1,Math.min(4,startStep));if(st===3)st=2;while(st>1&&firstBlock(st-1))st--;if(st===3)st=2;
   step=st;showView("app");renderStep();
@@ -3468,12 +3502,12 @@ const diffMgrLink=d=>location.origin+location.pathname+"?gerer="+d.id+"#"+d.cle;
 let diffMine=0; // heure de la dernière mise à jour envoyée par ce poste
 function diffPayload(){const v=snapshot();delete v.diff;v.step=4;return JSON.stringify({visuel:v});}
 function diffUI(msg,err){
-  const on=!!DIFF;$("diffStart").classList.toggle("hidden",on);$("diffOn").classList.toggle("hidden",!on);
-  if(on){$("diffUrl").value=diffLink(DIFF.id);$("diffMgrUrl").value=diffMgrLink(DIFF);$("diffGeneral").textContent="Elle apparaît aussi sur le lien général « En direct » : "+location.origin+location.pathname+"?direct (ligne "+currentLineId+").";}
+  const on=!!DIFF;$("diffOff").classList.toggle("hidden",on);$("diffOn").classList.toggle("hidden",!on);$("diffMgrCopy").classList.toggle("hidden",!(DIFF&&DIFF.cle));
+  if(on){$("diffUrl").value=diffLink(DIFF.id);$("diffMgrUrl").value=DIFF.cle?diffMgrLink(DIFF):"";$("diffGeneral").textContent="Visible aussi dans « Consulter en direct » → ligne "+currentLineId+".";}
   if(msg!==undefined){const st=$("diffStatus");st.textContent=msg;st.classList.toggle("err",!!err);}
 }
 async function diffCall(method,path,body){
-  const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+path,{method,headers:Object.assign({"Content-Type":"application/json"},DIFF&&method!=="POST"?{"X-Cle":DIFF.cle}:{}),body});
+  const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+path,{method,headers:Object.assign({"Content-Type":"application/json"},DIFF&&method!=="POST"&&DIFF.cle?{"X-Cle":DIFF.cle}:{},teamCode()?{"X-Equipe":teamCode()}:{}),body});
   let d={};try{d=await r.json();}catch(_){}
   if(!r.ok||d.erreur)throw new Error(d.erreur||("HTTP "+r.status));
   return d;
@@ -3512,9 +3546,9 @@ $("diffStart").addEventListener("click",diffStart);
 const DIFF_MAX_AGE=12*3600*1000;
 // brouillon supprimé : sa diffusion en direct est arrêtée (elle disparaît des écrans)
 function diffKill(d){
-  if(!d||!d.id||!d.cle||!RELAIS_PRIM)return;
+  if(!d||!d.id||!(d.cle||teamCode())||!RELAIS_PRIM)return;
   if(DIFF&&DIFF.id===d.id){DIFF=null;diffUI("");}
-  fetch(RELAIS_PRIM.replace(/\/$/,"")+"/diffusion/"+d.id,{method:"DELETE",headers:{"X-Cle":d.cle}}).catch(()=>{});
+  fetch(RELAIS_PRIM.replace(/\/$/,"")+"/diffusion/"+d.id,{method:"DELETE",headers:Object.assign({},d.cle?{"X-Cle":d.cle}:{},teamCode()?{"X-Equipe":teamCode()}:{})}).catch(()=>{});
 }
 function diffActive(maj){return !!maj&&Date.now()-maj<DIFF_MAX_AGE;}
 // tant que l'éditeur est ouvert, la diffusion est confirmée toutes les 30 min
@@ -3531,15 +3565,35 @@ async function diffTakeover(id,cle){
     if(!r.ok||d.erreur||!d.visuel)throw new Error(d.erreur||("HTTP "+r.status));
     const mine=LS.get(K_DR,[]).find(x=>x.diff&&x.diff.id===id);
     if(mine)loadSnapshot(mine,mine.id,4);
-    else{const v=d.visuel;v.diff={id,cle};loadSnapshot(v,null,4);curDraftId=null;saveDraft();}
+    else{const v=d.visuel;v.diff=cle?{id,cle}:{id,cle:"",equipe:true};loadSnapshot(v,null,4);curDraftId=null;saveDraft();}
     diffMine=d.maj||Date.now();
     toast("Diffusion ouverte sur ce poste : vous pouvez la modifier ou l'arrêter.");
   }catch(e){toast("Impossible d'ouvrir la diffusion : "+e.message);}
 }
 $("diffStop").addEventListener("click",diffStop);
 $("diffCopy").addEventListener("click",async()=>{const u=$("diffUrl").value;try{await navigator.clipboard.writeText(u);toast("Lien copié.");}catch(_){$("diffUrl").select();document.execCommand("copy");toast("Lien copié.");}});
-$("diffMgrCopy").addEventListener("click",async()=>{const u=$("diffMgrUrl").value;try{await navigator.clipboard.writeText(u);}catch(_){$("diffMgrUrl").select();document.execCommand("copy");}toast("Lien de gestion copié.");});
+$("diffMgrCopy").addEventListener("click",async()=>{const u=$("diffMgrUrl").value;try{await navigator.clipboard.writeText(u);}catch(_){$("diffMgrUrl").select();document.execCommand("copy");}toast("Lien de gestion copié : envoyez-le à la personne qui prend le relais (pas aux conducteurs).",);});
 $("diffOpen").addEventListener("click",()=>window.open($("diffUrl").value,"_blank","noopener"));
+// format de l'image : boutons qui pilotent la liste (masquée)
+function resUI(){const v=$("resSel").value;document.querySelectorAll("#resSeg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.r===v)));}
+document.querySelectorAll("#resSeg button").forEach(b=>b.addEventListener("click",()=>{$("resSel").value=b.dataset.r;$("resSel").dispatchEvent(new Event("change"));resUI();}));
+// ── Code équipe : toute personne qui l'a saisi peut modifier ou arrêter n'importe quelle diffusion ──
+const K_TEAM="li.equipe.v1";
+function teamCode(){try{return localStorage.getItem("li.equipe.v1")||"";}catch(_){return "";}}
+function teamUI(){const on=!!teamCode();$("diffTeam").classList.toggle("on",on);
+  $("diffTeamTx").textContent=on?"Code équipe actif sur cet appareil. Pour reprendre une diffusion : « Consulter en direct » → ligne → ✏ Modifier.":"Code équipe : permet de modifier ou d'arrêter une diffusion depuis un autre appareil.";
+  $("diffTeamBtn").textContent=on?"Retirer":"Entrer le code";}
+$("diffTeamBtn").addEventListener("click",async()=>{
+  if(teamCode()){if(confirm("Retirer le code équipe de cet appareil ?")){try{localStorage.removeItem(K_TEAM);}catch(_){}teamUI();}return;}
+  const c=(prompt("Code équipe (demandez-le au responsable de l'outil) :")||"").trim();if(!c)return;
+  if(!RELAIS_PRIM){toast("Le relais n'est pas configuré.");return;}
+  try{const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/equipe",{headers:{"X-Equipe":c},cache:"no-store"});const d=await r.json().catch(()=>({}));
+    if(r.status===501)throw new Error("le code équipe n'est pas encore activé sur le relais");
+    if(!r.ok||!d.ok)throw new Error(d.erreur||"code incorrect");
+    try{localStorage.setItem(K_TEAM,c);}catch(_){}teamUI();toast("Code équipe enregistré sur cet appareil.");}
+  catch(e){toast("Code refusé : "+e.message);}
+});
+$("viewerEdit").addEventListener("click",()=>{const id=viewerCurId();if(id)location.href=location.pathname+"?reprendre="+encodeURIComponent(id);});
 // ── page de consultation ──
 let viewerMaj=0,viewerT=null,VIEW_LINE=null;
 // lien d'une ligne : plusieurs incidents diffusés en même temps → affichés à tour de rôle
@@ -3552,7 +3606,10 @@ function viewerShow(){const it=VIEW_INC[VIEW_I];if(!it)return;const k=it.id+":"+
 function viewerNext(){if(VIEW_INC.length<2)return;VIEW_I=(VIEW_I+1)%VIEW_INC.length;viewerShow();clearInterval(viewerRot);viewerRot=setInterval(viewerNext,VIEW_ROT_MS);}
 const viewerCount=()=>VIEW_INC.length>1?VIEW_INC.length+" incidents en cours · ":"";
 function viewerMsg(t,sub){$("viewerMsg").classList.toggle("hidden",!t);$("viewerMsgTxt").textContent=t||"";$("viewerMsgSub").textContent=sub||"";}
-function viewerBar(t,err){$("viewerTxt").textContent=t;$("viewerBar").classList.toggle("err",!!err);}
+function viewerBar(t,err){$("viewerTxt").textContent=t;$("viewerBar").classList.toggle("err",!!err);
+  const id=viewerCurId();$("viewerEdit").classList.toggle("hidden",!(teamCode()&&id&&!err));}
+// incident affiché dans la consultation (pour « Modifier » avec le code équipe)
+function viewerCurId(){if(VIEW_LINE){const it=VIEW_INC[VIEW_I];return it?it.id:"";}return VIEWER&&!String(viewerMaj).startsWith("aucun")&&viewerMaj?VIEWER:"";}
 async function viewerPoll(){
   try{
     const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+(VIEW_LINE?"/direct/"+encodeURIComponent(VIEW_LINE):"/diffusion/"+VIEWER),{cache:"no-store"});
@@ -3666,11 +3723,13 @@ function initApp(){
   showView("home",{noPush:true});
   {const q=new URLSearchParams(location.search),v=q.get("voir"),dl=q.get("direct");
    const g=q.get("gerer"),gk=location.hash.slice(1);
+   const rp=q.get("reprendre");
    if(g&&/^[a-z0-9]{6,20}$/.test(g)&&/^[A-Za-z0-9_-]{8,64}$/.test(gk))diffTakeover(g,gk);
+   else if(rp&&/^[a-z0-9]{6,20}$/.test(rp)){if(teamCode())diffTakeover(rp,"");else toast("Entrez d'abord le code équipe (étape Diffusion).");}
    else if(v&&/^[a-z0-9]{6,20}$/.test(v))startViewer(v);
    else if(dl&&LINES[dl])startDirectLine(dl);
    else if(q.has("direct"))directList();}
-  diffUI();
+  diffUI();teamUI();resUI();
 }
 
 /* ── Banque d'images : éléments à placer sur le visuel (schéma explicatif) ── */

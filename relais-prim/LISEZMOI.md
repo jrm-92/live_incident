@@ -41,3 +41,19 @@ Lien général (toutes les lignes) : `https://jrm-92.github.io/live_incident/?di
 
 Le lien de consultation d'une diffusion précise a la forme `https://jrm-92.github.io/live_incident/?voir=XXXXXXXXXX`. Une diffusion sans mise à jour pendant 30 jours est effacée automatiquement.
 Chaque écran ouvert interroge le relais toutes les 30 secondes. L'offre gratuite de Cloudflare suffit pour plusieurs dizaines d'écrans.
+
+## Code équipe (plusieurs personnes sur une même diffusion)
+
+Avec un code équipe, toute personne qui l'a saisi une fois sur son appareil peut **modifier ou arrêter n'importe quelle diffusion** :
+elle ouvre « Consulter en direct », choisit la ligne, puis touche **✏ Modifier** en bas de l'écran. Plus besoin de s'envoyer un lien de gestion.
+
+1. Worker `relais-prim` → **Edit code** : recoller la dernière version de `worker.js`, puis **Deploy**.
+2. Onglet **Settings** → **Variables and Secrets** → **Add** :
+   - Type : **Secret**
+   - Variable name : `EQUIPE_CODE`
+   - Value : un code long et difficile à deviner (par exemple 3 ou 4 mots : `quai-orage-violet-27`)
+   - **Deploy**.
+3. Dans Live Incident, étape **Diffusion** → bouton **Entrer le code** (une fois par appareil).
+
+Pour changer de code (départ d'une personne, code diffusé par erreur) : modifier le secret `EQUIPE_CODE`. Les anciens codes ne marchent plus.
+Le code n'est jamais mis dans la page : il reste seulement sur les appareils où il a été saisi.

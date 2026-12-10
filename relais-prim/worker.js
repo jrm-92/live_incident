@@ -8,6 +8,8 @@
 //   GET    /diffusion/<id>       lit la diffusion    -> { maj, fin, visuel }
 //   PUT    /diffusion/<id>       met à jour (en-tête X-Cle obligatoire)
 //   DELETE /diffusion/<id>       termine la diffusion (en-tête X-Cle obligatoire)
+//   (PUT et DELETE acceptent aussi l'en-tête X-Equipe = code équipe, secret EQUIPE_CODE : modifier / arrêter n'importe quelle diffusion)
+//   GET    /equipe               vérifie le code équipe (en-tête X-Equipe) -> { ok: true }
 //   GET    /direct               incidents en cours sur chaque ligne -> { lignes: { "9": { id, maj, titre, n, items:[{ id, maj, titre }] } } }
 //   GET    /direct/<ligne>       diffusions en cours sur une ligne   -> { id, maj, visuel, incidents:[{ id, maj, visuel }] } ou { aucun: true }
 //   GET    /alternative?ligne=9&de=<station>&a=<station>   itinéraires de remplacement sans la ligne coupée
@@ -24,6 +26,13 @@ const DUREE_CACHE = 20000; // 20 s : limite le nombre d'appels à PRIM
 const cache = new Map();
 const TAILLE_MAX = 4 * 1024 * 1024; // 4 Mo par visuel
 const DUREE_DIFFUSION = 60 * 60 * 24 * 30; // une diffusion est effacée après 30 jours sans mise à jour
+// code équipe : comparaison à temps constant (le code est un secret du relais, variable EQUIPE_CODE)
+function equipeOk(env, req) {
+  const a = String(env.EQUIPE_CODE || ""), b = String(req.headers.get("X-Equipe") || "");
+  if (!a || !b || a.length !== b.length) return false;
+  let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
 const aleatoire = n => { const a = "abcdefghjkmnpqrstuvwxyz23456789", b = crypto.getRandomValues(new Uint8Array(n)); return [...b].map(x => a[x % a.length]).join(""); };
 
 // une ligne peut avoir plusieurs incidents diffusés en même temps : « ligne:<l> » = liste d'identifiants (ordre d'arrivée)
@@ -224,7 +233,7 @@ async function diffusion(req, env, json, chemin) {
   if (!brut) return json({ erreur: "Diffusion introuvable" }, 404);
   const rec = JSON.parse(brut);
   if (req.method === "GET") return json({ maj: rec.maj, fin: rec.fin, visuel: rec.fin ? null : rec.visuel });
-  if (req.headers.get("X-Cle") !== rec.cle) return json({ erreur: "Clé de diffusion incorrecte" }, 403);
+  if (req.headers.get("X-Cle") !== rec.cle && !equipeOk(env, req)) return json({ erreur: "Clé de diffusion incorrecte" }, 403);
   if (req.method === "PUT") {
     try { rec.visuel = await lireCorps(); } catch (e) { return json({ erreur: e.message }, 400); }
     rec.maj = Date.now(); rec.fin = false;
@@ -268,12 +277,18 @@ export default {
     const cors = {
       "Access-Control-Allow-Origin": ORIGINES.includes(origin) ? origin : ORIGINES[0],
       "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, X-Cle",
+      "Access-Control-Allow-Headers": "Content-Type, X-Cle, X-Equipe",
       "Vary": "Origin"
     };
     if (req.method === "OPTIONS") return new Response(null, { headers: cors });
     const json = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
     const url = new URL(req.url);
+    if (url.pathname === "/equipe") {
+      if (!env.EQUIPE_CODE) return json({ erreur: "Code équipe non configuré sur le relais" }, 501);
+      if (!ORIGINES.includes(origin)) return json({ erreur: "Origine non autorisée" }, 403);
+      if (!equipeOk(env, req)) { await new Promise(r => setTimeout(r, 800)); return json({ erreur: "Code incorrect" }, 403); }
+      return json({ ok: true });
+    }
     if (url.pathname.startsWith("/diffusion")) return diffusion(req, env, json, url.pathname.replace(/\/$/, ""));
     if (url.pathname === "/alternative") {
       if (!env.PRIM_KEY) return json({ erreur: "Clé PRIM_KEY manquante dans les réglages du relais" }, 500);
