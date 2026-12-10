@@ -4160,6 +4160,22 @@ function drawArrowShape(a,b,color,lw){
   ctx.lineTo(b.x-Math.cos(ang)*hl-Math.cos(ang+Math.PI/2)*hw,b.y-Math.sin(ang)*hl-Math.sin(ang+Math.PI/2)*hw);
   ctx.closePath();ctx.fill();ctx.restore();
 }
+// flèche à main levée : corps lissé qui suit le tracé, pointe orientée selon la fin du tracé
+function drawArrowPath(P,color,lw){
+  if(P.length<=2){drawArrowShape(P[0],P[P.length-1],color,lw);return;}
+  const hl=lw*3.6,hw=lw*2.4,b=P[P.length-1];
+  let i=P.length-1,acc=0,a=P[i];
+  while(i>0){const q=P[i-1],d=Math.hypot(a.x-q.x,a.y-q.y);if(d>0&&acc+d>=hl){const t=(hl-acc)/d;a={x:a.x+(q.x-a.x)*t,y:a.y+(q.y-a.y)*t};break;}acc+=d;a=q;i--;}
+  const ang=Math.atan2(b.y-a.y,b.x-a.x),c=Math.cos(ang),sn=Math.sin(ang);
+  const bx=b.x-c*hl*0.9,by=b.y-sn*hl*0.9;
+  ctx.save();ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=lw;ctx.lineCap="round";ctx.lineJoin="round";
+  ctx.beginPath();ctx.moveTo(P[0].x,P[0].y);for(let k=1;k<i;k++)ctx.lineTo(P[k].x,P[k].y);ctx.lineTo(bx,by);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(b.x,b.y);
+  ctx.lineTo(b.x-c*hl-sn*hw,b.y-sn*hl+c*hw);ctx.lineTo(b.x-c*hl+sn*hw,b.y-sn*hl-c*hw);
+  ctx.closePath();ctx.fill();ctx.restore();
+}
+// lissage du tracé de la flèche (le tremblement de la main disparaît, les courbes restent)
+function smoothArrow(raw){const P=rdp(raw,14);return resample(chaikin(P,3),14);}
 function drawTrackShape(P,th){
   if(P.length<2)return;
   const R=resample(P,3);
@@ -4268,13 +4284,13 @@ function drawTextSticker(s){
 function drawDrawnSticker(s){
   if(s.k==="text"){drawTextSticker(s);return;}
   const P=s.pts.map(p=>({x:s.x+p[0]*s.w,y:s.y+p[1]*s.h}));
-  if(s.k==="arrow")drawArrowShape(P[0],P[P.length-1],s.color||"#E2001A",s.lw||18);
+  if(s.k==="arrow")drawArrowPath(P,s.color||"#E2001A",s.lw||18);
   else if(s.v===2)drawTrackBand(P,s.th||64);
   else drawTrackShape(P,s.th||46);
 }
 function drawDrawPreview(){
   if(!drawTool||!drawPts||drawPts.length<2)return;
-  if(drawTool==="arrow")drawArrowShape(drawPts[0],drawPts[drawPts.length-1],"#E2001A",18);
+  if(drawTool==="arrow")drawArrowPath(chaikin(drawPts,2),"#E2001A",18);
   else{ctx.save();ctx.strokeStyle="rgba(10,0,130,.55)";ctx.lineWidth=10;ctx.setLineDash([24,16]);ctx.lineCap="round";ctx.lineJoin="round";
     ctx.beginPath();drawPts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();ctx.restore();}
 }
@@ -4288,7 +4304,7 @@ function setDrawTool(t){
   document.body.classList.toggle("drawing",!!drawTool);
   ["dtArrow","dtTrack"].forEach(id=>$(id).setAttribute("aria-pressed",String(($(id).dataset.t)===drawTool)));
   $("drawHint").classList.toggle("hidden",!drawTool);
-  $("drawHintTxt").textContent=drawTool==="arrow"?"Tracez la flèche sur l'aperçu : appuyez au départ et glissez jusqu'à la pointe.":"Dessinez la voie sur l'aperçu avec le doigt ou la souris.";
+  $("drawHintTxt").textContent=drawTool==="arrow"?"Tracez la flèche librement sur l'aperçu (droite ou courbe) : la pointe se place là où vous relâchez.":"Dessinez la voie sur l'aperçu avec le doigt ou la souris.";
   if(drawTool){const d=$("dockBody");if(d.classList.contains("collapsed"))$("dockToggle").click();$("previewDock").scrollIntoView({behavior:"smooth",block:"start"});}
   scheduleDraw();
 }
@@ -4311,16 +4327,15 @@ els.canvas.addEventListener("pointermove",e=>{
   if(!drawTool||!drawPts)return;
   e.preventDefault();e.stopImmediatePropagation();
   const p=cvPt(e),l=drawPts[drawPts.length-1];
-  if(drawTool==="arrow"){drawPts=[drawPts[0],p];}
-  else if(Math.hypot(p.x-l.x,p.y-l.y)>10)drawPts.push(p);
+  if(Math.hypot(p.x-l.x,p.y-l.y)>(drawTool==="arrow"?6:10))drawPts.push(p);
   if(_raf)cancelAnimationFrame(_raf);_raf=requestAnimationFrame(()=>{_raf=null;draw();});
 },{capture:true});
 function endDraw(e){
   if(!drawTool||!drawPts)return;
   e.stopImmediatePropagation();
   const P=drawPts,t=drawTool;drawPts=null;
-  const a=P[0],b=P[P.length-1],len=Math.hypot(b.x-a.x,b.y-a.y);
-  if(t==="arrow"&&len>40)stickers.push(pathSticker("arrow",[a,b],60,{color:"#E2001A",lw:18}));
+  let len=0;for(let i=1;i<P.length;i++)len+=Math.hypot(P[i].x-P[i-1].x,P[i].y-P[i-1].y);
+  if(t==="arrow"&&len>40)stickers.push(pathSticker("arrow",P.length>2?smoothArrow(P):P,60,{color:"#E2001A",lw:18}));
   else if(t==="track_path"&&P.length>2){
     const C=cleanTrack(P);if(!C){toast("Tracé trop court : dessinez un peu plus.");draw();return;}
     stickers.push(pathSticker("track_path",C.pts,Math.ceil(C.th/2)+4,{th:C.th,v:2}));
