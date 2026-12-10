@@ -876,6 +876,9 @@
   .hm-head,.hm-row,.hm-cta,.hm-live,#home .about>summary{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
 
   /* ── Tablette ── */
+  /* bande bleue fixe sous la barre d'état (iPhone) : Safari reprend la couleur d'un élément fixé en haut
+     au lieu de poser un voile blanc ; hauteur nulle sur ordinateur */
+  .sb-tint{position:fixed;top:0;left:0;right:0;height:var(--sat);background:var(--night);z-index:90;pointer-events:none;}
   /* téléphone : l'accueil occupe tout l'écran, le bandeau s'étire et pousse les actions vers le bas */
   @media(max-width:599px){
     #home:not(.hidden){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;}
@@ -1139,6 +1142,7 @@
 </style>
 </head>
 <body>
+<div class="sb-tint" aria-hidden="true"></div>
 <a class="sr-only" href="#main">Aller au contenu</a>
 <div id="viewerBar" role="status" aria-live="polite"><a href="?direct" id="viewerBack" class="hidden">‹ Lignes</a><span class="dot"></span><span id="viewerTxt">Connexion…</span></div>
 <section id="directList" aria-labelledby="directTitle">
