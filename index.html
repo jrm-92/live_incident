@@ -734,9 +734,6 @@
   .dl-fi small{display:block;font-size:11px;color:#5b6478;margin-top:2px;}
   .dl-ok{font-size:12px;font-weight:700;color:#00A650;}
   .dl-card.offc{border-color:#F28E00;background:#fffaf2;}
-  .dl-stop{align-self:flex-start;margin-top:auto;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border:1.5px solid #E2001A;border-radius:999px;background:#fff;color:#c8102e;font:inherit;font-size:13px;font-weight:800;cursor:pointer;}
-  .dl-stop:disabled{opacity:.6;cursor:wait;}
-  @media(hover:hover){.dl-stop:not(:disabled):hover{background:#E2001A;color:#fff;}}
   #viewerMsg small{font-weight:600;font-size:15px;color:#5b6478;}
 
 
@@ -905,6 +902,23 @@
   @media(max-width:420px){.hm-team-form{padding-left:var(--hm-pad-x);}}
   @media(hover:hover){#home:not(.locked) .hm-team:not(.on) .hm-team-row:hover{background:var(--panel-2);}}
   .hm-team.on{display:none;}
+  /* diffusions en cours (gestion réservée aux personnes connectées) */
+  .hm-diffs{grid-column:1/-1;background:var(--hm-surface);border:1px solid var(--hm-border);border-radius:var(--hm-radius);box-shadow:var(--hm-shadow);overflow:hidden;}
+  .hm-diffs[hidden]{display:none;}
+  .hm-diffs-t{display:flex;align-items:center;gap:8px;margin:0;padding:12px var(--hm-pad-x) 10px;font-family:var(--title);font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--night);}
+  .hm-diffs-t i{width:9px;height:9px;border-radius:50%;background:#E2001A;animation:hmBlink 1.6s ease-in-out infinite;}
+  @keyframes hmBlink{50%{opacity:.3}}
+  .hm-dr{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:10px var(--hm-pad-x);border-top:1px solid var(--hm-border);}
+  .hm-dr-ln{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:800 14px/1 Arial,sans-serif;}
+  .hm-dr-ln img{width:34px;height:34px;display:block;}
+  .hm-dr-tx{flex:1 1 160px;min-width:0;}
+  .hm-dr-tx b{display:block;font-family:var(--title);font-size:15px;font-weight:700;color:var(--night);line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .hm-dr-tx small{display:block;margin-top:2px;font-size:12.5px;color:var(--muted);}
+  .hm-dr-acts{display:flex;gap:8px;flex:none;margin-left:auto;}
+  .hm-dr-btn{min-height:40px;padding:0 14px;border-radius:10px;border:1.5px solid var(--hm-border);background:#fff;color:var(--night);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;white-space:nowrap;}
+  .hm-dr-btn.stop{border-color:#f3b4bd;color:#c8102e;}
+  .hm-dr-btn:disabled{opacity:.6;cursor:wait;}
+  @media(hover:hover){.hm-dr-btn:not(:disabled):hover{border-color:var(--night);}.hm-dr-btn.stop:not(:disabled):hover{background:#E2001A;border-color:#E2001A;color:#fff;}}
   .hm-logout{grid-column:1/-1;justify-self:center;align-self:center;display:inline-flex;align-items:center;gap:8px;margin:4px auto 0;padding:10px 16px;border:0;border-radius:999px;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:700;cursor:pointer;}
   .hm-logout[hidden]{display:none;}
   .hm-logout svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;}
@@ -1272,6 +1286,10 @@
       <span class="hm-live-main"><span class="hm-ic live"><span class="live-dot" aria-hidden="true"></span></span><span class="hm-tx"><b>Consulter en direct</b><small>Incident en cours</small></span><svg class="hm-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>
       <span class="hm-live-st" id="hmLiveSt" hidden></span>
     </a>
+    <section class="hm-diffs" id="hmDiffs" hidden aria-labelledby="hmDiffsT">
+      <h2 class="hm-diffs-t" id="hmDiffsT"><i aria-hidden="true"></i>Diffusions en cours</h2>
+      <div id="hmDiffsList"></div>
+    </section>
     <div class="hm-team" id="hmTeam">
       <button class="hm-team-row" id="hmTeamBtn" type="button" aria-expanded="false" aria-controls="hmTeamForm">
         <span class="hm-ic team"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2.2"/><path class="lk-closed" d="M8 11V8a4 4 0 0 1 8 0v3"/><path class="lk-open" d="M8 11V8a4 4 0 0 1 7.6-1.8"/></svg></span>
@@ -3627,7 +3645,7 @@ const K_TEAM="li.equipe.v1";
 let PENDING_TAKE=null; /* lien « reprendre » ouvert avant connexion : exécuté juste après */
 function teamCode(){try{return localStorage.getItem("li.equipe.v1")||"";}catch(_){return "";}}
 function teamUI(){const on=!!teamCode(),c=$("hmTeam");if(!c)return;c.classList.toggle("on",on);
-  els.home.classList.toggle("locked",!on);$("hmLogout").hidden=!on;
+  els.home.classList.toggle("locked",!on);$("hmLogout").hidden=!on;if(!on)homeDiffs([]);else if(typeof homeLive==="function")setTimeout(homeLive,0);
   if(on){c.classList.remove("open");$("hmTeamForm").hidden=true;$("hmTeamBtn").setAttribute("aria-expanded","false");}
   else{c.classList.add("open");$("hmTeamForm").hidden=false;$("hmTeamBtn").setAttribute("aria-expanded","true");}
   $("hmTeamT").textContent=on?"Connecté · vous avez la main":"Connexion";
@@ -3748,15 +3766,6 @@ async function directList(){
           const f=infoFin(pp.fin);if(f)it.appendChild(el("small",null,f));fil.appendChild(it);});
         else fil.appendChild(el("div","dl-ok","✓ Trafic normal (info officielle)"));}
       a.appendChild(fil);
-      // personne connectée : arrêt direct de la diffusion de la ligne (sans ouvrir l'outil)
-      if(inc&&teamCode()){const bt=el("button","dl-stop",nInc>1?"■ Arrêter les "+nInc+" diffusions":"■ Arrêter la diffusion");bt.type="button";
-        bt.addEventListener("click",async ev=>{ev.preventDefault();ev.stopPropagation();
-          const ids=(Array.isArray(inc.items)&&inc.items.length?inc.items.map(x=>x.id):[inc.id]).filter(Boolean);
-          if(!ids.length||!confirm("Arrêter "+(ids.length>1?"les "+ids.length+" diffusions":"la diffusion")+" de la ligne "+id+" ?\nLes écrans afficheront « Diffusion terminée ».")) return;
-          bt.disabled=true;bt.textContent="Arrêt…";let ko=0;
-          for(const did of ids){try{const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/diffusion/"+encodeURIComponent(did),{method:"DELETE",headers:{"X-Equipe":teamCode()}});if(!r.ok&&r.status!==404)ko++;}catch(_){ko++;}}
-          if(ko){bt.disabled=false;bt.textContent="⚠ Échec, réessayer";}else poll();});
-        a.appendChild(bt);}
       grid.appendChild(a);});};
   infoStart(()=>draw(last));
   draw(null);
@@ -3774,13 +3783,33 @@ async function homeLive(){
     const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/direct",{cache:"no-store"});const d=await r.json();if(!r.ok||d.erreur)throw new Error();
     const ids=LINE_ORDER.filter(k=>d.lignes&&d.lignes[k]&&diffActive(d.lignes[k].maj));
     const n=ids.reduce((t,k)=>t+(d.lignes[k].n||1),0);
+    homeDiffs(ids.flatMap(k=>{const L=d.lignes[k];return (Array.isArray(L.items)&&L.items.length?L.items:[{id:L.id,maj:L.maj,titre:L.titre}]).filter(x=>x.id&&diffActive(x.maj)).map(x=>Object.assign({ligne:k},x));}));
     if(!n){box.hidden=true;box.innerHTML="";return;}
     box.innerHTML="";box.className="hm-live-st alert";
     box.insertAdjacentHTML("beforeend",n?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.4v.1"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>');
     box.appendChild(el("span",null,n?(n>1?n+" incidents diffusés":"1 incident diffusé"):"Aucun incident diffusé"));
     if(!n)box.appendChild(el("span","t","mis à jour "+hhmmss(Date.now()).slice(0,5)));
     box.hidden=false;
-  }catch(e){box.hidden=true;}
+  }catch(e){box.hidden=true;homeDiffs([]);}
+}
+function homeDiffs(list){
+  const sec=$("hmDiffs"),ul=$("hmDiffsList");if(!sec)return;
+  if(!teamCode()||!list.length){sec.hidden=true;ul.innerHTML="";return;}
+  ul.innerHTML="";
+  list.forEach(x=>{const row=el("div","hm-dr"),L=LINES[x.ligne]||{color:"#888"};
+    const ln=el("span","hm-dr-ln");if(LINE_LOGOS[x.ligne]){const im=el("img");im.src=LINE_LOGOS[x.ligne];im.alt="Ligne "+x.ligne;ln.appendChild(im);}else{ln.textContent=x.ligne;ln.style.background=L.color;ln.style.color=inkOn(L.color);}
+    const tx=el("span","hm-dr-tx");tx.appendChild(el("b",null,x.titre||"Incident"));tx.appendChild(el("small",null,"Ligne "+x.ligne+" · mis à jour à "+hhmmss(x.maj).slice(0,5)));
+    const acts=el("span","hm-dr-acts"),ed=el("button","hm-dr-btn","✏ Modifier"),st=el("button","hm-dr-btn stop","■ Arrêter");ed.type=st.type="button";
+    ed.addEventListener("click",()=>diffTakeover(x.id,""));
+    st.addEventListener("click",async()=>{
+      if(!confirm("Arrêter la diffusion « "+(x.titre||"Incident")+" » (ligne "+x.ligne+") ?\nLes écrans afficheront « Diffusion terminée ».")) return;
+      st.disabled=ed.disabled=true;st.textContent="Arrêt…";
+      try{const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/diffusion/"+encodeURIComponent(x.id),{method:"DELETE",headers:{"X-Equipe":teamCode()}});
+        if(!r.ok&&r.status!==404){const e=await r.json().catch(()=>({}));throw new Error(e.erreur||("HTTP "+r.status));}
+        toast("Diffusion arrêtée.");homeLive();}
+      catch(e){st.disabled=ed.disabled=false;st.textContent="■ Arrêter";toast("Arrêt impossible : "+e.message);}});
+    acts.appendChild(ed);acts.appendChild(st);row.appendChild(ln);row.appendChild(tx);row.appendChild(acts);ul.appendChild(row);});
+  sec.hidden=false;
 }
 setInterval(homeLive,60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)homeLive();});
