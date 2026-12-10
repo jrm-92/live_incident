@@ -3996,6 +3996,14 @@ function drawStickers(){
     if(isDrawn(s.k)){drawDrawnSticker(s);}
     else if(MANSIG[s.k]){drawManSig(ctx,s.x,s.y,s.w,s.h,s.k,s.st||MANSIG[s.k].st[0][0],s.lit);}
     else if(s.k==="quai"){drawQuai(s);}
+    else if(s.k==="sp_clignotant"){
+      // indicateur SP : plaque bleu foncé (comme les plaques SP du plan), « SP » blanc clignotant (toujours allumé à l'export)
+      const {x,y,w,h}=s,r=Math.min(w,h)*0.08;ctx.save();
+      rrect(x,y,w,h,r);ctx.fillStyle="#0A0082";ctx.fill();
+      let fs=h*0.62;ctx.font=`900 ${fs}px Lato, Arial`;const tw=ctx.measureText("SP").width;if(tw>w*0.8){fs*=w*0.8/tw;ctx.font=`900 ${fs}px Lato, Arial`;}
+      ctx.fillStyle=(exporting||BLINK_ON)?"#fff":"rgba(255,255,255,.16)";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("SP",x+w/2,y+h/2+fs*0.04);
+      ctx.restore();
+    }
     else if(s.k==="tiv_jc15"){
       // TIV JC : panneau jaune/noir coupé en diagonale, « JC » en noir, vitesse en blanc (modifiable)
       const t=(s.txt==null?EDIT_TXT[s.k]:s.txt).toString().trim()||" ",{x,y,w,h}=s;
@@ -4659,7 +4667,7 @@ const SEP_RE=/\s*(↔|→|←)\s*/;
 function splitSep(l){const parts=l.split(SEP_RE);const names=[],seps=[];parts.forEach((x,i)=>i%2?seps.push(x):names.push(x.trim()));return{names,seps};}
 let _dragHover=null,_titleDrag=null;
 var BLINK_ON=true;
-setInterval(()=>{BLINK_ON=!BLINK_ON;if(typeof els!=="undefined"&&els.type&&(els.type.value==="Interruption de trafic"||els.type.value==="Circuit des avertisseurs d'alarmes HS"||(typeof titleRich!=="undefined"&&Array.isArray(titleRich)&&titleRich.some(p=>p.some(x=>x.ico==="alert")))||(typeof stickers!=="undefined"&&stickers.some(x=>x.k==="lant"&&x.st==="jauneclig")))&&(view==="app"||(typeof VIEWER!=="undefined"&&VIEWER)))scheduleDraw();},800);
+setInterval(()=>{BLINK_ON=!BLINK_ON;if(typeof els!=="undefined"&&els.type&&(els.type.value==="Interruption de trafic"||els.type.value==="Circuit des avertisseurs d'alarmes HS"||(typeof titleRich!=="undefined"&&Array.isArray(titleRich)&&titleRich.some(p=>p.some(x=>x.ico==="alert")))||(typeof stickers!=="undefined"&&stickers.some(x=>(x.k==="lant"&&x.st==="jauneclig")||x.k==="sp_clignotant")))&&(view==="app"||(typeof VIEWER!=="undefined"&&VIEWER)))scheduleDraw();},800);
 function drawTitleBlock(paras,yB,ts,maxW,measure){
   // 1re(s) ligne(s) : texte mis en forme (rouge, majuscules par défaut, pictos) ; lignes « A ↔ B » : « Entre [plaque] et [plaque] » ; dernière ligne « Voie … »
   const plain=p=>p.map(x=>x.t).join("").replace(/\s+/g," ").trim();
