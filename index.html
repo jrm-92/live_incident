@@ -661,11 +661,6 @@
   .diff-act{min-height:52px;font-size:14.5px;font-weight:800;color:var(--night);justify-content:center;gap:6px;}
   .diff-act.danger-ghost{color:#c8102e;}
   .diff-gen{margin:10px 0 0;font-size:12.5px;}
-  .diff-team{display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--panel-2);}
-  .diff-team-ic{font-size:20px;flex:none;}
-  .diff-team-tx{flex:1;min-width:0;font-size:12.5px;line-height:1.35;color:var(--muted);}
-  .diff-team.on .diff-team-tx{color:var(--ok);font-weight:700;}
-  .diff-team .btn{flex:none;}
   #resSeg small{display:block;font-size:11px;font-weight:600;opacity:.75;}
   #resSeg button{min-height:48px;line-height:1.15;}
   .diff-mgr{margin-top:12px;padding:10px 12px;border:1px dashed var(--border-strong);border-radius:10px;background:var(--panel-2);}
@@ -880,6 +875,31 @@
   #home .about[open]{background:var(--hm-surface);box-shadow:var(--hm-shadow);}
   #home .about[open]>summary{border-radius:var(--hm-radius) var(--hm-radius) 0 0;border-bottom:1px solid var(--hm-border);}
 
+  /* connexion équipe : carte discrète ; une fois connecté, elle passe en turquoise */
+  .hm-team{border:1px solid var(--hm-border);border-radius:var(--hm-radius);background:var(--hm-surface);box-shadow:var(--hm-shadow);overflow:hidden;transition:background var(--hm-dur),border-color var(--hm-dur);}
+  .hm-team-row{display:flex;align-items:center;gap:var(--hm-ic-gap);width:100%;min-height:64px;padding:8px var(--hm-pad-x);background:none;border:0;color:var(--ink);text-align:left;cursor:pointer;font:inherit;}
+  .hm-team-row .hm-tx small{text-wrap:balance;}
+  .hm-ic.team .lk-open{display:none;}
+  .hm-team.on .hm-ic.team .lk-open{display:inline;}
+  .hm-team.on .hm-ic.team .lk-closed{display:none;}
+  .hm-team-act{flex:none;padding:8px 14px;border-radius:999px;background:var(--night);color:#fff;font-size:13px;font-weight:800;line-height:1;white-space:nowrap;transition:background var(--hm-dur);}
+  .hm-team.open .hm-team-act{background:var(--hm-ic-bg);color:var(--night);}
+  .hm-team.on{background:#e8f7f3;border-color:#a3dccf;}
+  .hm-team.on .hm-ic.team{background:var(--teal);color:#fff;}
+  .hm-team.on .hm-tx b{color:#00715f;}
+  .hm-team.on .hm-team-act{background:transparent;color:var(--muted);border:1px solid #a3dccf;font-weight:700;}
+  .hm-team-form{display:flex;gap:8px;padding:0 var(--hm-pad-x) 14px calc(var(--hm-pad-x) + var(--hm-ic) + var(--hm-ic-gap));}
+  .hm-team-form[hidden]{display:none;}
+  .hm-team-form input{flex:1;min-width:0;height:46px;padding:0 14px;border:1.5px solid var(--hm-border);border-radius:12px;background:#fff;color:var(--ink);font:inherit;font-size:16px;letter-spacing:.06em;}
+  .hm-team-form input:focus{outline:none;border-color:var(--night);box-shadow:0 0 0 3px rgba(10,0,130,.12);}
+  .hm-team-form.err input{border-color:#E2001A;animation:hmShake .3s;}
+  @keyframes hmShake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .hm-team-go{flex:none;height:46px;padding:0 18px;border:0;border-radius:12px;background:var(--teal);color:#fff;font:inherit;font-weight:800;cursor:pointer;}
+  .hm-team-go:disabled{opacity:.6;cursor:wait;}
+  .hm-team-row:focus-visible{outline:3px solid var(--hm-focus);outline-offset:-3px;}
+  @media(max-width:420px){.hm-team-form{padding-left:var(--hm-pad-x);}}
+  @media(hover:hover){.hm-team:not(.on) .hm-team-row:hover{background:var(--panel-2);}}
+
   /* focus clavier visible (jaune RATP), dessiné à l'intérieur des cartes pour ne pas être rogné */
   .hm-cta:focus-visible,.hm-live:focus-visible{outline:3px solid var(--hm-focus);outline-offset:3px;}
   .hm-row:focus-visible,#home .about>summary:focus-visible{outline:3px solid var(--hm-focus);outline-offset:-3px;}
@@ -894,7 +914,7 @@
     .hm-row:hover .hm-chev,.hm-live:hover .hm-chev{transform:translateX(2px);stroke:var(--night);}
     #home .about>summary:hover{background:rgba(10,0,130,.035);}
   }
-  .hm-head,.hm-row,.hm-cta,.hm-live,#home .about>summary{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+  .hm-head,.hm-row,.hm-cta,.hm-live,.hm-team-row,#home .about>summary{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
 
   /* ── Tablette ── */
   /* bande bleue fixe sous la barre d'état (iPhone) : Safari reprend la couleur d'un élément fixé en haut
@@ -944,7 +964,7 @@
     .hm-group{display:contents;}
     .hm-row{background:var(--hm-surface);border:1px solid var(--hm-border);border-radius:var(--hm-radius);box-shadow:var(--hm-shadow);transition:background var(--hm-dur),border-color var(--hm-dur),box-shadow var(--hm-dur);}
     .hm-row+.hm-row::before{display:none;}
-    #home .about{grid-column:1/-1;}
+    #home .about,.hm-team{grid-column:1/-1;}
     .hm-ic{border-radius:12px;}
   }
 
@@ -1235,6 +1255,18 @@
       <span class="hm-live-main"><span class="hm-ic live"><span class="live-dot" aria-hidden="true"></span></span><span class="hm-tx"><b>Consulter en direct</b><small>Incident en cours</small></span><svg class="hm-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>
       <span class="hm-live-st" id="hmLiveSt" hidden></span>
     </a>
+    <div class="hm-team" id="hmTeam">
+      <button class="hm-team-row" id="hmTeamBtn" type="button" aria-expanded="false" aria-controls="hmTeamForm">
+        <span class="hm-ic team"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2.2"/><path class="lk-closed" d="M8 11V8a4 4 0 0 1 8 0v3"/><path class="lk-open" d="M8 11V8a4 4 0 0 1 7.6-1.8"/></svg></span>
+        <span class="hm-tx"><b id="hmTeamT">Connexion équipe</b><small id="hmTeamS">Entrez le code pour avoir la main sur les diffusions</small></span>
+        <span class="hm-team-act" id="hmTeamAct">Se connecter</span>
+      </button>
+      <form class="hm-team-form" id="hmTeamForm" hidden>
+        <input type="text" name="username" value="equipe" autocomplete="username" hidden aria-hidden="true" tabindex="-1">
+        <input type="password" id="hmTeamIn" placeholder="Code de connexion" autocomplete="current-password" aria-label="Code de connexion" enterkeyhint="go">
+        <button type="submit" class="hm-team-go" id="hmTeamGo">Valider</button>
+      </form>
+    </div>
     <details class="about" id="about">
       <summary><span class="hm-ic info" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg></span><span class="about-q">Qu'est-ce que Live Incident&nbsp;?</span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></summary>
       <div class="about-body">
@@ -1554,11 +1586,6 @@
             <p class="note diff-gen" id="diffGeneral"></p>
             <input type="text" id="diffUrl" readonly hidden aria-hidden="true" tabindex="-1">
             <input type="text" id="diffMgrUrl" readonly hidden aria-hidden="true" tabindex="-1">
-          </div>
-          <div class="diff-team" id="diffTeam">
-            <span class="diff-team-ic" aria-hidden="true">👥</span>
-            <span class="diff-team-tx" id="diffTeamTx">Code équipe : permet de modifier ou d'arrêter une diffusion depuis un autre appareil.</span>
-            <button class="btn small" id="diffTeamBtn" type="button">Entrer le code</button>
           </div>
         </div>
       </div>
@@ -3581,18 +3608,27 @@ document.querySelectorAll("#resSeg button").forEach(b=>b.addEventListener("click
 // ── Code équipe : toute personne qui l'a saisi peut modifier ou arrêter n'importe quelle diffusion ──
 const K_TEAM="li.equipe.v1";
 function teamCode(){try{return localStorage.getItem("li.equipe.v1")||"";}catch(_){return "";}}
-function teamUI(){const on=!!teamCode();$("diffTeam").classList.toggle("on",on);
-  $("diffTeamTx").textContent=on?"Code équipe actif sur cet appareil. Pour reprendre une diffusion : « Consulter en direct » → ligne → ✏ Modifier.":"Code équipe : permet de modifier ou d'arrêter une diffusion depuis un autre appareil.";
-  $("diffTeamBtn").textContent=on?"Retirer":"Entrer le code";}
-$("diffTeamBtn").addEventListener("click",async()=>{
-  if(teamCode()){if(confirm("Retirer le code équipe de cet appareil ?")){try{localStorage.removeItem(K_TEAM);}catch(_){}teamUI();}return;}
-  const c=(prompt("Code équipe (demandez-le au responsable de l'outil) :")||"").trim();if(!c)return;
+function teamUI(){const on=!!teamCode(),c=$("hmTeam");if(!c)return;c.classList.toggle("on",on);
+  if(on){c.classList.remove("open");$("hmTeamForm").hidden=true;$("hmTeamBtn").setAttribute("aria-expanded","false");}
+  $("hmTeamT").textContent=on?"Connecté · vous avez la main":"Connexion équipe";
+  $("hmTeamS").textContent=on?"Reprenez, modifiez ou arrêtez les diffusions en cours (« Consulter en direct » → ✏ Modifier)":"Entrez le code pour avoir la main sur les diffusions";
+  $("hmTeamAct").textContent=on?"Se déconnecter":(c.classList.contains("open")?"Annuler":"Se connecter");}
+$("hmTeamBtn").addEventListener("click",()=>{
+  if(teamCode()){if(confirm("Se déconnecter sur cet appareil ?")){try{localStorage.removeItem(K_TEAM);}catch(_){}teamUI();toast("Déconnecté.");}return;}
+  const c=$("hmTeam"),open=!c.classList.contains("open");c.classList.toggle("open",open);$("hmTeamForm").hidden=!open;
+  $("hmTeamBtn").setAttribute("aria-expanded",String(open));teamUI();if(open)setTimeout(()=>$("hmTeamIn").focus(),30);
+});
+$("hmTeamForm").addEventListener("submit",async ev=>{
+  ev.preventDefault();const f=$("hmTeamForm"),inp=$("hmTeamIn"),go=$("hmTeamGo"),c=inp.value.trim();
+  f.classList.remove("err");if(!c){inp.focus();return;}
   if(!RELAIS_PRIM){toast("Le relais n'est pas configuré.");return;}
+  go.disabled=true;go.textContent="…";
   try{const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/equipe",{headers:{"X-Equipe":c},cache:"no-store"});const d=await r.json().catch(()=>({}));
-    if(r.status===501)throw new Error("le code équipe n'est pas encore activé sur le relais");
+    if(r.status===501)throw new Error("la connexion n'est pas encore activée sur le relais");
     if(!r.ok||!d.ok)throw new Error(d.erreur||"code incorrect");
-    try{localStorage.setItem(K_TEAM,c);}catch(_){}teamUI();toast("Code équipe enregistré sur cet appareil.");}
-  catch(e){toast("Code refusé : "+e.message);}
+    try{localStorage.setItem(K_TEAM,c);}catch(_){}inp.value="";teamUI();toast("Connecté : vous avez la main.");}
+  catch(e){void f.offsetWidth;f.classList.add("err");toast("Code refusé : "+e.message);inp.select();}
+  finally{go.disabled=false;go.textContent="Valider";}
 });
 $("viewerEdit").addEventListener("click",()=>{const id=viewerCurId();if(id)location.href=location.pathname+"?reprendre="+encodeURIComponent(id);});
 // ── page de consultation ──
@@ -3726,7 +3762,7 @@ function initApp(){
    const g=q.get("gerer"),gk=location.hash.slice(1);
    const rp=q.get("reprendre");
    if(g&&/^[a-z0-9]{6,20}$/.test(g)&&/^[A-Za-z0-9_-]{8,64}$/.test(gk))diffTakeover(g,gk);
-   else if(rp&&/^[a-z0-9]{6,20}$/.test(rp)){if(teamCode())diffTakeover(rp,"");else toast("Entrez d'abord le code équipe (étape Diffusion).");}
+   else if(rp&&/^[a-z0-9]{6,20}$/.test(rp)){if(teamCode())diffTakeover(rp,"");else toast("Connectez-vous d'abord avec le code (page d'accueil).");}
    else if(v&&/^[a-z0-9]{6,20}$/.test(v))startViewer(v);
    else if(dl&&LINES[dl])startDirectLine(dl);
    else if(q.has("direct"))directList();}
