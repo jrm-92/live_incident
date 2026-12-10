@@ -4814,7 +4814,7 @@ function annonceCols(){
 function bottomMargin(){return (typeof LIVE!=="undefined"&&LIVE.on&&LIVE.data?64:40)*SCALE;}
 function drawDirBlock(y0,opt){
   let cols=annonceCols();
-  if(cols){cols.forEach(c=>{if(!ANN_ON)c.runs=null;if(!(ALTS&&ALTS.blocs))c.reports=[];});cols=cols.filter(c=>c.runs||c.term||(c.reports&&c.reports.length));if(!cols.length)cols=null;}
+  if(cols){cols.forEach(c=>{if(!ANN_ON)c.runs=null;if(!(ALTS&&ALTS.blocs))c.reports=[];});cols=cols.filter(c=>c.runs||(c.term&&(ALT_ON||(ALTS&&ALTS.blocs)))||(c.reports&&c.reports.length));if(!cols.length)cols=null;}
   if(!cols){ // annonce masquée : reports seuls (si présents)
     if(!(ALTS&&ALTS.blocs&&ALTS.blocs.length))return null;
     const bl=ALTS.blocs[0],{lo,hi}=sensNoms(),flip=!!LINES[currentLineId].forkLeft;
