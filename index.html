@@ -3048,7 +3048,8 @@ let lastAutoTitle="";
 function autoTitle(){
   const m=curModel();
   if(m&&m.defTitle)return m.defTitle;
-  if(m&&(m.kind==="closed"||m.kind==="served"))return selectedStations.size?((m.kind==="closed"&&selectedStations.size===1)?"Station fermée":"Stations fermées"):"";
+  if(m&&m.kind==="served")return selectedStations.size?(selectedStations.size===1?"Station desservie":"Stations desservies"):"";
+  if(m&&m.kind==="closed")return selectedStations.size?(selectedStations.size===1?"Station fermée":"Stations fermées"):"";
   if(!m||m.kind!=="traffic"||selectedStations.size<2)return "";
   const head=m.v==="Interruption de trafic"?"Trafic interrompu":m.label;
   const tv=effVoie(),arr=tv==="1"?" → ":tv==="2"?" ← ":" ↔ ";
