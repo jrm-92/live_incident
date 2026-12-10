@@ -899,6 +899,12 @@
   .hm-team-row:focus-visible{outline:3px solid var(--hm-focus);outline-offset:-3px;}
   @media(max-width:420px){.hm-team-form{padding-left:var(--hm-pad-x);}}
   @media(hover:hover){#home:not(.locked) .hm-team:not(.on) .hm-team-row:hover{background:var(--panel-2);}}
+  .hm-team.on{display:none;}
+  .hm-logout{grid-column:1/-1;justify-self:center;align-self:center;display:inline-flex;align-items:center;gap:8px;margin:4px auto 0;padding:10px 16px;border:0;border-radius:999px;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:700;cursor:pointer;}
+  .hm-logout[hidden]{display:none;}
+  .hm-logout svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;}
+  .hm-logout:focus-visible{outline:3px solid var(--hm-focus);outline-offset:2px;}
+  @media(hover:hover){.hm-logout:hover{color:var(--night);background:rgba(10,0,130,.05);}}
   /* outil verrouillé tant que le code de connexion n'a pas été saisi : seule la carte de connexion reste */
   #home.locked .hm-body>:not(.hm-team){display:none !important;}
   #home.locked .hm-team{grid-column:1/-1;justify-self:center;width:100%;max-width:520px;margin:0 auto;box-shadow:0 4px 18px rgba(10,0,130,.10);}
@@ -1428,6 +1434,7 @@
         <p class="about-p about-todo">Cette partie sera complétée lorsque l'outil sera finalisé.</p>
       </div>
     </details>
+    <button class="hm-logout" id="hmLogout" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg>Se déconnecter</button>
   </div>
 </section>
 
@@ -3617,7 +3624,7 @@ const K_TEAM="li.equipe.v1";
 let PENDING_TAKE=null; /* lien « reprendre » ouvert avant connexion : exécuté juste après */
 function teamCode(){try{return localStorage.getItem("li.equipe.v1")||"";}catch(_){return "";}}
 function teamUI(){const on=!!teamCode(),c=$("hmTeam");if(!c)return;c.classList.toggle("on",on);
-  els.home.classList.toggle("locked",!on);
+  els.home.classList.toggle("locked",!on);$("hmLogout").hidden=!on;
   if(on){c.classList.remove("open");$("hmTeamForm").hidden=true;$("hmTeamBtn").setAttribute("aria-expanded","false");}
   else{c.classList.add("open");$("hmTeamForm").hidden=false;$("hmTeamBtn").setAttribute("aria-expanded","true");}
   $("hmTeamT").textContent=on?"Connecté · vous avez la main":"Connexion";
@@ -3629,6 +3636,7 @@ $("hmTeamBtn").addEventListener("click",()=>{
   const c=$("hmTeam"),open=!c.classList.contains("open");c.classList.toggle("open",open);$("hmTeamForm").hidden=!open;
   $("hmTeamBtn").setAttribute("aria-expanded",String(open));teamUI();if(open)setTimeout(()=>$("hmTeamIn").focus(),30);
 });
+$("hmLogout").addEventListener("click",()=>{if(!confirm("Se déconnecter sur cet appareil ?"))return;try{localStorage.removeItem(K_TEAM);}catch(_){}teamUI();window.scrollTo(0,0);toast("Déconnecté.");});
 $("hmTeamForm").addEventListener("submit",async ev=>{
   ev.preventDefault();const f=$("hmTeamForm"),inp=$("hmTeamIn"),go=$("hmTeamGo"),c=inp.value.trim();
   f.classList.remove("err");if(!c){inp.focus();return;}
@@ -3757,8 +3765,7 @@ async function homeLive(){
     box.innerHTML="";box.className="hm-live-st alert";
     box.insertAdjacentHTML("beforeend",n?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.4v.1"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>');
     box.appendChild(el("span",null,n?(n>1?n+" incidents diffusés":"1 incident diffusé"):"Aucun incident diffusé"));
-    if(n){const ls=el("span","hm-lines");ids.forEach(k=>{let b;if(LINE_LOGOS[k]){b=el("img");b.src=LINE_LOGOS[k];b.alt="Ligne "+k;}else{b=el("i",null,k);b.style.background=LINES[k].color;b.style.color=inkOn(LINES[k].color);b.setAttribute("aria-label","Ligne "+k);}ls.appendChild(b);});box.appendChild(ls);}
-    else box.appendChild(el("span","t","mis à jour "+hhmmss(Date.now()).slice(0,5)));
+    if(!n)box.appendChild(el("span","t","mis à jour "+hhmmss(Date.now()).slice(0,5)));
     box.hidden=false;
   }catch(e){box.hidden=true;}
 }
