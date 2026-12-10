@@ -650,7 +650,9 @@
   .diff-link input{flex:1;min-width:0;font-size:13px;padding:8px 10px;}
   .diff-status{font-size:13px;color:var(--ok);font-weight:700;margin:0 0 8px;}
   .diff-status.err{color:#E2001A;}
-  .diff-go{min-height:54px;font-size:16px;font-weight:800;}
+  .diff-sw{margin:0 0 12px;}
+  .diff-sw.busy{opacity:.6;pointer-events:none;}
+  .ed-logout{display:flex;width:fit-content;margin:22px auto 0;}
   .diff-live{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#e2f5ea;border:1px solid #bfe6cf;color:#0b6b3f;}
   .diff-live i{width:10px;height:10px;border-radius:50%;background:#00a650;box-shadow:0 0 0 0 rgba(0,166,80,.5);animation:diffPulse 1.6s ease-out infinite;}
   @keyframes diffPulse{to{box-shadow:0 0 0 8px rgba(0,166,80,0)}}
@@ -1584,23 +1586,19 @@
         <div class="msg hidden" id="exportMsg" role="status" aria-live="polite"></div>
         <div class="diff-zone">
           <h2 class="sec">Diffusion en direct</h2>
-          <div id="diffOff">
-            <p class="note" style="margin-top:0">Un lien qui se met à jour tout seul, à ouvrir sur téléphone, tablette ou écran.</p>
-            <button class="btn primary diff-go" id="diffStart" type="button"><span aria-hidden="true">📡</span> Diffuser en direct</button>
-          </div>
+          <label class="live-sw diff-sw" id="diffSwRow"><span class="opt-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg><i class="opt-dot"></i></span><span class="live-sw-txt"><b>Diffuser en direct</b><small id="diffSwSub">Un lien qui se met à jour tout seul, pour téléphone, tablette ou écran</small></span>
+            <input type="checkbox" id="diffSw" role="switch" autocomplete="off" aria-label="Diffuser en direct"><span class="live-sw-ui" aria-hidden="true"></span></label>
           <div class="diff-on hidden" id="diffOn">
             <div class="diff-live"><i aria-hidden="true"></i><b>En direct</b><span class="diff-status" id="diffStatus" role="status" aria-live="polite"></span></div>
             <div class="diff-acts">
               <button class="btn diff-act" id="diffCopy" type="button"><span aria-hidden="true">🔗</span> Copier le lien</button>
               <button class="btn diff-act" id="diffOpen" type="button"><span aria-hidden="true">↗</span> Ouvrir</button>
-              <button class="btn diff-act" id="diffMgrCopy" type="button"><span aria-hidden="true">🤝</span> Passer la main</button>
-              <button class="btn diff-act danger-ghost" id="diffStop" type="button"><span aria-hidden="true">■</span> Arrêter</button>
             </div>
             <p class="note diff-gen" id="diffGeneral"></p>
             <input type="text" id="diffUrl" readonly hidden aria-hidden="true" tabindex="-1">
-            <input type="text" id="diffMgrUrl" readonly hidden aria-hidden="true" tabindex="-1">
           </div>
         </div>
+        <button class="hm-logout ed-logout" id="edLogout" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg>Se déconnecter</button>
       </div>
 
       <div class="stepnav hidden" id="stepnav">
@@ -3544,8 +3542,9 @@ const diffMgrLink=d=>location.origin+location.pathname+"?gerer="+d.id+"#"+d.cle;
 let diffMine=0; // heure de la dernière mise à jour envoyée par ce poste
 function diffPayload(){const v=snapshot();delete v.diff;v.step=4;return JSON.stringify({visuel:v});}
 function diffUI(msg,err){
-  const on=!!DIFF;$("diffOff").classList.toggle("hidden",on);$("diffOn").classList.toggle("hidden",!on);$("diffMgrCopy").classList.toggle("hidden",!(DIFF&&DIFF.cle));
-  if(on){$("diffUrl").value=diffLink(DIFF.id);$("diffMgrUrl").value=DIFF.cle?diffMgrLink(DIFF):"";$("diffGeneral").textContent="Visible aussi dans « Consulter en direct » → ligne "+currentLineId+".";}
+  const on=!!DIFF;$("diffSw").checked=on;$("diffOn").classList.toggle("hidden",!on);
+  $("diffSwSub").textContent=on?"Activé : les écrans suivent ce visuel. Désactivez pour arrêter.":"Un lien qui se met à jour tout seul, pour téléphone, tablette ou écran";
+  if(on){$("diffUrl").value=diffLink(DIFF.id);$("diffGeneral").textContent="Visible aussi dans « Consulter en direct » → ligne "+currentLineId+".";}
   if(msg!==undefined){const st=$("diffStatus");st.textContent=msg;st.classList.toggle("err",!!err);}
 }
 async function diffCall(method,path,body){
@@ -3556,10 +3555,10 @@ async function diffCall(method,path,body){
 }
 async function diffStart(){
   if(!RELAIS_PRIM){toast("Le relais n'est pas configuré.");return;}
-  $("diffStart").disabled=true;
+  $("diffSwRow").classList.add("busy");
   try{const d=await diffCall("POST","/diffusion",diffPayload());DIFF={id:d.id,cle:d.cle};diffMine=Date.now();touchDraft();clearTimeout(diffT);flushDraft();diffUI("✓ Diffusion active — à jour à "+hhmmss(Date.now()));}
   catch(e){toast("Diffusion impossible : "+e.message);}
-  finally{$("diffStart").disabled=false;}
+  finally{$("diffSwRow").classList.remove("busy");diffUI();}
 }
 function diffSchedule(){if(!DIFF||VIEWER)return;clearTimeout(diffT);diffUI("Modification en attente d'envoi…");diffT=setTimeout(diffPush,2500);}
 // état de la diffusion sur le relais (arrêtée ou modifiée depuis un autre poste ?)
@@ -3579,11 +3578,14 @@ async function diffPush(heartbeat){
   finally{diffBusy=false;if(diffAgain){diffAgain=false;diffPush();}}
 }
 async function diffStop(){
-  if(!DIFF)return;if(!confirm("Arrêter la diffusion ? Les écrans afficheront « Diffusion terminée ».")) return;
+  if(!DIFF)return;if(!confirm("Arrêter la diffusion ? Les écrans afficheront « Diffusion terminée ».")){diffUI();return;}
   try{await diffCall("DELETE","/diffusion/"+DIFF.id);}catch(e){toast("Arrêt : "+e.message);}
   DIFF=null;diffUI("");touchDraft();flushDraft();
 }
-$("diffStart").addEventListener("click",diffStart);
+$("diffSw").addEventListener("change",()=>{if($("diffSw").checked){if(!DIFF)diffStart();}else if(DIFF)diffStop();});
+$("edLogout").addEventListener("click",()=>{
+  if(!confirm("Se déconnecter sur cet appareil ?"+(DIFF?" La diffusion en cours continue sur les écrans.":"")))return;
+  try{localStorage.removeItem(K_TEAM);}catch(_){}teamUI();goHome();toast("Déconnecté.");});
 // une diffusion sans mise à jour depuis plus de 12 h est considérée comme terminée (évite les incidents « fantômes »)
 const DIFF_MAX_AGE=12*3600*1000;
 // brouillon supprimé : sa diffusion en direct est arrêtée (elle disparaît des écrans)
@@ -3612,9 +3614,7 @@ async function diffTakeover(id,cle){
     toast("Diffusion ouverte sur ce poste : vous pouvez la modifier ou l'arrêter.");
   }catch(e){toast("Impossible d'ouvrir la diffusion : "+e.message);}
 }
-$("diffStop").addEventListener("click",diffStop);
 $("diffCopy").addEventListener("click",async()=>{const u=$("diffUrl").value;try{await navigator.clipboard.writeText(u);toast("Lien copié.");}catch(_){$("diffUrl").select();document.execCommand("copy");toast("Lien copié.");}});
-$("diffMgrCopy").addEventListener("click",async()=>{const u=$("diffMgrUrl").value;try{await navigator.clipboard.writeText(u);}catch(_){$("diffMgrUrl").select();document.execCommand("copy");}toast("Lien de gestion copié : envoyez-le à la personne qui prend le relais (pas aux conducteurs).",);});
 $("diffOpen").addEventListener("click",()=>window.open($("diffUrl").value,"_blank","noopener"));
 // format de l'image : boutons qui pilotent la liste (masquée)
 function resUI(){const v=$("resSel").value;document.querySelectorAll("#resSeg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.r===v)));}
