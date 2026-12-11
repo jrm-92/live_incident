@@ -1593,17 +1593,8 @@
         <h1 class="step-title">Diffusion</h1>
         <dl class="recap hidden" id="recap"></dl>
         <ul class="checks" id="checks"></ul>
-        <div class="field">
-          <span class="fld" id="resLbl">Format de l'image</span>
-          <div class="seg" id="resSeg" role="group" aria-labelledby="resLbl">
-            <button type="button" data-r="4k" aria-pressed="true">4K <small>recommandé</small></button>
-            <button type="button" data-r="fhd" aria-pressed="false">Full HD <small>plus léger</small></button>
-          </div>
-          <select id="resSel" hidden aria-hidden="true" tabindex="-1">
-            <option value="4k">4K · 3840 × 2160 px (recommandé)</option>
-            <option value="fhd">Full HD · 1920 × 1080 px (fichier plus léger)</option>
-          </select>
-        </div>
+        <!-- image toujours exportée en 4K (3840 × 2160) -->
+        <select id="resSel" hidden aria-hidden="true" tabindex="-1"><option value="4k" selected>4K</option></select>
         <div class="msg hidden" id="exportMsg" role="status" aria-live="polite"></div>
         <div class="diff-zone">
           <h2 class="sec">Diffusion en direct</h2>
