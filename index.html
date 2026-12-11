@@ -656,6 +656,8 @@
   .diff-status{font-size:13px;color:var(--ok);font-weight:700;margin:0 0 8px;}
   .diff-status.err{color:#E2001A;}
   .diff-sw{margin:0 0 12px;}
+  .diff-dl{width:100%;min-height:52px;gap:8px;justify-content:center;font-size:15px;font-weight:800;color:var(--night);}
+  .diff-dl svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;}
   .diff-sw.busy{opacity:.6;pointer-events:none;}
   .ed-logout{display:flex;width:fit-content;margin:22px auto 0;}
   .diff-live{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#e2f5ea;border:1px solid #bfe6cf;color:#0b6b3f;}
@@ -1614,6 +1616,11 @@
             <p class="note diff-gen" id="diffGeneral"></p>
             <input type="text" id="diffUrl" readonly hidden aria-hidden="true" tabindex="-1">
           </div>
+        </div>
+        <div class="diff-zone">
+          <h2 class="sec">Image</h2>
+          <button class="btn diff-dl" id="dlBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>Télécharger l'image</button>
+          <p class="note diff-gen">Fichier PNG en 4K (3840 × 2160 px).</p>
         </div>
         <button class="hm-logout ed-logout" id="edLogout" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg>Se déconnecter</button>
       </div>
@@ -2847,7 +2854,7 @@ function showView(name,opts){
   els.home.classList.toggle("hidden",name!=="home");
   els.listView.classList.toggle("hidden",name!=="list");
   els.app.classList.toggle("hidden",name!=="app");
-  $("navBack").classList.toggle("hidden",name==="home");
+  $("navBack").classList.toggle("hidden",name!=="list");
   $("topbar").classList.toggle("hidden",name==="home");
   $("topTitle").textContent=name==="list"?(listKind==="drafts"?"Mes brouillons":"Mes visuels récents"):"";
   updateTopCtx();
@@ -3087,9 +3094,10 @@ function renderStep(){
   // boutons
   $("btnPrev").classList.toggle("hidden",step===1);
   const nxt=$("btnNext");
-  nxt.textContent=["Choisir les stations ›","Diffusion ›","Diffusion ›","Télécharger l'image"][step-1];
+  nxt.textContent=["Choisir les stations ›","Diffusion ›","Diffusion ›","Retour à l'accueil"][step-1];
   const v=step===2?{block:[...validate(2).block,...validate(3).block],warn:[]}:validate(step);
-  nxt.disabled=v.block.length>0||exporting;
+  nxt.disabled=step===4?false:(v.block.length>0||exporting);
+  $("dlBtn").disabled=step===4&&(v.block.length>0||exporting);
   setHint(v.block[0]||"");
   if(step===2){updateStep2Texts();updateTextHints();refreshInterDropdown();altVisible();}
   {const st=$("imgStrip");if(st)st.classList.toggle("hidden",step!==2);updateSelBar();}
@@ -3132,7 +3140,8 @@ function afterChange(){
   syncAutoTitle();
   updateThermo();
   const v=validate(step);
-  $("btnNext").disabled=v.block.length>0||exporting;
+  $("btnNext").disabled=step===4?false:(v.block.length>0||exporting);
+  if(step===4)$("dlBtn").disabled=v.block.length>0||exporting;
   setHint(v.block[0]||"");
   if(step===1)renderStepperOnly();
   if(step===2&&typeof altVisible==="function")altVisible();
@@ -3377,7 +3386,7 @@ function showMsg(kind,txt,action){
   const m=$("exportMsg");m.className="msg "+(kind||"");m.textContent="";m.appendChild(document.createTextNode(txt));
   if(action){m.appendChild(document.createTextNode(" "));const b=el("button","btn small",action.label);b.type="button";b.style.marginTop="8px";b.addEventListener("click",action.fn);m.appendChild(b);}
 }
-function setBusy(b){exporting=b;if(step===4)$("btnNext").disabled=b;}
+function setBusy(b){exporting=b;$("dlBtn").disabled=b;}
 function sizeLabel(n){return n>1048576?(n/1048576).toFixed(1).replace(".",",")+" Mo":Math.round(n/1024)+" Ko";}
 function triggerDownload(url,name){const a=document.createElement("a");a.href=url;a.download=name;a.rel="noopener";document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500);}
 async function exportImage(){
@@ -3444,8 +3453,9 @@ $("shShare").addEventListener("click",async()=>{
 
 /* ── Barre de navigation, accueil, historique ─────────────────────────── */
 $("btnPrev").addEventListener("click",()=>goStep(step-1));
+$("dlBtn").addEventListener("click",()=>{if(!exporting)exportImage();});
 $("btnNext").addEventListener("click",()=>{
-  if(step===4){exportImage();return;}
+  if(step===4){toHome();return;}
   goStep(step+1);
 });
 /* bouton Accueil (et logo) : retour direct à l'accueil, quelle que soit l'étape */
