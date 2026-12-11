@@ -1093,6 +1093,9 @@
     #app{--ed-row-h:54px;--ed-line-h:64px;--ed-logo:40px;}
     #step1{column-gap:40px;}
     #step1 .model-list{display:flex;align-items:stretch;}
+    /* boutons du bas alignés sur les deux colonnes (modèles | lignes) */
+    #app[data-step="1"] .stepnav .row{display:grid;grid-template-columns:minmax(360px,.9fr) 1.5fr;column-gap:40px;}
+    #app[data-step="1"] .stepnav .nav-home{justify-content:center;}
     #step1 h2.sec,#step1 #lineSec{margin-top:4px;}
   }
   /* ══ ÉDITEUR · ÉTAPE 2 (stations, texte, aperçu) ═══════════════════════════
