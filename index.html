@@ -312,6 +312,8 @@
   /* étape 2 : trois boutons → maison seule (sans le mot) pour garder de la place */
   #app[data-step="2"] .stepnav .nav-home span{display:none;}
   #app[data-step="2"] .stepnav .nav-home{padding-left:14px;padding-right:14px;}
+  .stepnav .row .btn{white-space:nowrap;}
+  @media(max-width:420px){.stepnav .row{gap:8px;}.stepnav .row .btn{padding-left:12px;padding-right:12px;font-size:14.5px;}}
 
   /* aperçu (dock) */
   .dock-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
@@ -1634,7 +1636,7 @@
         <p class="hint" id="navHint" role="status" aria-live="polite"></p>
         <div class="row">
           <button class="btn back nav-home" id="btnHome" type="button" aria-label="Accueil" title="Retour à l'accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5"/></svg><span>Accueil</span></button>
-          <button class="btn back" id="btnPrev" type="button">‹ Retour</button>
+          <button class="btn back" id="btnPrev" type="button">‹ Étape précédente</button>
           <button class="btn primary" id="btnNext" type="button">Continuer</button>
         </div>
       </div>
