@@ -99,7 +99,12 @@
   .topbar .icon-btn{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.25);
     background:transparent;color:#fff;font-size:22px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;}
   .topbar .icon-btn:active{background:rgba(255,255,255,.12);}
-  .brand-chip{display:inline-flex;flex:none;}
+  .brand-chip{display:inline-flex;flex:none;padding:0;border:0;background:none;cursor:pointer;border-radius:8px;}
+  .brand-chip:focus-visible,.topbar .home-btn:focus-visible{outline:3px solid #FFCD00;outline-offset:2px;}
+  .topbar .home-btn{width:auto;min-width:44px;gap:7px;padding:0 12px;font:inherit;font-size:14px;font-weight:800;}
+  .topbar .home-btn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
+  @media(hover:hover){.topbar .home-btn:hover{background:rgba(255,255,255,.12);}}
+  @media(max-width:599px){.topbar .home-btn{padding:0;width:44px;}.topbar .home-btn span{display:none;}}
   .brand-chip img{height:40px;display:block;}
   .top-title{flex:1;min-width:0;font-weight:800;font-size:15px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .top-ctx{flex:none;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;}
@@ -1227,8 +1232,8 @@
 <div id="viewerPager" class="viewer-pager hidden" role="status" aria-live="polite" title="Toucher pour passer à l'incident suivant"><span id="vpTxt"></span><span class="vp-dots" id="vpDots"></span><i class="vp-prog" id="vpProg"></i></div>
 <div id="viewerMsg" class="hidden"><span id="viewerMsgTxt">Chargement du visuel…</span><small id="viewerMsgSub"></small></div>
 <header class="topbar" id="topbar">
-  <button class="icon-btn hidden" id="navBack" type="button" aria-label="Retour">‹</button>
-  <span class="brand-chip" id="brandChip"><img src="live_incident_clair.png" alt="Live Incident"></span>
+  <button class="icon-btn home-btn hidden" id="navBack" type="button" aria-label="Accueil" title="Retour à l'accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5"/></svg><span>Accueil</span></button>
+  <button class="brand-chip" id="brandChip" type="button" title="Retour à l'accueil"><img src="live_incident_clair.png" alt="Live Incident — accueil"></button>
   <span class="top-title" id="topTitle"></span>
   <span class="top-ctx hidden" id="topCtx"><img id="topCtxImg" alt=""><span id="topCtxTxt"></span></span>
 </header>
@@ -3443,7 +3448,10 @@ $("btnNext").addEventListener("click",()=>{
   if(step===4){exportImage();return;}
   goStep(step+1);
 });
-$("navBack").addEventListener("click",()=>{if(navDepth>0)history.back();else goHome({noPush:true});});
+/* bouton Accueil (et logo) : retour direct à l'accueil, quelle que soit l'étape */
+function toHome(){if(navDepth>0)history.go(-navDepth);else goHome({noPush:true});}
+$("navBack").addEventListener("click",toHome);
+$("brandChip").addEventListener("click",()=>{if(view!=="home")toHome();});
 $("actNew").addEventListener("click",newVisual);
 $("actDrafts").addEventListener("click",()=>openList("drafts"));
 $("actRecents").addEventListener("click",()=>openList("recents"));
