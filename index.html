@@ -3409,11 +3409,11 @@ async function exportImage(){
     lastExport={blob,name,w:out.width,h:out.height,url:URL.createObjectURL(blob),file:(typeof File==="function")?new File([blob],name,{type:"image/png"}):null};
     saveRecent(name,thumb);
     if(isIOS()){
-      showMsg("ok","Image générée ("+lastExport.w+" × "+lastExport.h+" px, "+sizeLabel(blob.size)+"). Enregistrez-la depuis la fenêtre qui s'ouvre.",{label:"Afficher l'image",fn:openSheet});
+      $("exportMsg").className="msg hidden";
       openSheet();
     }else{
       triggerDownload(lastExport.url,name);
-      showMsg("ok","Image générée et téléchargement lancé : "+name+" ("+lastExport.w+" × "+lastExport.h+" px, "+sizeLabel(blob.size)+"). Si rien n'apparaît, vérifiez les autorisations de téléchargement du navigateur.",{label:"Télécharger à nouveau",fn:openSheet});
+      $("exportMsg").className="msg hidden";toast("Image téléchargée.");
     }
   }catch(e){
     if(restore)restore();
