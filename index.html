@@ -3208,6 +3208,8 @@ function resetEdits(){
 }
 function newVisual(){
   flushDraft();
+  /* un nouveau visuel n'est jamais rattaché à la diffusion du visuel précédent */
+  clearTimeout(diffT);DIFF=null;diffUI("");
   resetEdits();
   curDraftId=null;modelChosen=false;pickTouched=false;lastAutoTitle="";trafficVoie="both";spPos={};infoFmt={size:44,frame:""};titleFmt={size:70,frame:""};ALTS=null;ANN_ON=false;ALT_ON=false;ALT_OFF=false;ALT_KEY="";ALT_RES=null;altTok++;$("altRes").innerHTML="";altUI();setTitre(null);setInfos(null);syncInfoFmtUI();
   els.type.value="";els.titre.value="";els.infos.value="";desiredInter="";
@@ -3628,9 +3630,11 @@ async function diffTakeover(id,cle){
     const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/diffusion/"+id,{cache:"no-store"});const d=await r.json().catch(()=>({}));
     if(r.status===404||d.fin){toast("Cette diffusion est déjà terminée.");return;}
     if(!r.ok||d.erreur||!d.visuel)throw new Error(d.erreur||("HTTP "+r.status));
-    const mine=LS.get(K_DR,[]).find(x=>x.diff&&x.diff.id===id);
-    if(mine)loadSnapshot(mine,mine.id,4);
-    else{const v=d.visuel;v.diff=cle?{id,cle}:{id,cle:"",equipe:true};loadSnapshot(v,null,4);curDraftId=null;saveDraft();}
+    /* on ouvre toujours le visuel réellement diffusé ; un brouillon local lié à cette diffusion est simplement remis à jour */
+    const list=LS.get(K_DR,[]),mine=list.find(x=>x.diff&&x.diff.id===id);
+    const k=cle||(mine&&mine.diff&&mine.diff.cle)||"",v=d.visuel;v.diff=k?{id,cle:k}:{id,cle:"",equipe:true};
+    if(list.some(x=>x!==mine&&x.diff&&x.diff.id===id))LS.set(K_DR,list.map(x=>x!==mine&&x.diff&&x.diff.id===id?{...x,diff:null}:x));
+    loadSnapshot(v,mine?mine.id:null,4);if(!mine)curDraftId=null;saveDraft();
     diffMine=d.maj||Date.now();
     toast("Diffusion ouverte sur ce poste : vous pouvez la modifier ou l'arrêter.");
   }catch(e){toast("Impossible d'ouvrir la diffusion : "+e.message);}
@@ -5079,7 +5083,7 @@ function drawDirBlock(y0,opt){
       if(L.rows.length){y+=14*u;ctx.fillStyle="#dce0ec";ctx.fillRect(x+pad,y-7*u,cw-2*pad,2*u);}
     }
     if(L.rows.length){
-      ctx.textAlign="left";ctx.font=`900 ${17*u}px Montserrat, Lato, Arial`;ctx.fillStyle="#5b6478";ctx.fillText("REPORTS CONSEILLÉS",x+pad,y+10*u);y+=36*u;
+      ctx.textAlign="left";ctx.font=`900 ${17*u}px Montserrat, Lato, Arial`;ctx.fillStyle="#5b6478";ctx.fillText("ITINÉRAIRE DE SUBSTITUTION",x+pad,y+10*u);y+=36*u;
       L.rows.forEach(Rw=>{
         Rw.lines.forEach((ln,li)=>{const cy=y+li*Rw.lh+Rw.lh/2;
           ln.forEach(tk=>{const tx=x+pad+tk.x;
