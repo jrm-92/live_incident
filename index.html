@@ -673,6 +673,13 @@
   .diff-line .dl-tx b{display:block;font-size:14px;color:var(--night);line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .diff-line .dl-tx small{display:block;font-size:12px;color:var(--muted);}
   .diff-line .dl-me{flex:none;padding:3px 9px;border-radius:999px;background:#e2f5ea;color:#0b6b3f;font-size:11.5px;font-weight:800;}
+  .diff-line li{flex-wrap:wrap;}
+  .diff-line .dl-tx{flex:1 1 150px;}
+  .diff-line .dl-acts{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto;}
+  .diff-line .dl-btn{min-height:32px;padding:0 10px;border-radius:8px;border:1.5px solid var(--border);background:#fff;color:var(--night);font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;}
+  .diff-line .dl-btn.stop{border-color:#f3b4bd;color:#c8102e;}
+  .diff-line .dl-btn:disabled{opacity:.6;cursor:wait;}
+  @media(hover:hover){.diff-line .dl-btn:not(:disabled):hover{border-color:var(--night);}.diff-line .dl-btn.stop:not(:disabled):hover{background:#E2001A;border-color:#E2001A;color:#fff;}}
   .diff-dl{width:100%;min-height:52px;gap:8px;justify-content:center;font-size:15px;font-weight:800;color:var(--night);}
   .diff-dl svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;}
   .diff-sw.busy{opacity:.6;pointer-events:none;}
@@ -3630,12 +3637,32 @@ async function diffLineRefresh(){
     const ul=$("diffLineList");ul.innerHTML="";
     $("diffLineT").textContent=(items.length>1?items.length+" incidents en cours":"Incident en cours")+" sur la ligne "+l;
     items.forEach(x=>{const li=el("li");li.appendChild(el("i"));const tx=el("span","dl-tx");tx.appendChild(el("b",null,x.titre||"Incident"));tx.appendChild(el("small",null,"mis à jour à "+hhmmss(x.maj).slice(0,5)));li.appendChild(tx);
-      if(DIFF&&DIFF.id===x.id)li.appendChild(el("span","dl-me","Ce visuel"));ul.appendChild(li);});
+      const acts=el("span","dl-acts"),me=DIFF&&DIFF.id===x.id;
+      if(me)acts.appendChild(el("span","dl-me","Ce visuel"));
+      else{const ed=el("button","dl-btn","✏ Modifier");ed.type="button";ed.addEventListener("click",()=>diffSwitchTo(x.id));acts.appendChild(ed);}
+      const st=el("button","dl-btn stop","■ Arrêter");st.type="button";
+      st.addEventListener("click",async()=>{
+        if(me){diffStop();return;}
+        if(!confirm("Arrêter la diffusion « "+(x.titre||"Incident")+" » (ligne "+l+") ?\nLes écrans afficheront « Diffusion terminée ».")) return;
+        st.disabled=true;st.textContent="Arrêt…";
+        try{await diffDelete(x.id);toast("Diffusion arrêtée.");}catch(e){toast("Arrêt impossible : "+e.message);}
+        diffLineRefresh();});
+      acts.appendChild(st);li.appendChild(acts);ul.appendChild(li);});
     box.hidden=!items.length;
   }catch(_){box.hidden=true;}
 }
 setInterval(()=>{if(!document.hidden)diffLineRefresh();},60000);
-function diffSchedule(){if(!DIFF||VIEWER)return;clearTimeout(diffT);diffUI("Modification en attente d'envoi…");diffT=setTimeout(diffPush,2500);}
+// arrêt d'une diffusion quelconque avec le code équipe
+async function diffDelete(id){
+  const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/diffusion/"+encodeURIComponent(id),{method:"DELETE",headers:{"X-Equipe":teamCode()}});
+  if(!r.ok&&r.status!==404){const e=await r.json().catch(()=>({}));throw new Error(e.erreur||("HTTP "+r.status));}
+}
+// ouvrir une autre diffusion de la ligne : on envoie d'abord les modifications en attente du visuel actuel
+async function diffSwitchTo(id){
+  if(DIFF&&diffT){clearTimeout(diffT);diffT=null;await diffPush();}
+  flushDraft();await diffTakeover(id,"");
+}
+function diffSchedule(){if(!DIFF||VIEWER)return;clearTimeout(diffT);diffUI("Modification en attente d'envoi…");diffT=setTimeout(()=>{diffT=null;diffPush();},2500);}
 // état de la diffusion sur le relais (arrêtée ou modifiée depuis un autre poste ?)
 async function diffState(){const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/diffusion/"+DIFF.id,{cache:"no-store"});const d=await r.json().catch(()=>({}));
   if(r.status===404)return{fin:true};if(!r.ok||d.erreur)throw new Error(d.erreur||("HTTP "+r.status));return d;}
@@ -3858,9 +3885,7 @@ function homeDiffs(list){
     st.addEventListener("click",async()=>{
       if(!confirm("Arrêter la diffusion « "+(x.titre||"Incident")+" » (ligne "+x.ligne+") ?\nLes écrans afficheront « Diffusion terminée ».")) return;
       st.disabled=ed.disabled=true;st.textContent="Arrêt…";
-      try{const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/diffusion/"+encodeURIComponent(x.id),{method:"DELETE",headers:{"X-Equipe":teamCode()}});
-        if(!r.ok&&r.status!==404){const e=await r.json().catch(()=>({}));throw new Error(e.erreur||("HTTP "+r.status));}
-        toast("Diffusion arrêtée.");homeLive();}
+      try{await diffDelete(x.id);toast("Diffusion arrêtée.");homeLive();}
       catch(e){st.disabled=ed.disabled=false;st.textContent="■ Arrêter";toast("Arrêt impossible : "+e.message);}});
     acts.appendChild(ed);acts.appendChild(st);row.appendChild(ln);row.appendChild(tx);row.appendChild(acts);ul.appendChild(row);});
   sec.hidden=false;
