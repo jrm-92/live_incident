@@ -663,6 +663,16 @@
   .diff-status{font-size:13px;color:var(--ok);font-weight:700;margin:0 0 8px;}
   .diff-status.err{color:#E2001A;}
   .diff-sw{margin:0 0 12px;}
+  .diff-line{margin-top:14px;border:1px solid var(--border);border-radius:12px;background:#fff;overflow:hidden;}
+  .diff-line[hidden]{display:none;}
+  .diff-line h3{margin:0;padding:10px 12px 8px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--night);}
+  .diff-line ul{list-style:none;margin:0;padding:0;}
+  .diff-line li{display:flex;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid var(--border);}
+  .diff-line li>i{flex:none;width:8px;height:8px;border-radius:50%;background:#E2001A;}
+  .diff-line .dl-tx{flex:1;min-width:0;}
+  .diff-line .dl-tx b{display:block;font-size:14px;color:var(--night);line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .diff-line .dl-tx small{display:block;font-size:12px;color:var(--muted);}
+  .diff-line .dl-me{flex:none;padding:3px 9px;border-radius:999px;background:#e2f5ea;color:#0b6b3f;font-size:11.5px;font-weight:800;}
   .diff-dl{width:100%;min-height:52px;gap:8px;justify-content:center;font-size:15px;font-weight:800;color:var(--night);}
   .diff-dl svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;}
   .diff-sw.busy{opacity:.6;pointer-events:none;}
@@ -1622,6 +1632,10 @@
             </div>
             <p class="note diff-gen" id="diffGeneral"></p>
             <input type="text" id="diffUrl" readonly hidden aria-hidden="true" tabindex="-1">
+          </div>
+          <div class="diff-line" id="diffLine" hidden>
+            <h3 id="diffLineT">Incidents en cours sur la ligne</h3>
+            <ul id="diffLineList"></ul>
           </div>
         </div>
         <div class="diff-zone">
@@ -3110,7 +3124,7 @@ function renderStep(){
   setHint(v.block[0]||"");
   if(step===2){updateStep2Texts();updateTextHints();refreshInterDropdown();altVisible();}
   {const st=$("imgStrip");if(st)st.classList.toggle("hidden",step!==2);updateSelBar();}
-  if(step===4)renderRecap();
+  if(step===4){renderRecap();diffLineRefresh();}
   updateStep1UI();updateTopCtx();
   $("topTitle").textContent=(curModel()&&view==="app")?curModel().label:"";
   fitEditor();
@@ -3579,6 +3593,8 @@ $("annOn").addEventListener("change",e=>{ANN_ON=e.target.checked;scheduleDraw();
 // ═══ Diffusion en direct : lien de consultation qui se met à jour tout seul ═══
 var VIEWER=null,DIFF=null;let diffT=null,diffBusy=false,diffAgain=false;
 const diffLink=id=>location.origin+location.pathname+"?voir="+id;
+/* lien de la ligne : affiche tous les incidents diffusés sur la ligne (à tour de rôle) */
+const lineLink=l=>location.origin+location.pathname+"?direct="+encodeURIComponent(l);
 // lien de gestion : la clé est après « # » (elle n'est jamais envoyée au serveur de la page)
 const diffMgrLink=d=>location.origin+location.pathname+"?gerer="+d.id+"#"+d.cle;
 let diffMine=0; // heure de la dernière mise à jour envoyée par ce poste
@@ -3586,7 +3602,7 @@ function diffPayload(){const v=snapshot();delete v.diff;v.step=4;return JSON.str
 function diffUI(msg,err){
   const on=!!DIFF;$("diffSw").checked=on;$("diffOn").classList.toggle("hidden",!on);
   $("diffSwSub").textContent=on?"Activé : les écrans suivent ce visuel. Désactivez pour arrêter.":"Un lien qui se met à jour tout seul, pour téléphone, tablette ou écran";
-  if(on){$("diffUrl").value=diffLink(DIFF.id);$("diffGeneral").textContent="Visible aussi dans « Consulter en direct » → ligne "+currentLineId+".";}
+  if(on){$("diffUrl").value=lineLink(currentLineId);$("diffGeneral").textContent="Le lien affiche tous les incidents en cours sur la ligne "+currentLineId+" (à tour de rôle s'il y en a plusieurs).";}
   if(msg!==undefined){const st=$("diffStatus");st.textContent=msg;st.classList.toggle("err",!!err);}
 }
 async function diffCall(method,path,body){
@@ -3600,8 +3616,25 @@ async function diffStart(){
   $("diffSwRow").classList.add("busy");
   try{const d=await diffCall("POST","/diffusion",diffPayload());DIFF={id:d.id,cle:d.cle};diffMine=Date.now();touchDraft();clearTimeout(diffT);flushDraft();diffUI("✓ Diffusion active — à jour à "+hhmmss(Date.now()));}
   catch(e){toast("Diffusion impossible : "+e.message);}
-  finally{$("diffSwRow").classList.remove("busy");diffUI();}
+  finally{$("diffSwRow").classList.remove("busy");diffUI();diffLineRefresh();}
 }
+/* étape Diffusion : incidents actuellement diffusés sur la ligne du visuel */
+async function diffLineRefresh(){
+  const box=$("diffLine");if(!box)return;
+  if(view!=="app"||step!==4||!currentLineId||!RELAIS_PRIM||VIEWER){box.hidden=true;return;}
+  const l=currentLineId;
+  try{const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/direct",{cache:"no-store"});const d=await r.json();if(!r.ok||d.erreur)throw 0;
+    if(l!==currentLineId)return;
+    const L=d.lignes&&d.lignes[l];
+    const items=L?(Array.isArray(L.items)&&L.items.length?L.items:[{id:L.id,maj:L.maj,titre:L.titre}]).filter(x=>x.id&&diffActive(x.maj)):[];
+    const ul=$("diffLineList");ul.innerHTML="";
+    $("diffLineT").textContent=(items.length>1?items.length+" incidents en cours":"Incident en cours")+" sur la ligne "+l;
+    items.forEach(x=>{const li=el("li");li.appendChild(el("i"));const tx=el("span","dl-tx");tx.appendChild(el("b",null,x.titre||"Incident"));tx.appendChild(el("small",null,"mis à jour à "+hhmmss(x.maj).slice(0,5)));li.appendChild(tx);
+      if(DIFF&&DIFF.id===x.id)li.appendChild(el("span","dl-me","Ce visuel"));ul.appendChild(li);});
+    box.hidden=!items.length;
+  }catch(_){box.hidden=true;}
+}
+setInterval(()=>{if(!document.hidden)diffLineRefresh();},60000);
 function diffSchedule(){if(!DIFF||VIEWER)return;clearTimeout(diffT);diffUI("Modification en attente d'envoi…");diffT=setTimeout(diffPush,2500);}
 // état de la diffusion sur le relais (arrêtée ou modifiée depuis un autre poste ?)
 async function diffState(){const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/diffusion/"+DIFF.id,{cache:"no-store"});const d=await r.json().catch(()=>({}));
@@ -3622,7 +3655,7 @@ async function diffPush(heartbeat){
 async function diffStop(){
   if(!DIFF)return;if(!confirm("Arrêter la diffusion ? Les écrans afficheront « Diffusion terminée ».")){diffUI();return;}
   try{await diffCall("DELETE","/diffusion/"+DIFF.id);}catch(e){toast("Arrêt : "+e.message);}
-  DIFF=null;diffUI("");touchDraft();flushDraft();
+  DIFF=null;diffUI("");touchDraft();flushDraft();diffLineRefresh();
 }
 $("diffSw").addEventListener("change",()=>{if($("diffSw").checked){if(!DIFF)diffStart();}else if(DIFF)diffStop();});
 $("edLogout").addEventListener("click",()=>{
