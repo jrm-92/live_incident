@@ -727,8 +727,6 @@
   .dl-card.inc .st b::before{content:"● ";}
   .dl-foot{margin-top:16px;font-size:13px;color:var(--muted);}
   /* consultation avec le code équipe : bouton « Modifier » discret en bas à droite */
-  #viewerEdit{display:none;}
-  body.viewer #viewerEdit:not(.hidden){display:inline-flex;align-items:center;position:fixed;right:calc(12px + var(--sar));bottom:calc(12px + var(--sab));z-index:40;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:#0A0082;color:#fff;font:800 14px/1 Lato,Arial,sans-serif;box-shadow:0 4px 14px rgba(10,0,130,.3);cursor:pointer;}
   #viewerBar a{color:#0A0082;font-weight:800;text-decoration:none;margin-right:6px;}
   /* info trafic officielle (PRIM) */
   #infoPanel{display:none;}
@@ -1234,7 +1232,6 @@
 <div class="sb-tint" aria-hidden="true"></div>
 <a class="sr-only" href="#main">Aller au contenu</a>
 <div id="viewerBar" role="status" aria-live="polite"><a href="?direct" id="viewerBack" class="hidden">‹ Lignes</a><span class="dot"></span><span id="viewerTxt">Connexion…</span></div>
-<button type="button" id="viewerEdit" class="ve hidden">✏ Modifier</button>
 <section id="directList" aria-labelledby="directTitle">
   <div class="dl-head"><img src="live_incident_transparent.png" alt="Live Incident" class="dl-logo"><div><h1 id="directTitle">En direct</h1><p>Choisissez votre ligne</p></div></div>
   <div class="dl-grid" id="dlGrid"></div>
@@ -3675,7 +3672,7 @@ function teamUI(){const on=!!teamCode(),c=$("hmTeam");if(!c)return;c.classList.t
   if(on){c.classList.remove("open");$("hmTeamForm").hidden=true;$("hmTeamBtn").setAttribute("aria-expanded","false");}
   else{c.classList.add("open");$("hmTeamForm").hidden=false;$("hmTeamBtn").setAttribute("aria-expanded","true");}
   $("hmTeamT").textContent=on?"Connecté · vous avez la main":"Connexion";
-  $("hmTeamS").textContent=on?"Reprenez, modifiez ou arrêtez les diffusions en cours (« Consulter en direct » → ✏ Modifier)":"Entrez le code de connexion pour utiliser Live Incident";
+  $("hmTeamS").textContent=on?"Modifiez ou arrêtez les diffusions en cours depuis l'accueil":"Entrez le code de connexion pour utiliser Live Incident";
   $("hmTeamAct").textContent=on?"Se déconnecter":(c.classList.contains("open")?"Annuler":"Se connecter");}
 $("hmTeamBtn").addEventListener("click",()=>{
   if(teamCode()){if(confirm("Se déconnecter sur cet appareil ?")){try{localStorage.removeItem(K_TEAM);}catch(_){}teamUI();toast("Déconnecté.");}return;}
@@ -3697,7 +3694,6 @@ $("hmTeamForm").addEventListener("submit",async ev=>{
   catch(e){void f.offsetWidth;f.classList.add("err");toast("Code refusé : "+e.message);inp.select();}
   finally{go.disabled=false;go.textContent="Valider";}
 });
-$("viewerEdit").addEventListener("click",()=>{const id=viewerCurId();if(id)location.href=location.pathname+"?reprendre="+encodeURIComponent(id);});
 // ── page de consultation ──
 let viewerMaj=0,viewerT=null,VIEW_LINE=null;
 // lien d'une ligne : plusieurs incidents diffusés en même temps → affichés à tour de rôle
@@ -3710,8 +3706,7 @@ function viewerShow(){const it=VIEW_INC[VIEW_I];if(!it)return;const k=it.id+":"+
 function viewerNext(){if(VIEW_INC.length<2)return;VIEW_I=(VIEW_I+1)%VIEW_INC.length;viewerShow();clearInterval(viewerRot);viewerRot=setInterval(viewerNext,VIEW_ROT_MS);}
 const viewerCount=()=>VIEW_INC.length>1?VIEW_INC.length+" incidents en cours · ":"";
 function viewerMsg(t,sub){$("viewerMsg").classList.toggle("hidden",!t);$("viewerMsgTxt").textContent=t||"";$("viewerMsgSub").textContent=sub||"";}
-function viewerBar(t,err){$("viewerTxt").textContent=t;$("viewerBar").classList.toggle("err",!!err);
-  const id=viewerCurId();$("viewerEdit").classList.toggle("hidden",!(teamCode()&&id&&!err));}
+function viewerBar(t,err){$("viewerTxt").textContent=t;$("viewerBar").classList.toggle("err",!!err);}
 // incident affiché dans la consultation (pour « Modifier » avec le code équipe)
 function viewerCurId(){if(VIEW_LINE){const it=VIEW_INC[VIEW_I];return it?it.id:"";}return VIEWER&&!String(viewerMaj).startsWith("aucun")&&viewerMaj?VIEWER:"";}
 async function viewerPoll(){
