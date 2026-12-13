@@ -747,13 +747,17 @@
   #infoPanel{display:none;}
   /* repliée en pastille en haut (ne cache plus le visuel) ; le détail s'ouvre en touchant la pastille */
   #infoPill{display:none;}
-  body.viewer #infoPill:not(.hidden){display:flex;align-items:center;gap:7px;max-width:min(560px,46vw);padding:7px 14px 8px;border:0;border-radius:999px;background:#EF662F;color:#fff;font:800 14px/1.1 Lato,Arial,sans-serif;box-shadow:0 4px 14px rgba(239,102,47,.3);cursor:pointer;}
-  #infoPill span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  #infoPill b{flex:none;font-weight:900;}
+  body.viewer #infoPill:not(.hidden){display:flex;align-items:center;gap:8px;width:min(620px,48vw);padding:7px 14px 8px;border-radius:999px;background:#EF662F;color:#fff;font:800 14px/1.1 Lato,Arial,sans-serif;box-shadow:0 4px 14px rgba(239,102,47,.3);}
+  #infoPill>b{flex:none;font-weight:900;}
+  #infoPill .ip-win{flex:1;min-width:0;overflow:hidden;white-space:nowrap;}
+  #infoPill .ip-tk{display:inline-block;white-space:nowrap;}
+  #infoPill .ip-tk span{font-weight:600;}
+  #infoPill .ip-tk.run{animation:ipTk var(--d,20s) linear infinite;}
+  @keyframes ipTk{from{transform:translateX(0);}to{transform:translateX(-50%);}}
+  @media(prefers-reduced-motion:reduce){#infoPill .ip-tk.run{animation:none;}}
   #vTop{display:none;}
   body.viewer #vTop{display:flex;position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:30;gap:8px;align-items:center;max-width:96vw;}
   body.viewer #vTop .viewer-pager:not(.hidden){position:static;transform:none;}
-  body.viewer #infoPanel.open:not(.hidden){display:block;position:fixed;left:50%;transform:translateX(-50%);top:56px;width:min(980px,94vw);max-height:34vh;overflow:auto;background:rgba(255,255,255,.97);border:1px solid #dce0ec;border-radius:14px;box-shadow:0 8px 30px rgba(10,0,130,.15);padding:10px 14px;z-index:40;font-family:Lato,Arial,sans-serif;}
   .ip-head{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#5b6478;margin-bottom:6px;}
   .ip-item{border-left:5px solid var(--c,#EF662F);padding:4px 0 4px 10px;margin:6px 0;}
   .ip-item b{display:block;font-size:16px;color:#0A0082;}
@@ -1260,7 +1264,7 @@
   <p class="dl-foot" id="dlFoot">Chargement…</p>
 </section>
 <aside id="infoPanel" class="hidden" aria-label="Info trafic officielle"><div class="ip-head">Info trafic officielle · Île-de-France Mobilités</div><div id="ipList"></div></aside>
-<div id="vTop"><div id="viewerPager" class="viewer-pager hidden" role="status" aria-live="polite" title="Toucher pour passer à l'incident suivant"><span id="vpTxt"></span><span class="vp-dots" id="vpDots"></span><i class="vp-prog" id="vpProg"></i></div><button type="button" id="infoPill" class="hidden" aria-expanded="false" aria-controls="infoPanel" title="Voir l'info trafic officielle"><b>ⓘ Info trafic</b><span id="infoPillTx"></span></button></div>
+<div id="vTop"><div id="viewerPager" class="viewer-pager hidden" role="status" aria-live="polite" title="Toucher pour passer à l'incident suivant"><span id="vpTxt"></span><span class="vp-dots" id="vpDots"></span><i class="vp-prog" id="vpProg"></i></div><div id="infoPill" class="hidden" role="status" aria-label="Info trafic officielle"><b>ⓘ Info trafic</b><span class="ip-win"><span class="ip-tk" id="infoPillTx"></span></span></div></div>
 <div id="viewerMsg" class="hidden"><span id="viewerMsgTxt">Chargement du visuel…</span><small id="viewerMsgSub"></small></div>
 <header class="topbar" id="topbar">
   <button class="icon-btn home-btn hidden" id="navBack" type="button" aria-label="Accueil" title="Retour à l'accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5"/></svg><span>Accueil</span></button>
@@ -3830,16 +3834,21 @@ function infoStart(after){infoFetch(after);clearInterval(INFO.t);INFO.t=setInter
 function infoPanel(){
   const box=$("infoPanel"),list=$("ipList"),L=VIEW_LINE&&INFO.data&&INFO.data.lignes[VIEW_LINE];
   const pill=$("infoPill");box.classList.toggle("hidden",!(L&&L.length));pill.classList.toggle("hidden",!(L&&L.length));
-  if(!L||!L.length){infoOpen(false);return;}
-  $("infoPillTx").textContent=(L.length>1?L.length+" messages · ":"")+infoTitre(L[0].titre);
+  if(!L||!L.length)return;
+  infoTicker(L);
   list.innerHTML="";L.forEach(p=>{const it=el("div","ip-item");it.style.setProperty("--c",p.couleur||"#EF662F");
     it.appendChild(el("b",null,infoTitre(p.titre)));if(p.texte)it.appendChild(el("span",null,p.texte));const f=infoFin(p.fin);if(f)it.appendChild(el("small",null,f));list.appendChild(it);});
 }
-let infoOpenT=null;
-function infoOpen(on){const b=$("infoPanel");b.classList.toggle("open",on);$("infoPill").setAttribute("aria-expanded",String(on));
-  clearTimeout(infoOpenT);if(on)infoOpenT=setTimeout(()=>infoOpen(false),30000);}  // se referme seul après 30 s
-$("infoPill").addEventListener("click",e=>{e.stopPropagation();infoOpen(!$("infoPanel").classList.contains("open"));});
-$("infoPanel").addEventListener("click",()=>infoOpen(false));
+/* info officielle : titre, texte et échéance défilent dans la pastille (rien ne recouvre le visuel) */
+let infoTkKey="";
+function infoTicker(L){
+  const parts=L.map(p=>[infoTitre(p.titre),[p.texte,infoFin(p.fin)].filter(Boolean).join(" · ")]);
+  const key=JSON.stringify(parts);if(key===infoTkKey)return;infoTkKey=key;
+  const tk=$("infoPillTx"),fill=()=>{const f=document.createDocumentFragment();parts.forEach(([t,x])=>{f.appendChild(el("b",null,t));if(x)f.appendChild(el("span",null," — "+x));f.appendChild(document.createTextNode("\u2003•\u2003"));});return f;};
+  tk.classList.remove("run");tk.innerHTML="";tk.appendChild(fill());
+  requestAnimationFrame(()=>{const w=tk.scrollWidth,win=tk.parentNode.clientWidth;
+    if(w>win){tk.appendChild(fill());tk.style.setProperty("--d",Math.max(12,w/45)+"s");tk.classList.add("run");}});
+}
 function startDirectLine(id){VIEW_LINE=id;$("viewerBack").classList.remove("hidden");$("viewerPager").addEventListener("click",viewerNext);startViewer("ligne"+id);document.title="Live Incident — ligne "+id+" en direct";infoStart(()=>{infoPanel();if(String(viewerMaj).startsWith("aucun"))calmShow();});}
 // lien général : liste des lignes et incident en cours de chacune
 async function directList(){
