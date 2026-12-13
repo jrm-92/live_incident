@@ -3785,6 +3785,10 @@ function startViewer(id){
   VIEWER=id;document.body.classList.add("viewer");document.title="Live Incident — consultation";
   viewerMsg("Chargement du visuel…");viewerBar("Connexion…");
   viewerPoll();viewerT=setInterval(viewerPoll,30000);
+  // écran revenu au premier plan (téléphone déverrouillé, onglet réaffiché) : mise à jour immédiate
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)viewerPoll();});
+  // rechargement complet toutes les 6 h : les écrans restés allumés récupèrent les nouvelles versions de l'outil
+  setTimeout(()=>location.reload(),6*3600*1000);
   setInterval(()=>{if(LIVE.data&&viewerMaj&&!String(viewerMaj).startsWith("aucun"))viewerBar((VIEW_LINE?"Ligne "+VIEW_LINE+" · "+viewerCount():"")+"En direct · visuel mis à jour à "+hhmmss(viewerMaj).slice(0,5)+" · rames "+hhmmss(LIVE.data.ts));},5000);
 }
 // visuel d'une ligne sans incident diffusé : « Aucun incident en cours » (vert) ou « Info trafic en cours » (orange) s'il y a une perturbation officielle
