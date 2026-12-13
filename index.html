@@ -745,7 +745,15 @@
   #viewerBar a{color:#0A0082;font-weight:800;text-decoration:none;margin-right:6px;}
   /* info trafic officielle (PRIM) */
   #infoPanel{display:none;}
-  body.viewer #infoPanel:not(.hidden){display:block;position:fixed;left:50%;transform:translateX(-50%);bottom:10px;width:min(980px,94vw);max-height:34vh;overflow:auto;background:rgba(255,255,255,.97);border:1px solid #dce0ec;border-radius:14px;box-shadow:0 8px 30px rgba(10,0,130,.15);padding:10px 14px;z-index:40;font-family:Lato,Arial,sans-serif;}
+  /* repliée en pastille en haut (ne cache plus le visuel) ; le détail s'ouvre en touchant la pastille */
+  #infoPill{display:none;}
+  body.viewer #infoPill:not(.hidden){display:flex;align-items:center;gap:7px;max-width:min(560px,46vw);padding:7px 14px 8px;border:0;border-radius:999px;background:#EF662F;color:#fff;font:800 14px/1.1 Lato,Arial,sans-serif;box-shadow:0 4px 14px rgba(239,102,47,.3);cursor:pointer;}
+  #infoPill span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  #infoPill b{flex:none;font-weight:900;}
+  #vTop{display:none;}
+  body.viewer #vTop{display:flex;position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:30;gap:8px;align-items:center;max-width:96vw;}
+  body.viewer #vTop .viewer-pager:not(.hidden){position:static;transform:none;}
+  body.viewer #infoPanel.open:not(.hidden){display:block;position:fixed;left:50%;transform:translateX(-50%);top:56px;width:min(980px,94vw);max-height:34vh;overflow:auto;background:rgba(255,255,255,.97);border:1px solid #dce0ec;border-radius:14px;box-shadow:0 8px 30px rgba(10,0,130,.15);padding:10px 14px;z-index:40;font-family:Lato,Arial,sans-serif;}
   .ip-head{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#5b6478;margin-bottom:6px;}
   .ip-item{border-left:5px solid var(--c,#EF662F);padding:4px 0 4px 10px;margin:6px 0;}
   .ip-item b{display:block;font-size:16px;color:#0A0082;}
@@ -1252,7 +1260,7 @@
   <p class="dl-foot" id="dlFoot">Chargement…</p>
 </section>
 <aside id="infoPanel" class="hidden" aria-label="Info trafic officielle"><div class="ip-head">Info trafic officielle · Île-de-France Mobilités</div><div id="ipList"></div></aside>
-<div id="viewerPager" class="viewer-pager hidden" role="status" aria-live="polite" title="Toucher pour passer à l'incident suivant"><span id="vpTxt"></span><span class="vp-dots" id="vpDots"></span><i class="vp-prog" id="vpProg"></i></div>
+<div id="vTop"><div id="viewerPager" class="viewer-pager hidden" role="status" aria-live="polite" title="Toucher pour passer à l'incident suivant"><span id="vpTxt"></span><span class="vp-dots" id="vpDots"></span><i class="vp-prog" id="vpProg"></i></div><button type="button" id="infoPill" class="hidden" aria-expanded="false" aria-controls="infoPanel" title="Voir l'info trafic officielle"><b>ⓘ Info trafic</b><span id="infoPillTx"></span></button></div>
 <div id="viewerMsg" class="hidden"><span id="viewerMsgTxt">Chargement du visuel…</span><small id="viewerMsgSub"></small></div>
 <header class="topbar" id="topbar">
   <button class="icon-btn home-btn hidden" id="navBack" type="button" aria-label="Accueil" title="Retour à l'accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5"/></svg><span>Accueil</span></button>
@@ -3236,7 +3244,7 @@ function resetEdits(){
 function newVisual(){
   flushDraft();
   /* un nouveau visuel n'est jamais rattaché à la diffusion du visuel précédent */
-  clearTimeout(diffT);DIFF=null;diffUI("");
+  clearTimeout(diffT);diffT=null;DIFF=null;diffUI("");
   resetEdits();
   curDraftId=null;modelChosen=false;pickTouched=false;lastAutoTitle="";trafficVoie="both";spPos={};infoFmt={size:44,frame:""};titleFmt={size:70,frame:""};ALTS=null;ANN_ON=false;ALT_ON=false;ALT_OFF=false;ALT_KEY="";ALT_RES=null;altTok++;$("altRes").innerHTML="";altUI();setTitre(null);setInfos(null);syncInfoFmtUI();
   els.type.value="";els.titre.value="";els.infos.value="";desiredInter="";
@@ -3613,7 +3621,7 @@ async function diffCall(method,path,body){
 async function diffStart(){
   if(!RELAIS_PRIM){toast("Le relais n'est pas configuré.");return;}
   $("diffSwRow").classList.add("busy");
-  try{const d=await diffCall("POST","/diffusion",diffPayload());DIFF={id:d.id,cle:d.cle};diffMine=Date.now();touchDraft();clearTimeout(diffT);flushDraft();diffUI("✓ Diffusion active — à jour à "+hhmmss(Date.now()));}
+  try{const pl=diffPayload(),d=await diffCall("POST","/diffusion",pl);DIFF={id:d.id,cle:d.cle};diffLast=pl;diffMine=Date.now();touchDraft();clearTimeout(diffT);diffT=null;flushDraft();diffUI("✓ Diffusion active — à jour à "+hhmmss(Date.now()));}
   catch(e){toast("Diffusion impossible : "+e.message);}
   finally{$("diffSwRow").classList.remove("busy");diffUI();diffLineRefresh();}
 }
@@ -3654,11 +3662,14 @@ async function diffSwitchTo(id){
   if(DIFF&&diffT){clearTimeout(diffT);diffT=null;await diffPush();}
   flushDraft();await diffTakeover(id,"");
 }
-function diffSchedule(){if(!DIFF||VIEWER)return;clearTimeout(diffT);diffUI("Modification en attente d'envoi…");diffT=setTimeout(()=>{diffT=null;diffPush();},2500);}
+/* envoi d'une modification : seulement si le visuel a vraiment changé, et sans repousser l'envoi déjà prévu
+   (l'aperçu se redessine sans cesse : horloge, rames… un délai relancé à chaque fois n'arrivait jamais) */
+let diffLast="";
+function diffSchedule(){if(!DIFF||VIEWER||diffT)return;if(diffPayload()===diffLast)return;diffUI("Modification en attente d'envoi…");diffT=setTimeout(()=>{diffT=null;diffPush();},2500);}
 // état de la diffusion sur le relais (arrêtée ou modifiée depuis un autre poste ?)
 async function diffState(){const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/diffusion/"+DIFF.id,{cache:"no-store"});const d=await r.json().catch(()=>({}));
   if(r.status===404)return{fin:true};if(!r.ok||d.erreur)throw new Error(d.erreur||("HTTP "+r.status));return d;}
-function diffEnded(){if(!DIFF)return;clearTimeout(diffT);DIFF=null;diffUI("");touchDraft();flushDraft();toast("La diffusion a été arrêtée depuis un autre poste.");}
+function diffEnded(){if(!DIFF)return;clearTimeout(diffT);diffT=null;DIFF=null;diffUI("");touchDraft();flushDraft();toast("La diffusion a été arrêtée depuis un autre poste.");}
 async function diffCheck(){if(!DIFF||VIEWER||diffBusy)return;try{const d=await diffState();if(d.fin)diffEnded();}catch(_){}}
 async function diffPush(heartbeat){
   if(!DIFF)return;if(diffBusy){diffAgain=true;return;}
@@ -3667,7 +3678,7 @@ async function diffPush(heartbeat){
     if(st&&st.fin){diffBusy=false;diffEnded();return;}
     // simple confirmation périodique : ne pas écraser une modification faite depuis un autre poste
     if(heartbeat&&st&&st.maj>diffMine+2000)return;
-    await diffCall("PUT","/diffusion/"+DIFF.id,diffPayload());diffMine=Date.now();diffUI("✓ Diffusion à jour à "+hhmmss(Date.now())+" (les écrans suivent en moins d'une minute)");}
+    const pl=diffPayload();await diffCall("PUT","/diffusion/"+DIFF.id,pl);diffLast=pl;diffMine=Date.now();diffUI("✓ Diffusion à jour à "+hhmmss(Date.now())+" (les écrans suivent en moins d'une minute)");}
   catch(e){diffUI("⚠ Envoi impossible : "+e.message+" — nouvel essai à la prochaine modification",true);}
   finally{diffBusy=false;if(diffAgain){diffAgain=false;diffPush();}}
 }
@@ -3706,7 +3717,7 @@ async function diffTakeover(id,cle){
     const k=cle||(mine&&mine.diff&&mine.diff.cle)||"",v=d.visuel;v.diff=k?{id,cle:k}:{id,cle:"",equipe:true};
     if(list.some(x=>x!==mine&&x.diff&&x.diff.id===id))LS.set(K_DR,list.map(x=>x!==mine&&x.diff&&x.diff.id===id?{...x,diff:null}:x));
     loadSnapshot(v,mine?mine.id:null,4);if(!mine)curDraftId=null;saveDraft();
-    diffMine=d.maj||Date.now();
+    diffMine=d.maj||Date.now();clearTimeout(diffT);diffT=null;diffLast=diffPayload();diffUI("✓ Diffusion à jour");
     toast("Diffusion ouverte sur ce poste : vous pouvez la modifier ou l'arrêter.");
   }catch(e){toast("Impossible d'ouvrir la diffusion : "+e.message);}
 }
@@ -3818,10 +3829,17 @@ async function infoFetch(after){
 function infoStart(after){infoFetch(after);clearInterval(INFO.t);INFO.t=setInterval(()=>infoFetch(after),60000);}
 function infoPanel(){
   const box=$("infoPanel"),list=$("ipList"),L=VIEW_LINE&&INFO.data&&INFO.data.lignes[VIEW_LINE];
-  box.classList.toggle("hidden",!(L&&L.length));if(!L||!L.length)return;
+  const pill=$("infoPill");box.classList.toggle("hidden",!(L&&L.length));pill.classList.toggle("hidden",!(L&&L.length));
+  if(!L||!L.length){infoOpen(false);return;}
+  $("infoPillTx").textContent=(L.length>1?L.length+" messages · ":"")+infoTitre(L[0].titre);
   list.innerHTML="";L.forEach(p=>{const it=el("div","ip-item");it.style.setProperty("--c",p.couleur||"#EF662F");
     it.appendChild(el("b",null,infoTitre(p.titre)));if(p.texte)it.appendChild(el("span",null,p.texte));const f=infoFin(p.fin);if(f)it.appendChild(el("small",null,f));list.appendChild(it);});
 }
+let infoOpenT=null;
+function infoOpen(on){const b=$("infoPanel");b.classList.toggle("open",on);$("infoPill").setAttribute("aria-expanded",String(on));
+  clearTimeout(infoOpenT);if(on)infoOpenT=setTimeout(()=>infoOpen(false),30000);}  // se referme seul après 30 s
+$("infoPill").addEventListener("click",e=>{e.stopPropagation();infoOpen(!$("infoPanel").classList.contains("open"));});
+$("infoPanel").addEventListener("click",()=>infoOpen(false));
 function startDirectLine(id){VIEW_LINE=id;$("viewerBack").classList.remove("hidden");$("viewerPager").addEventListener("click",viewerNext);startViewer("ligne"+id);document.title="Live Incident — ligne "+id+" en direct";infoStart(()=>{infoPanel();if(String(viewerMaj).startsWith("aucun"))calmShow();});}
 // lien général : liste des lignes et incident en cours de chacune
 async function directList(){
