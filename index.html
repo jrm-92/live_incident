@@ -239,6 +239,9 @@
   .trow .spchoice{flex:none;display:inline-flex;border:1px solid var(--night);border-radius:999px;overflow:hidden;}
   .trow .spopt{font-size:12px;font-weight:800;padding:6px 10px;color:var(--night);background:#fff;cursor:pointer;white-space:nowrap;}
   .trow .spopt.on{background:var(--night);color:#fff;}
+  .trow .vchoice .spopt{padding:6px 8px;}
+  .trow .vchoice .spopt b{color:#E2001A;}
+  .trow .vchoice .spopt.on b{color:#fff;}
   .trow .tag{flex:none;font-size:12px;font-weight:800;padding:3px 8px;border-radius:999px;background:var(--panel-2);border:1px solid var(--border);color:var(--muted);}
   .trow.sel .dot{background:var(--night);border-color:var(--night);}
   .trow.sel .dot::after{content:"✓";}
@@ -560,11 +563,6 @@
   .stk-tools .btn.small{min-height:40px;padding:6px 10px;font-size:13px;}
   .stk-selinfo{margin:0;font-size:13px;color:#1f5fd0;font-weight:700;}
   .stk-check{width:22px;height:22px;flex:none;accent-color:#1f5fd0;margin:0;}
-  .voie-box{margin:4px 0 12px;}
-  .voie-lbl{display:block;font-size:14px;font-weight:800;color:var(--night);margin-bottom:6px;}
-  #voiePick button b{color:#E2001A;font-size:18px;margin-left:4px;}
-  #voiePick button[aria-pressed="true"] b{color:#fff;}
-  .voie-help{margin:6px 0 0;font-size:13px;color:var(--muted);}
   /* zone d'aperçu agrandie sur grand écran */
   @media(min-width:1000px){
     #main:has(#app:not(.hidden)){max-width:min(1900px,100%);}
@@ -1158,7 +1156,6 @@
   .alt-mode button{min-height:32px;}
   #app .seg button:focus-visible,.alt-mode button:focus-visible{outline:3px solid var(--ed-focus);outline-offset:1px;}
   @media(hover:hover){#app .seg button:not([aria-pressed="true"]):hover,.alt-mode button:not([aria-pressed="true"]):hover{color:var(--night);background:rgba(255,255,255,.6);}}
-  .voie-lbl{font-size:13px;}
 
   /* message d'état de la sélection : bandeau à repère latéral */
   .thermo-status{min-height:44px;border:1px solid var(--ed-border);border-left:4px solid var(--ed-info-bar);border-radius:var(--ed-ctl-radius);background:var(--ed-info-bg);font-weight:700;line-height:1.35;}
@@ -1529,15 +1526,6 @@
             <button type="button" data-mode="stations" aria-pressed="false">Stations une à une</button>
           </div>
           <div class="thermo-status" id="thermoStatus" role="status" aria-live="polite"></div>
-          <div class="voie-box hidden" id="voieBox">
-            <span class="voie-lbl">Voie concernée</span>
-            <div class="seg" id="voiePick" role="group" aria-label="Voie concernée">
-              <button type="button" data-v="1" aria-pressed="false">Voie 1 <b>→</b></button>
-              <button type="button" data-v="2" aria-pressed="false">Voie 2 <b>←</b></button>
-              <button type="button" data-v="both" aria-pressed="true">Les deux <b>↔</b></button>
-            </div>
-            <p class="voie-help" id="voieHelp"></p>
-          </div>
           <div class="thermo" id="zlist"></div>
           <div class="tools-row">
             <button class="btn small" id="selNone" type="button">Réinitialiser la sélection</button>
@@ -2600,9 +2588,14 @@ function buildThermo(){
       [["avant","Avant gare"],["apres","Après gare"]].forEach(([v,t])=>{const o=el("span","spopt",t);o.dataset.v=v;o.setAttribute("role","button");
         o.addEventListener("click",e=>{e.stopPropagation();spPos[name]=v;updateThermo();afterChange();touchDraft();});spc.appendChild(o);});
       b.appendChild(spc);
+      const vc=el("span","spchoice vchoice");vc.style.display="none";vc.setAttribute("aria-label","Voie concernée");
+      [["1","Voie 1","→"],["2","Voie 2","←"],["both","Les deux","↔"]].forEach(([v,t,a])=>{const o=el("span","spopt",t+" ");o.appendChild(el("b",null,a));o.dataset.v=v;o.setAttribute("role","button");
+        o.title=v==="both"?"Les deux voies sont concernées":"Voie "+v+" : sens de circulation "+(v==="1"?"de gauche à droite":"de droite à gauche");
+        o.addEventListener("click",e=>{e.stopPropagation();trafficVoie=v;updateThermo();afterChange();touchDraft();});vc.appendChild(o);});
+      b.appendChild(vc);
       b.addEventListener("click",()=>onStationTap(name));
       box.appendChild(b);
-      rows.set(name,{el:b,tag,spc,sec,i,term:b.classList.contains("term")});
+      rows.set(name,{el:b,tag,spc,vc,sec,i,term:b.classList.contains("term")});
     });
   });
   updateThermo();
@@ -2632,6 +2625,9 @@ function updateThermo(){
   if(!currentLineId)return;
   const kind=kindOf(),sel=selectedStations,isInter=els.type.value==="Interruption de trafic";
   const{inc,redPairs}=computeInc();
+  // voie concernée : choix affiché à côté de la première station du tronçon (sauf interruption : toujours les deux voies)
+  const m0=curModel(),vSegs=m0&&m0.kind==="traffic"&&!isInter&&!pendingStart?sortedSegs().filter(([a,b])=>a!==b):[];
+  const voieRow=vSegs.length?vSegs[0][0]:null;
   rows.forEach((r,name)=>{
     const isSel=sel.has(name);
     const shut=kind==="closed"?isSel:(kind==="served"?(sel.size>0&&!isSel):false);
@@ -2651,7 +2647,10 @@ function updateThermo(){
     else if(shut)tag="Fermée";
     else if(inc.has(name))tag=isInter?"":"Incluse";
     else if(r.term)tag="Terminus";
+    if(name===voieRow)tag="";
     r.tag.textContent=tag;r.tag.style.display=tag?"":"none";
+    r.vc.style.display=name===voieRow?"":"none";
+    if(name===voieRow)r.vc.querySelectorAll(".spopt").forEach(o=>o.classList.toggle("on",o.dataset.v===trafficVoie));
     const showSP=isSel&&isInter&&kind==="traffic"&&!isPend&&!tag;
     r.spc.style.display=showSP?"":"none";
     if(showSP){const v=spPos[name]==="apres"?"apres":"avant";r.spc.querySelectorAll(".spopt").forEach(o=>o.classList.toggle("on",o.dataset.v===v));}
@@ -2668,7 +2667,7 @@ function updateStatus(inc){
     if(!sel.size){txt="Aucune station sélectionnée. Touchez la ou les stations concernée(s).";warn=true;}
     else if(sel.size===1){txt="1 station : "+sorted[0]+". Touchez-en une deuxième pour former un tronçon.";warn=true;}
     else if(trafficSegs.length>1){const L=sortedSegs();txt=L.length+" tronçons : "+L.map(([a,b])=>a===b?a:a+" → "+b).join(" · ")+" — touchez un tronçon pour le retirer, ou une autre station pour en ajouter un.";}
-    else txt="Tronçon : "+sorted[0]+" → "+sorted[sorted.length-1]+" · "+inc.size+(els.type.value==="Interruption de trafic"?" station(s) barrée(s) d'une croix rouge · SP aux limites":" station(s) entre les deux")+(trafficSegs.length?" — touchez une autre station pour ajouter un 2e tronçon.":"");
+    else txt="Tronçon : "+sorted[0]+" → "+sorted[sorted.length-1]+" · "+inc.size+(els.type.value==="Interruption de trafic"?" station(s) barrée(s) d'une croix rouge · SP aux limites":" station(s) entre les deux"+(curModel()&&curModel().kind==="traffic"?voieTxt():""))+(trafficSegs.length?" — touchez une autre station pour ajouter un 2e tronçon.":"");
   }else if(kind==="closed"){
     txt=sel.size?sel.size+" station(s) fermée(s)":"Aucune station sélectionnée.";warn=!sel.size;
   }else if(kind==="alarm"){
@@ -2722,15 +2721,8 @@ function updateStep2Texts(){
 // L'interruption de trafic concerne toujours les deux sens
 function effVoie(){return els.type.value==="Interruption de trafic"?"both":trafficVoie;}
 function lineEnds(){const L=LINES[currentLineId];if(!L||L.fork)return null;const a=L.stations[0],b=L.stations[L.stations.length-1];return L.forkLeft?[b,a]:[a,b];}
-function updateVoieUI(){
-  const m=curModel(),show=!!(m&&m.kind==="traffic"&&m.v!=="Interruption de trafic");
-  $("voieBox").classList.toggle("hidden",!show);if(!show)return;
-  $("voiePick").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===trafficVoie)));
-  const e=lineEnds();
-  $("voieHelp").textContent=trafficVoie==="1"?"Voie 1 : sens de circulation de gauche à droite"+(e?" (direction "+e[1]+")":"")+".":
-    trafficVoie==="2"?"Voie 2 : sens de circulation de droite à gauche"+(e?" (direction "+e[0]+")":"")+".":"Les deux voies sont concernées.";
-}
-$("voiePick").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;trafficVoie=b.dataset.v;updateVoieUI();afterChange();touchDraft();});
+function voieTxt(){const e=lineEnds();return trafficVoie==="1"?" · Voie 1"+(e?" (direction "+e[1]+")":""):trafficVoie==="2"?" · Voie 2"+(e?" (direction "+e[0]+")":""):" · les deux voies";}
+function updateVoieUI(){if(typeof updateThermo==="function")updateThermo();}
 $("pickMode").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   pickTouched=true;setPickMode(b.dataset.mode);updateStep2Texts();updateThermo();
