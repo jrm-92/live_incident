@@ -486,11 +486,7 @@
   @media(min-width:700px){.actors{grid-template-columns:repeat(3,1fr);}}
 
   /* schéma de circulation de l'information */
-  .flow-svg{display:none;width:100%;height:auto;font-family:var(--sans);background:var(--panel-2);border:1px solid var(--border);border-radius:12px;}
-  .flow-svg-m{display:block;width:100%;height:auto;background:var(--panel-2);border:1px solid var(--border);border-radius:12px;}
-  @media(min-width:700px){.flow-svg{display:block;}.flow-svg-m{display:none;}}
 
-  .about-todo{color:var(--muted);font-style:italic;}
 
   /* banque d'images (schéma explicatif) */
   .bank-box{margin:0 0 14px;}
@@ -905,6 +901,75 @@
   .hm-lines img,.hm-lines i{width:24px;height:24px;border-radius:50%;display:block;}
   .hm-lines i{font:800 11px/24px Arial,sans-serif;text-align:center;font-style:normal;}
 
+  /* ── « Qu'est-ce que Live Incident ? » : circulation de l'information + mode d'emploi ── */
+  .ci-lead,.hw-lead{color:var(--muted);font-size:14px;margin-top:-4px;}
+  .ci-cmp{display:grid;gap:12px;align-items:stretch;}
+  .ci-card{position:relative;display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:14px;border:1px solid var(--border);background:var(--panel-2);}
+  .ci-card.opt{background:#fff;border:1.5px solid var(--teal);box-shadow:0 6px 18px rgba(0,170,145,.12);}
+  .ci-tag{align-self:flex-start;padding:4px 10px;border-radius:999px;font:800 12px/1.2 var(--title);letter-spacing:.04em;text-transform:uppercase;background:#e6eaf3;color:#4a5570;}
+  .ci-card.opt .ci-tag{background:var(--teal);color:#fff;}
+  .ci-who{display:flex;align-items:center;gap:10px;}
+  .ci-who b{display:block;color:var(--night);font:800 15px/1.2 var(--title);}
+  .ci-who small{display:block;color:var(--muted);font-size:12.5px;}
+  .ci-ic{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--night);color:#fff;}
+  .ci-ic svg,.hw-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+  .ci-quote{position:relative;margin:0;padding:12px 14px;border-radius:4px 14px 14px 14px;background:#fff;border:1px solid var(--border);font-style:italic;font-size:14px;line-height:1.5;color:#1e2230;}
+  .ci-note{margin:auto 0 0;font-size:13px;line-height:1.4;color:var(--muted);}
+  .ci-card.opt .ci-note{color:#00715f;font-weight:700;}
+  .ci-to{display:grid;place-items:center;color:var(--teal);}
+  .ci-to svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transform:rotate(90deg);}
+  /* mini visuel d'exemple (reprend la mise en page des vrais visuels) */
+  .ci-vis{border:1px solid var(--border);border-radius:10px;background:#fff;padding:10px 12px 12px;text-align:center;}
+  .cv-top{display:flex;align-items:center;gap:8px;}
+  .cv-top>img:first-child{height:26px;width:auto;}
+  .cv-maj{margin-left:auto;text-align:right;font:800 15px/1 var(--title);color:var(--night);}
+  .cv-maj small{display:block;font-size:7px;letter-spacing:.06em;text-transform:uppercase;color:#5b6478;margin-bottom:1px;}
+  .cv-ln{width:28px;height:28px;}
+  .cv-line{position:relative;display:flex;justify-content:space-between;align-items:center;margin:16px 4px 4px;height:12px;}
+  .cv-line::before{content:"";position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;background:#D2D200;border-radius:2px;}
+  .cv-line::after{content:"";position:absolute;left:calc(4.5px + (100% - 9px)*4/9);width:calc((100% - 9px)/9);top:50%;height:4px;margin-top:-2px;background:#E2001A;}
+  .cv-line i{position:relative;z-index:1;width:9px;height:9px;border-radius:50%;background:#fff;border:2px solid #D2D200;}
+  .cv-line i.x{border-color:#E2001A;}
+  .cv-names{display:flex;justify-content:center;gap:10px;font-size:9.5px;font-weight:800;color:var(--night);margin-bottom:10px;}
+  .cv-title{display:inline-block;padding:4px 12px;border:2px solid #E2001A;border-radius:6px;color:#E2001A;font:900 14px/1.15 var(--title);text-transform:uppercase;}
+  .cv-sub{margin-top:8px;font-size:12px;color:#1e2230;line-height:1.9;}
+  .cv-sub em{font-style:normal;font-weight:800;color:#fff;background:var(--night);padding:2px 6px;border-radius:3px;white-space:nowrap;}
+  .cv-v{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:3px;background:#1e2230;color:#fff;font-weight:800;font-size:11px;}
+  /* étapes de la circulation */
+  .ci-steps{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:0;}
+  .ci-steps li{position:relative;display:grid;grid-template-columns:40px 1fr;column-gap:12px;align-items:start;padding:0 0 18px;}
+  .ci-steps li>.ci-ic{grid-row:span 3;background:#E2001A;}
+  .ci-steps li.now>.ci-ic{background:#4a76c9;}
+  .ci-steps li:not(:last-child)::after{content:"";position:absolute;left:19px;top:42px;bottom:2px;width:2px;background:#f3b4bd;}
+  .ci-steps li.now::after{background:#bcd0f2;}
+  .ci-steps b{color:var(--night);font:800 14.5px/1.25 var(--title);padding-top:2px;}
+  .ci-steps li>span:not(.ci-ic){font-size:13.5px;color:var(--muted);line-height:1.4;}
+  .ci-time{justify-self:start;margin-top:5px;padding:3px 9px;border-radius:999px;background:#fdecec;border:1px solid #f3b4bd;color:#9b0d24;font:800 12px/1.2 var(--sans);font-style:normal;}
+  @media(min-width:760px){
+    .ci-cmp{grid-template-columns:1fr 44px 1fr;}
+    .ci-to svg{transform:none;}
+    .ci-steps{grid-template-columns:repeat(4,1fr);gap:12px;}
+    .ci-steps li{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:0;}
+    .ci-steps li>.ci-ic{margin-bottom:6px;width:48px;height:48px;}
+    .ci-steps li:not(:last-child)::after{left:calc(50% + 32px);right:calc(-50% + 26px);top:23px;bottom:auto;width:auto;height:2px;}
+    .ci-time{align-self:center;}
+  }
+  /* mode d'emploi */
+  .hw-steps{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:10px;counter-reset:hw;}
+  .hw-steps li{counter-increment:hw;display:flex;gap:14px;align-items:flex-start;padding:14px;border:1px solid var(--border);border-radius:14px;background:#fff;}
+  .hw-ic{position:relative;flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#eef0fa;color:var(--night);}
+  .hw-steps .hw-ic::after{content:counter(hw);position:absolute;top:-7px;left:-7px;width:20px;height:20px;border-radius:50%;background:var(--teal);color:#fff;font:900 11.5px/20px var(--title);text-align:center;box-shadow:0 0 0 2px #fff;}
+  .hw-steps b{display:block;color:var(--night);font:800 15px/1.25 var(--title);margin:2px 0 4px;}
+  .hw-steps p{margin:0;font-size:13.5px;line-height:1.5;color:#3a4256;}
+  .hw-more{display:grid;gap:10px;margin-top:12px;}
+  .hw-box{padding:14px 16px;border-radius:14px;background:var(--panel-2);border:1px solid var(--border);}
+  .hw-box h4{display:flex;align-items:center;gap:10px;margin:0 0 8px;color:var(--night);font:800 14.5px/1.25 var(--title);}
+  .hw-ic.sm{width:32px;height:32px;border-radius:10px;background:#fff;border:1px solid var(--border);}
+  .hw-ic.sm svg{width:18px;height:18px;}
+  .hw-box ul{margin:0;padding:0;list-style:none;display:grid;gap:7px;}
+  .hw-box li{position:relative;padding-left:16px;font-size:13.5px;line-height:1.45;color:#3a4256;}
+  .hw-box li::before{content:"";position:absolute;left:2px;top:.55em;width:6px;height:6px;border-radius:50%;background:var(--teal);}
+  @media(min-width:760px){.hw-steps{grid-template-columns:1fr 1fr;}.hw-more{grid-template-columns:1fr 1fr;}}
   /* « Qu'est-ce que Live Incident ? » : carte en contour, alignée sur la grille, moins présente que les actions */
   #home .about{background:transparent;border:1px solid var(--hm-border);border-radius:var(--hm-radius);margin:0;box-shadow:none;}
   #home .about>summary{min-height:56px;padding:6px var(--hm-pad-x);gap:var(--hm-ic-gap);border-radius:var(--hm-radius);transition:background var(--hm-dur);}
@@ -1354,147 +1419,62 @@
         </div>
 
         <h3 class="about-h">Circulation de l'information lors d'un incident</h3>
-        <!-- Schéma (tablette / ordinateur) -->
-        <svg class="flow-svg" viewBox="0 0 960 560" role="img" aria-labelledby="flowT flowD">
-          <title id="flowT">Circulation de l'information lors d'un incident</title>
-          <desc id="flowD">Situation actuelle : le PCC fait un appel général entendu par le manager et par les conducteurs. Optimisation : le manager crée en moins de 5 minutes un visuel avec Live Incident, diffusé sur les écrans des CDG et les tablettes pour les conducteurs hors trains.</desc>
-          <defs>
-            <marker id="arB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4a76c9"/></marker>
-            <marker id="arR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#e2001a"/></marker>
-          </defs>
-          <!-- légende -->
-          <g font-size="13" font-weight="800">
-            <line x1="24" y1="34" x2="56" y2="34" stroke="#4a76c9" stroke-width="4" stroke-linecap="round"/><text x="66" y="38" fill="#2f5fb3">Situation actuelle</text>
-            <line x1="24" y1="60" x2="56" y2="60" stroke="#e2001a" stroke-width="4" stroke-linecap="round"/><text x="66" y="64" fill="#c8102e">Optimisation</text>
-          </g>
-          <!-- flèches : situation actuelle -->
-          <path d="M290 96 C 180 96, 160 150, 160 232" fill="none" stroke="#4a76c9" stroke-width="3.5" marker-end="url(#arB)"/>
-          <path d="M670 96 C 780 96, 800 150, 800 232" fill="none" stroke="#4a76c9" stroke-width="3.5" marker-end="url(#arB)"/>
-          <text x="180" y="172" fill="#2f5fb3" font-size="13" font-weight="800">Appel général</text>
-          <text x="780" y="172" fill="#2f5fb3" font-size="13" font-weight="800" text-anchor="end">Appel général</text>
-          <!-- flèches : optimisation -->
-          <path d="M160 374 C 160 452, 290 468, 390 466" fill="none" stroke="#e2001a" stroke-width="3.5" marker-end="url(#arR)"/>
-          <path d="M570 466 C 680 468, 800 452, 800 382" fill="none" stroke="#e2001a" stroke-width="3.5" marker-end="url(#arR)"/>
-          <g text-anchor="middle">
-            <circle cx="210" cy="496" r="12" fill="#e2001a"/><text x="210" y="501" fill="#fff" font-size="13" font-weight="900">1</text>
-            <text x="290" y="501" fill="#c8102e" font-size="14" font-weight="900">Création du visuel</text>
-            <rect x="226" y="512" width="128" height="24" rx="12" fill="#fdecec" stroke="#f3b4b4"/><text x="290" y="529" fill="#9b0d24" font-size="12.5" font-weight="800">moins de 5 minutes</text>
-            <circle cx="636" cy="496" r="12" fill="#e2001a"/><text x="636" y="501" fill="#fff" font-size="13" font-weight="900">2</text>
-            <text x="700" y="501" fill="#c8102e" font-size="14" font-weight="900">Diffusion</text>
-            <text x="700" y="522" fill="#5d2030" font-size="12.5">sur les écrans des CDG</text>
-            <text x="700" y="538" fill="#5d2030" font-size="12.5">et les tablettes</text>
-          </g>
-          <!-- PCC -->
-          <rect x="290" y="16" width="380" height="146" rx="14" fill="#fff" stroke="#bcc7da" stroke-width="1.5"/>
-          <circle cx="328" cy="52" r="22" fill="#0A0082"/>
-          <path d="M318 47 h6 l12 -8 v26 l-12 -8 h-6 z M324 57 l3 8 h4 l-2 -8" fill="#fff"/>
-          <path d="M340 45 q5 7 0 14" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
-          <text x="360" y="58" fill="#0A0082" font-size="18" font-weight="900">Acteur : PCC</text>
-          <g fill="#1e2230" font-size="12.5" font-style="italic">
-            <text x="308" y="94">« Appel général du PCC pour vous signaler la mise</text>
-            <text x="308" y="111">en place d'un ralentissement provisoire dans</text>
-            <text x="308" y="128">l'interstation Franklin D. Roosevelt – Alma-Marceau</text>
-            <text x="308" y="145">Voie 2. »</text>
-          </g>
-          <!-- Manager -->
-          <rect x="20" y="240" width="280" height="134" rx="14" fill="#fff" stroke="#bcc7da" stroke-width="1.5"/>
-          <circle cx="58" cy="276" r="22" fill="#0A0082"/>
-          <circle cx="58" cy="269" r="7" fill="#fff"/><path d="M45 289 q13 -16 26 0 z" fill="#fff"/>
-          <text x="90" y="282" fill="#0A0082" font-size="18" font-weight="900">Acteur : Manager</text>
-          <g fill="#1e2230" font-size="12.5">
-            <text x="38" y="318">Prise en compte de l'information et</text>
-            <text x="38" y="335">création d'un support à diffuser sur les</text>
-            <text x="38" y="352">écrans via « Live Incident ».</text>
-          </g>
-          <!-- Conducteur -->
-          <rect x="660" y="240" width="280" height="134" rx="14" fill="#fff" stroke="#bcc7da" stroke-width="1.5"/>
-          <circle cx="698" cy="276" r="22" fill="#0A0082"/>
-          <rect x="686" y="264" width="24" height="20" rx="5" fill="#fff"/><rect x="690" y="268" width="16" height="7" rx="1.5" fill="#0A0082"/><circle cx="692" cy="280" r="1.8" fill="#0A0082"/><circle cx="704" cy="280" r="1.8" fill="#0A0082"/><path d="M688 288 l-3 4 M708 288 l3 4" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
-          <text x="730" y="282" fill="#0A0082" font-size="18" font-weight="900">Acteur : Conducteur</text>
-          <g fill="#1e2230" font-size="12.5">
-            <text x="678" y="318">Les conducteurs (hors trains)</text>
-            <text x="678" y="335">bénéficient d'informations précises</text>
-            <text x="678" y="352">sur les écrans des CDG.</text>
-          </g>
-          <!-- Écran Live Incident -->
-          <rect x="398" y="404" width="164" height="104" rx="9" fill="#0A0082"/>
-          <rect x="406" y="412" width="148" height="86" rx="4" fill="#fff"/>
-          <image href="live_incident_transparent.png" x="425" y="422" width="110" height="60"/>
-          <rect x="471" y="508" width="18" height="14" fill="#0A0082"/><rect x="448" y="522" width="64" height="7" rx="3" fill="#0A0082"/>
-          <text x="480" y="550" text-anchor="middle" fill="#0A0082" font-size="14" font-weight="900">Live Incident</text>
-        </svg>
-        <!-- Schéma (téléphone) : même circulation, format vertical et compact -->
-        <svg class="flow-svg-m" viewBox="0 0 400 640" role="img" aria-labelledby="flowMT flowMD">
-          <title id="flowMT">Circulation de l'information lors d'un incident</title>
-          <desc id="flowMD">Situation actuelle : le PCC fait un appel général entendu par le manager et les conducteurs. Optimisation : le manager crée en moins de 5 minutes un visuel avec Live Incident, diffusé sur les écrans des CDG et les tablettes pour les conducteurs hors trains.</desc>
-          <defs>
-            <marker id="arBm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4a76c9"/></marker>
-            <marker id="arRm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#e2001a"/></marker>
-          </defs>
-          <g font-size="12" font-weight="800">
-            <line x1="16" y1="22" x2="44" y2="22" stroke="#4a76c9" stroke-width="4" stroke-linecap="round"/><text x="52" y="26" fill="#2f5fb3">Situation actuelle</text>
-            <line x1="16" y1="44" x2="44" y2="44" stroke="#e2001a" stroke-width="4" stroke-linecap="round"/><text x="52" y="48" fill="#c8102e">Optimisation</text>
-          </g>
-          <!-- PCC -->
-          <rect x="90" y="60" width="220" height="168" rx="12" fill="#fff" stroke="#bcc7da" stroke-width="1.5"/>
-          <g transform="translate(116,92) scale(0.7) translate(-328,-52)"><circle cx="328" cy="52" r="22" fill="#0A0082"/><path d="M318 47 h6 l12 -8 v26 l-12 -8 h-6 z M324 57 l3 8 h4 l-2 -8" fill="#fff"/><path d="M340 45 q5 7 0 14" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></g>
-          <text x="142" y="80" fill="#5d6677" font-size="11" font-weight="800">Acteur :</text>
-          <text x="142" y="100" fill="#0A0082" font-size="17" font-weight="900">PCC</text>
-          <g fill="#1e2230" font-size="12.5" font-style="italic">
-            <text x="106" y="126">« Appel général du PCC pour</text>
-            <text x="106" y="143">vous signaler la mise en</text>
-            <text x="106" y="160">place d'un ralentissement</text>
-            <text x="106" y="177">provisoire dans l'interstation</text>
-            <text x="106" y="194">Franklin D. Roosevelt –</text>
-            <text x="106" y="211">Alma-Marceau Voie 2. »</text>
-          </g>
-          <!-- flèches « situation actuelle » -->
-          <path d="M150 228 L150 326" fill="none" stroke="#4a76c9" stroke-width="3" marker-end="url(#arBm)"/>
-          <path d="M250 228 L250 326" fill="none" stroke="#4a76c9" stroke-width="3" marker-end="url(#arBm)"/>
-          <text x="162" y="262" fill="#2f5fb3" font-size="12" font-weight="800">Appel général</text>
-          <text x="238" y="298" fill="#2f5fb3" font-size="12" font-weight="800" text-anchor="end">Appel général</text>
-          <!-- Manager -->
-          <rect x="10" y="330" width="180" height="160" rx="12" fill="#fff" stroke="#bcc7da" stroke-width="1.5"/>
-          <g transform="translate(46,362) scale(0.7) translate(-58,-276)"><circle cx="58" cy="276" r="22" fill="#0A0082"/><circle cx="58" cy="269" r="7" fill="#fff"/><path d="M45 289 q13 -16 26 0 z" fill="#fff"/></g>
-          <text x="72" y="352" fill="#5d6677" font-size="11" font-weight="800">Acteur :</text>
-          <text x="72" y="370" fill="#0A0082" font-size="15" font-weight="900">Manager</text>
-          <g fill="#1e2230" font-size="12.5">
-            <text x="24" y="394">Prise en compte de</text>
-            <text x="24" y="411">l'information et création</text>
-            <text x="24" y="428">d'un support à diffuser</text>
-            <text x="24" y="445">sur les écrans via</text>
-            <text x="24" y="462">« Live Incident ».</text>
-          </g>
-          <!-- Conducteur -->
-          <rect x="210" y="330" width="180" height="160" rx="12" fill="#fff" stroke="#bcc7da" stroke-width="1.5"/>
-          <g transform="translate(232,362) scale(0.7) translate(-698,-276)"><circle cx="698" cy="276" r="22" fill="#0A0082"/><rect x="686" y="264" width="24" height="20" rx="5" fill="#fff"/><rect x="690" y="268" width="16" height="7" rx="1.5" fill="#0A0082"/><circle cx="692" cy="280" r="1.8" fill="#0A0082"/><circle cx="704" cy="280" r="1.8" fill="#0A0082"/><path d="M688 288 l-3 4 M708 288 l3 4" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g>
-          <text x="262" y="352" fill="#5d6677" font-size="11" font-weight="800">Acteur :</text>
-          <text x="262" y="370" fill="#0A0082" font-size="15" font-weight="900">Conducteur</text>
-          <g fill="#1e2230" font-size="12.5">
-            <text x="224" y="394">Les conducteurs</text>
-            <text x="224" y="411">(hors trains) bénéficient</text>
-            <text x="224" y="428">d'informations précises</text>
-            <text x="224" y="445">sur les écrans des CDG.</text>
-          </g>
-          <!-- flèches « optimisation » -->
-          <path d="M100 490 C 100 530, 120 552, 143 556" fill="none" stroke="#e2001a" stroke-width="3" marker-end="url(#arRm)"/>
-          <path d="M257 556 C 282 552, 300 530, 300 492" fill="none" stroke="#e2001a" stroke-width="3" marker-end="url(#arRm)"/>
-          <!-- écran Live Incident -->
-          <rect x="145" y="512" width="110" height="76" rx="8" fill="#0A0082"/>
-          <rect x="151" y="518" width="98" height="54" rx="3" fill="#fff"/>
-          <image href="live_incident_transparent.png" x="160" y="524" width="80" height="44"/>
-          <rect x="190" y="588" width="30" height="8" fill="#0A0082"/><rect x="170" y="596" width="70" height="6" rx="3" fill="#0A0082"/>
-          <text x="200" y="622" text-anchor="middle" fill="#0A0082" font-size="13" font-weight="900">Live Incident</text>
-          <!-- étiquettes des étapes -->
-          <text x="12" y="612" fill="#c8102e" font-size="13" font-weight="900">1 · Création</text>
-          <text x="12" y="628" fill="#9b0d24" font-size="11" font-weight="800">moins de 5 minutes</text>
-          <text x="388" y="612" fill="#c8102e" font-size="13" font-weight="900" text-anchor="end">2 · Diffusion</text>
-          <text x="388" y="628" fill="#9b0d24" font-size="11" font-weight="800" text-anchor="end">CDG et tablettes</text>
-        </svg>
-        <p class="legend"><span class="lg cur">Situation actuelle</span> : l'information passe par l'appel général du PCC. <span class="lg opt">Optimisation</span> : le manager en fait un visuel avec Live Incident, consultable par les conducteurs sur les écrans des CDG et les tablettes.</p>
+        <p class="about-p ci-lead">Une même information, deux façons de la recevoir.</p>
+        <div class="ci-cmp">
+          <section class="ci-card now" aria-labelledby="ciNowT">
+            <span class="ci-tag" id="ciNowT">Aujourd'hui</span>
+            <div class="ci-who"><span class="ci-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5M19 7a7 7 0 0 1 0 10"/></svg></span><span><b>PCC</b><small>Appel général</small></span></div>
+            <blockquote class="ci-quote">« Appel général du PCC pour vous signaler la mise en place d'un ralentissement provisoire dans l'interstation Franklin D. Roosevelt – Alma-Marceau Voie 2. »</blockquote>
+            <p class="ci-note">Une annonce orale, entendue une seule fois, à retenir de mémoire.</p>
+          </section>
+          <span class="ci-to" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+          <section class="ci-card opt" aria-labelledby="ciOptT">
+            <span class="ci-tag" id="ciOptT">Avec Live Incident</span>
+            <div class="ci-vis" role="img" aria-label="Exemple de visuel : ralentissement provisoire entre Franklin D. Roosevelt et Alma-Marceau, voie 2, ligne 9">
+              <div class="cv-top"><img src="live_incident_transparent.png" alt=""><span class="cv-maj"><small>Mise à jour</small>14:24</span><img class="cv-ln" src="logo_ligne9.png" alt=""></div>
+              <div class="cv-line"><i></i><i></i><i></i><i></i><i class="x"></i><i class="x"></i><i></i><i></i><i></i><i></i></div>
+              <div class="cv-names"><span>Franklin D. Roosevelt</span><span>Alma-Marceau</span></div>
+              <b class="cv-title">Ralentissement provisoire</b>
+              <div class="cv-sub">Entre <em>Franklin D. Roosevelt</em> et <em>Alma-Marceau</em> <span class="cv-v">Voie 2 ←</span></div>
+            </div>
+            <p class="ci-note">Le même message en visuel : précis, à jour, consultable à tout moment.</p>
+          </section>
+        </div>
+        <ol class="ci-steps" aria-label="Circulation de l'information avec Live Incident">
+          <li class="now"><span class="ci-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5M19 7a7 7 0 0 1 0 10"/></svg></span><b>PCC</b><span>Annonce l'incident par appel général</span></li>
+          <li><span class="ci-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.8 3.6-5.6 7-5.6s6.2 1.8 7 5.6"/></svg></span><b>Manager</b><span>Crée le visuel avec Live Incident</span><em class="ci-time">moins de 5 min</em></li>
+          <li><span class="ci-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/><path d="M7 8.5h6M7 11.5h10"/></svg></span><b>Écrans des CDG et tablettes</b><span>Le visuel s'affiche et se met à jour tout seul</span></li>
+          <li><span class="ci-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="14" rx="3.5"/><path d="M5 10h14"/><circle cx="9" cy="13.8" r=".9"/><circle cx="15" cy="13.8" r=".9"/><path d="M8 17.5L6 21M16 17.5l2 3.5"/></svg></span><b>Conducteurs</b><span>Hors trains, une information précise sous les yeux</span></li>
+        </ol>
 
         <h3 class="about-h">Comment ça fonctionne&nbsp;?</h3>
-        <p class="about-p about-todo">Cette partie sera complétée lorsque l'outil sera finalisé.</p>
+        <p class="about-p hw-lead">Pour le manager : quatre étapes, sur ordinateur, tablette ou téléphone.</p>
+        <ol class="hw-steps">
+          <li><span class="hw-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span><div><b>Se connecter</b><p>Sur l'accueil, saisissez le code équipe dans «&nbsp;Connexion équipe&nbsp;». Il reste mémorisé sur l'appareil.</p></div></li>
+          <li><span class="hw-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg></span><div><b>Créer le visuel</b><p>Touchez «&nbsp;Créer un visuel&nbsp;», choisissez la ligne puis le type d'incident.</p></div></li>
+          <li><span class="hw-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><path d="M12 5v3M12 16v3"/></svg></span><div><b>Stations et texte</b><p>Touchez la première puis la dernière station du tronçon et précisez la voie. Ajoutez si besoin une information, des signaux ou des rames&nbsp;: l'aperçu suit en direct.</p></div></li>
+          <li><span class="hw-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><path d="M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.4 5.4a9.4 9.4 0 0 0 0 13.2M18.6 5.4a9.4 9.4 0 0 1 0 13.2"/></svg></span><div><b>Diffuser</b><p>Activez «&nbsp;Diffuser en direct&nbsp;» : le visuel arrive sur les écrans. Chaque modification y est envoyée en quelques secondes. Désactivez pour arrêter.</p></div></li>
+        </ol>
+        <div class="hw-more">
+          <section class="hw-box">
+            <h4><span class="hw-ic sm"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/><path d="M7 8.5h6M7 11.5h10"/></svg></span>Sur les écrans des CDG et les tablettes</h4>
+            <ul>
+              <li>Ouvrez le lien de la ligne, copié à l'étape Diffusion. Pas de code&nbsp;: il sert seulement à consulter.</li>
+              <li>La page se met à jour toute seule, sans rien toucher.</li>
+              <li>Plusieurs incidents sur la ligne&nbsp;: ils s'affichent à tour de rôle.</li>
+              <li>Aucun incident&nbsp;: la page l'indique, et l'info trafic officielle défile en haut.</li>
+            </ul>
+          </section>
+          <section class="hw-box">
+            <h4><span class="hw-ic sm"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".6"/></svg></span>Bon à savoir</h4>
+            <ul>
+              <li>«&nbsp;Diffusions en cours&nbsp;», sur l'accueil, permet de modifier ou d'arrêter chaque diffusion, depuis n'importe quel appareil connecté.</li>
+              <li>Les visuels non terminés restent dans «&nbsp;Mes brouillons&nbsp;», sur l'appareil où ils ont été créés.</li>
+              <li>Besoin d'une image&nbsp;? «&nbsp;Télécharger l'image&nbsp;» à l'étape Diffusion (format 4K).</li>
+              <li>Une diffusion qui n'est plus mise à jour depuis 12&nbsp;h disparaît des écrans.</li>
+            </ul>
+          </section>
+        </div>
       </div>
     </details>
     <button class="hm-logout" id="hmLogout" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg>Se déconnecter</button>
