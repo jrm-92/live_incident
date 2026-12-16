@@ -2669,7 +2669,7 @@ function updateStep2Texts(){
     traffic:pickMode==="troncon"?(els.type.value==="Interruption de trafic"?"":"Touchez la première station du tronçon, puis la dernière. Les stations entre les deux sont incluses. Vous pouvez ajouter plusieurs tronçons ; touchez un tronçon existant pour le retirer."):"Touchez chaque station concernée (en général les deux limites du tronçon).",
     closed:pickMode==="troncon"?"Touchez la première et la dernière d'une suite de stations fermées.":"Touchez chaque station fermée.",
     served:pickMode==="troncon"?"Touchez la première et la dernière d'une suite de stations desservies.":"Touchez les stations desservies. Les autres seront barrées d'une croix rouge.",
-    alarm:pickMode==="troncon"?"Touchez la première et la dernière d'une suite de stations concernées.":"Touchez chaque station concernée : la pancarte AAHS s'affiche au-dessus.",
+    alarm:pickMode==="troncon"?"Touchez la première et la dernière d'une suite de stations concernées.":"Touchez chaque station concernée : la pancarte AAHS s'affiche.",
     free:pickMode==="troncon"?"Facultatif : touchez la première et la dernière station d'un tronçon pour le mettre en évidence sur le plan.":"Facultatif : touchez les stations à mettre en évidence sur le plan."
   }[k];
   $("step2Hint").textContent=hint;$("step2Hint").classList.toggle("hidden",!hint);
