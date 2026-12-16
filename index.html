@@ -1279,6 +1279,28 @@
     /* le titre reste visible quand la liste des stations défile */
     #app:not([data-step="1"]) .col-steps>.step>.step-title{position:sticky;top:calc(-1 * var(--ed-pad));z-index:3;margin:calc(-1 * var(--ed-pad)) 0 8px;padding:var(--ed-pad) 0 8px;background:var(--ed-surface);}
   }
+  /* ── Barre de navigation de l'éditeur : un seul bandeau (accueil · précédent · étapes reliées) ── */
+  .app-top{align-items:center;gap:0;padding:6px;background:#fff;border:1px solid var(--ed-border);border-radius:14px;box-shadow:var(--ed-shadow);margin:0 0 16px;}
+  .app-top .top-home,.app-top .top-prev{min-height:44px;border:0;background:transparent;box-shadow:none;border-radius:10px;padding:0 14px;color:var(--night);font-size:14.5px;}
+  @media(hover:hover){.app-top .top-home:hover,.app-top .top-prev:hover{background:var(--panel-2);}}
+  .app-top .top-prev{position:relative;margin-left:9px;}
+  .app-top .top-prev::before{content:"";position:absolute;left:-5px;top:10px;bottom:10px;width:1px;background:var(--ed-border);}
+  .app-top .stepper{max-width:none;margin:0 0 0 8px;padding:0 4px 0 12px;gap:0;background:transparent;border:0;border-left:1px solid var(--ed-border);border-radius:0;box-shadow:none;align-self:stretch;align-items:center;}
+  .app-top .stepper li{display:flex;align-items:center;flex:1 1 0;min-width:0;}
+  .app-top .stepper li:first-child{flex:none;}
+  .app-top .stepper li+li::before{content:"";flex:1 1 16px;min-width:12px;height:2px;margin:0 12px;border-radius:2px;background:#e1e5ef;}
+  .app-top .stepper li.done+li::before{background:var(--teal);}
+  .app-top .stepper button{width:auto;flex:none;max-width:100%;min-height:40px;padding:0 16px 0 8px;border-radius:999px;}
+  .stepper .lbl-s{display:none;}
+  .app-top .stepper li.cur button{box-shadow:0 2px 8px rgba(10,0,130,.18);}
+  @media(max-width:900px){
+    .app-top{padding:4px;border-radius:12px;}
+    .app-top .top-home,.app-top .top-prev{min-height:42px;padding:0 12px;}
+    .app-top .stepper{padding-left:8px;margin-left:6px;}
+    .app-top .stepper li+li::before{margin:0 6px;min-width:8px;}
+    .app-top .stepper button{padding:0 10px 0 6px;}
+  }
+  @media(max-width:600px){.app-top .stepper li:not(.cur) .lbl{display:none;}.app-top .stepper li:not(.cur) button{padding:0 4px;}.app-top .stepper li{flex:1 1 auto;min-width:auto;}.app-top .stepper li:first-child{flex:none;}.app-top .stepper li.cur .lbl{display:none;}.app-top .stepper li.cur .lbl-s{display:inline;}.app-top .stepper li+li::before{margin:0 4px;}}
 </style>
 </head>
 <body>
@@ -1440,7 +1462,7 @@
 
       <!-- Étape 1 : modèle + ligne -->
       <div class="card step" id="step1">
-        <h2 class="sec">1 · Modèle de visuel</h2>
+        <h2 class="sec">Modèle de visuel</h2>
         <div class="model-list" id="modelList" role="radiogroup" aria-label="Modèle de visuel"></div>
         <h2 class="sec" id="lineSec">Ligne</h2>
         <div class="line-grid" id="lineGrid" role="radiogroup" aria-label="Ligne de métro"></div>
@@ -3040,7 +3062,7 @@ function renderStep(){
     const reach=i<=step||!firstBlock(i-1);
     b.disabled=!reach;
     if(i===step)b.setAttribute("aria-current","step");
-    b.appendChild(el("span","num",i<step?"✓":String(vi+1)));b.appendChild(el("span","lbl",STEPS[i-1]));
+    b.appendChild(el("span","num",i<step?"✓":String(vi+1)));b.appendChild(el("span","lbl",STEPS[i-1]));b.appendChild(el("span","lbl-s",STEPS[i-1].split(" ")[0]));
     b.setAttribute("aria-label","Étape "+(vi+1)+" : "+STEPS[i-1]);
     b.addEventListener("click",()=>{if(i!==step)goStep(i);});
     li.appendChild(b);st.appendChild(li);
