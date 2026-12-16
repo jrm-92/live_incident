@@ -2470,7 +2470,10 @@ function applyModelUI(){
   const m=curModel();
   els.titre.placeholder=(m&&m.ph)||"Titre du visuel";$("titreEd").dataset.placeholder=els.titre.placeholder;
   const k=m&&m.kind;
-  if(!pickTouched)setPickMode(k==="traffic"?"troncon":"stations");
+  const inter=m&&m.v==="Interruption de trafic";
+  if(inter)setPickMode("troncon");                 // interruption : toujours un tronçon (deux stations)
+  else if(!pickTouched)setPickMode(k==="traffic"?"troncon":"stations");
+  $("pickMode").classList.toggle("hidden",!!inter);
   refreshInterDropdown();
   updateStep2Texts();
   updateVoieUI();
@@ -2593,7 +2596,7 @@ function updateStatus(inc){
   let txt="",warn=false;
   if(pendingStart){txt="Début"+(trafficSegs.length?" du tronçon "+(trafficSegs.length+1):"")+" : "+pendingStart+". Touchez maintenant la station de fin du tronçon (ou la même station pour annuler).";warn=true;}
   else if(kind==="traffic"){
-    if(!sel.size){txt="Aucune station sélectionnée. Touchez la ou les stations concernée(s).";warn=true;}
+    if(!sel.size){txt=els.type.value==="Interruption de trafic"?"Aucune station sélectionnée. Touchez la première puis la dernière station du tronçon.":"Aucune station sélectionnée. Touchez la ou les stations concernée(s).";warn=true;}
     else if(sel.size===1){txt="1 station : "+sorted[0]+". Touchez-en une deuxième pour former un tronçon.";warn=true;}
     else if(trafficSegs.length>1){const L=sortedSegs();txt=L.length+" tronçons : "+L.map(([a,b])=>a===b?a:a+" → "+b).join(" · ")+" — touchez un tronçon pour le retirer, ou une autre station pour en ajouter un.";}
     else txt="Tronçon : "+sorted[0]+" → "+sorted[sorted.length-1]+" · "+inc.size+(els.type.value==="Interruption de trafic"?" station(s) barrée(s) d'une croix rouge · SP aux limites":" station(s) entre les deux"+(curModel()&&curModel().kind==="traffic"?voieTxt():""))+(trafficSegs.length?" — touchez une autre station pour ajouter un 2e tronçon.":"");
@@ -2613,7 +2616,7 @@ function onStationTap(name){
       const si=segIndexOf(name);
       if(si>=0){trafficSegs.splice(si,1);syncSelFromSegs();}
       else{if(!trafficSegs.length)selectedStations.clear();pendingStart=name;}
-    }else if(pendingStart===name){pendingStart=null;if(!trafficSegs.length){trafficSegs.push([name,name]);syncSelFromSegs();}}
+    }else if(pendingStart===name){pendingStart=null;if(!trafficSegs.length&&els.type.value!=="Interruption de trafic"){trafficSegs.push([name,name]);syncSelFromSegs();}}
     else{trafficSegs.push([pendingStart,name]);pendingStart=null;syncSelFromSegs();
       setTimeout(()=>{const t=document.querySelector("#step2 .merge-title");if(t)t.scrollIntoView({behavior:"smooth",block:"start"});},350);}
   }else if(pickMode==="troncon"){
@@ -2777,6 +2780,7 @@ function validate(n){
     if(m.kind==="traffic"){
       if(pendingStart)r.block.push("Touchez la station de fin du tronçon.");
       else if(!c)r.block.push("Sélectionnez le tronçon concerné.");
+      else if(c===1&&m.v==="Interruption de trafic")r.block.push("Touchez une deuxième station pour former le tronçon.");
       else if(c===1)r.warn.push("Une seule station sélectionnée : aucun tronçon ne sera affiché en rouge.");
     }else if(m.kind==="closed"&&!c)r.block.push("Sélectionnez au moins une station fermée.");
     else if(m.kind==="alarm"&&!c)r.block.push("Sélectionnez au moins une station concernée.");
