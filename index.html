@@ -2447,14 +2447,13 @@ function pickModel(v){
   // le bandeau du haut et la barre d'étapes reflètent tout de suite le nouveau modèle
   if(view==="app")renderStep();
   if(changed&&!first){const m=curModel();toast("Modèle changé : "+(m?m.label:"")+".");}
-  if(first&&currentLineId)goStep(2);
+  if(currentLineId)goStep(2);
   else if(first)$("lineSec").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function pickLine(id){
-  const first=!currentLineId;
   if(currentLineId!==id)setLine(id);
   updateStep1UI();afterChange();
-  if(first&&modelChosen)goStep(2);
+  if(modelChosen)goStep(2);
 }
 function applyModelUI(){
   const m=curModel();
@@ -3035,6 +3034,7 @@ function renderStep(){
   $("btnPrev").classList.toggle("hidden",step===1);
   $("btnHome").classList.toggle("hidden",step===4); /* étape Diffusion : le bouton principal ramène déjà à l'accueil */
   const nxt=$("btnNext");
+  nxt.classList.toggle("hidden",step===1); /* étape Modèle : toucher une ligne fait passer à l'étape suivante */
   nxt.textContent=["Étape suivante ›","Diffusion ›","Diffusion ›","Retour à l'accueil"][step-1];
   const v=step===2?{block:[...validate(2).block,...validate(3).block],warn:[]}:validate(step);
   nxt.disabled=step===4?false:(v.block.length>0||exporting);
