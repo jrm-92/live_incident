@@ -655,6 +655,7 @@
   .alt-sub span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
   .alt-tag{flex:none;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:900;background:#e3f6e8;color:#13702f;}
   .alt-tag.slow{background:var(--panel-2);color:var(--muted);border:1px solid var(--border);}
+  .alt-logo{width:24px;height:24px;border-radius:50%;flex:none;display:block;}
   .alt-chip{display:inline-flex;align-items:center;gap:3px;min-width:22px;height:22px;padding:0 6px;border-radius:5px;color:#fff;font-weight:900;font-size:12.5px;justify-content:center;}
   .alt-chip i{font-style:normal;font-size:9.5px;font-weight:800;opacity:.85;text-transform:uppercase;}
   #altAdd{margin-top:6px;}
@@ -3516,6 +3517,7 @@ function altRender(keep){
         const top=el("div","alt-top"),chips=el("div","alt-chips");
         const steps=sol.etapes.length?sol.etapes:[{code:"À pied",couleur:"#5b6478",mode:""}];
         steps.forEach((e,n)=>{if(n)chips.appendChild(el("span","alt-arr","›"));
+          const lk=altLogoKey(e);if(lk){const im=el("img","alt-logo");im.src=LINE_LOGOS[lk];im.alt="Métro "+lk;im.title="Métro "+lk+(e.vers?" jusqu'à "+e.vers:"");chips.appendChild(im);return;}
           const c=el("span","alt-chip");const bg=e.couleur&&e.couleur.length>1?e.couleur:"#0A0082";c.style.background=bg;c.style.color=inkOn(bg);
           const md=altMode(e.mode),pf=md==="Métro"?"M":md==="Bus"?"Bus":md==="RER"?"RER":md==="Tram"?"T":md==="Train"?"Train":"";
           if(pf&&!(md==="Tram"&&/^T/i.test(e.code||""))&&!(md==="RER"&&/^RER/i.test(e.code||"")))c.appendChild(el("i",null,pf));
@@ -5101,10 +5103,10 @@ function drawDirBlock(y0,opt){
     // itinéraire détaillé : [6] jusqu'à La Motte-Picquet, puis [8] jusqu'à Madeleine — mis en lignes
     const rows=(c.reports||[]).map(sol=>{
       const toks=[];const steps=sol.etapes.length?sol.etapes:[{code:"à pied",couleur:"#5b6478",vers:""}];
-      steps.forEach((e,k)=>{if(k)toks.push({br:true});toks.push({chip:e});if(e.vers){toks.push({t:(k?"puis ":"")+"jusqu'à",m:true});e.vers.split(" ").forEach(w=>toks.push({t:w,b:true}));}});
+      steps.forEach((e,k)=>{if(k){toks.push({br:true});toks.push({t:"puis",m:true});}toks.push({chip:e});if(e.vers){toks.push({t:"jusqu'à",m:true});e.vers.split(" ").forEach(w=>toks.push({t:w,b:true}));}});
       const tW=cw-2*pad-durW-14*u,lh=Math.max(chipH+6*u,rf*1.4),sp=rf*0.3;
       const lines=[[]];let lx=0;
-      toks.forEach(tk=>{if(tk.br){lines.push([]);lx=0;return;}let w;if(tk.chip){ctx.font=`900 ${rf*0.82}px Lato, Arial`;w=Math.max(chipH,ctx.measureText(tk.chip.code||"?").width+18*u);}
+      toks.forEach(tk=>{if(tk.br){lines.push([]);lx=0;return;}let w;if(tk.chip){w=altChipW(tk.chip,chipH,rf*0.82);}
         else{ctx.font=`${tk.b?800:600} ${rf}px Lato, Arial`;w=ctx.measureText(tk.t).width;}
         tk.w=w;if(lx&&lx+w>tW){lines.push([]);lx=0;}tk.x=lx;lines[lines.length-1].push(tk);lx+=w+sp;});
       return{sol,lines,lh,h:lines.length*lh};});
@@ -5167,8 +5169,7 @@ function drawDirBlock(y0,opt){
       L.rows.forEach(Rw=>{
         Rw.lines.forEach((ln,li)=>{const cy=y+li*Rw.lh+Rw.lh/2;
           ln.forEach(tk=>{const tx=x+pad+tk.x;
-            if(tk.chip){const e=tk.chip,col=e.couleur&&e.couleur.length>1?e.couleur:"#0A0082";rrect(tx,cy-chipH/2,tk.w,chipH,8*u);ctx.fillStyle=col;ctx.fill();
-              ctx.font=`900 ${rf*0.82}px Lato, Arial`;ctx.fillStyle=inkOn(/^#[0-9a-f]{6}$/i.test(col)?col:"#0A0082");ctx.textAlign="center";ctx.fillText(e.code||"?",tx+tk.w/2,cy+1*u);}
+            if(tk.chip){drawAltChip(tk.chip,tx,cy,tk.w,chipH,rf*0.82);}
             else{ctx.font=`${tk.b?800:600} ${rf}px Lato, Arial`;ctx.fillStyle=tk.m?"#5b6478":"#0A0082";ctx.textAlign="left";ctx.fillText(tk.t,tx,cy+1*u);}});});
         ctx.textAlign="right";ctx.font=`800 ${rf}px Lato, Arial`;ctx.fillStyle="#0A0082";ctx.fillText("≈ "+Rw.sol.duree+" min",x+cw-pad,y+Rw.lh/2);
         y+=Rw.h+rowGap;});
@@ -5176,6 +5177,19 @@ function drawDirBlock(y0,opt){
   });
   ctx.restore();ctx.textAlign="center";
   return{x:x0,y:top,w:n*cw+(n-1)*gap*SC,h:ch};
+}
+// logos des lignes dans les itinéraires : rond officiel pour le métro, carré arrondi RER / bus, bandeaux pour le tram
+function altLogoKey(e){if(altMode(e&&e.mode)!=="Métro")return null;let c=String(e.code||"").replace(/^m[ée]tro\s*/i,"").replace(/^M(?=\d)/,"").trim().toLowerCase();c=c.replace(/^(\d+)\s*b(is)?$/,"$1bis");return LINE_LOGOS[c]?c:null;}
+function altChipW(e,chipH,fs){const k=altLogoKey(e);if(k)return chipH;ctx.font=`900 ${fs}px Lato, Arial`;return Math.max(chipH,ctx.measureText(e.code||"?").width+18*SCALE);}
+function drawAltChip(e,tx,cy,w,chipH,fs){
+  const u=SCALE,k=altLogoKey(e),img=k&&_cachedLineLogos[k];
+  if(img&&img.complete&&img.naturalWidth){ctx.save();ctx.beginPath();ctx.arc(tx+w/2,cy,chipH/2,0,Math.PI*2);ctx.clip();ctx.drawImage(img,tx+w/2-chipH/2,cy-chipH/2,chipH,chipH);ctx.restore();return;}
+  const col=e.couleur&&e.couleur.length>1?e.couleur:"#0A0082",hex=/^#[0-9a-f]{6}$/i.test(col)?col:"#0A0082",md=altMode(e.mode);
+  ctx.save();ctx.font=`900 ${fs}px Lato, Arial`;ctx.textAlign="center";ctx.textBaseline="middle";
+  if(k){ctx.beginPath();ctx.arc(tx+w/2,cy,chipH/2,0,Math.PI*2);ctx.fillStyle=hex;ctx.fill();ctx.fillStyle=inkOn(hex);}
+  else if(md==="Tram"){ctx.fillStyle="#fff";ctx.fillRect(tx,cy-chipH/2,w,chipH);const b=chipH*0.15;ctx.fillStyle=hex;ctx.fillRect(tx,cy-chipH/2,w,b);ctx.fillRect(tx,cy+chipH/2-b,w,b);ctx.fillStyle="#1e2230";}
+  else{rrect(tx,cy-chipH/2,w,chipH,(md==="Bus"?4:8)*u);ctx.fillStyle=hex;ctx.fill();ctx.fillStyle=inkOn(hex);}
+  ctx.fillText(e.code||"?",tx+w/2,cy+1*u);ctx.restore();
 }
 // ── Dessin du bloc « solutions alternatives » ──
 const altModeName=m=>{m=String(m||"").toLowerCase();return m.includes("bus")?"Bus":m.includes("rer")?"RER":m.includes("tram")?"Tram":m.includes("métro")||m.includes("metro")?"Métro":m.includes("train")||m.includes("transilien")?"Train":(m?m.charAt(0).toUpperCase()+m.slice(1):"");};
@@ -5197,7 +5211,7 @@ function drawAlts(y0){
     const cols=[{t:bl.a+"  →  "+bl.b,sols:bl.aller||[]},{t:bl.b+"  →  "+bl.a,sols:bl.retour||[]}];
     // mesure des lignes de chaque colonne
     const lay=cols.map(c=>{const rows=c.sols.map(sol=>{
-        ctx.font=`800 ${rf*0.8}px Lato, Arial`;let chipsW=0;const chips=(sol.etapes.length?sol.etapes:[{code:"🚶",couleur:"#5b6478"}]).map(e=>{const w=Math.max(chipH,ctx.measureText(e.code||"?").width+18*u);chipsW+=w+8*u;return{e,w};});
+        ctx.font=`800 ${rf*0.8}px Lato, Arial`;let chipsW=0;const chips=(sol.etapes.length?sol.etapes:[{code:"🚶",couleur:"#5b6478"}]).map(e=>{const w=altChipW(e,chipH,rf*0.8);chipsW+=w+8*u;return{e,w};});
         const tW=cw-2*pad-chipsW-durW-10*u;ctx.font=`600 ${rf}px Lato, Arial`;
         const words=altTexte(sol).split(" ");const lines=[];let cur="";words.forEach(w=>{const c=cur?cur+" "+w:w;if(ctx.measureText(c).width<=tW||!cur)cur=c;else{lines.push(cur);cur=w;}});if(cur)lines.push(cur);
         return{sol,chips,lines,h:Math.max(chipH,lines.length*rf*1.25)};});
@@ -5211,8 +5225,7 @@ function drawAlts(y0){
       let ry=y+hf*1.9;
       if(!L.rows.length){ctx.font=`600 ${rf}px Lato, Arial`;ctx.fillStyle="#5b6478";ctx.textAlign="left";ctx.fillText("Aucune solution retenue",x+pad,ry+rf*0.6);}
       L.rows.forEach(R=>{let cx=x+pad;const cy=ry+R.h/2;
-        R.chips.forEach(({e,w})=>{rrect(cx,cy-chipH/2,w,chipH,8*u);ctx.fillStyle=e.couleur&&e.couleur.length>1?e.couleur:"#0A0082";ctx.fill();
-          ctx.font=`900 ${rf*0.8}px Lato, Arial`;ctx.fillStyle=inkOn(ctx.fillStyle.length===7?ctx.fillStyle:"#0A0082");ctx.textAlign="center";ctx.fillText(e.code||"?",cx+w/2,cy+1*u);cx+=w+8*u;});
+        R.chips.forEach(({e,w})=>{drawAltChip(e,cx,cy,w,chipH,rf*0.8);cx+=w+8*u;});
         ctx.font=`600 ${rf}px Lato, Arial`;ctx.fillStyle="#1e2230";ctx.textAlign="left";
         const ly0=cy-(R.lines.length-1)*rf*1.25/2;R.lines.forEach((l,i)=>ctx.fillText(l,cx+6*u,ly0+i*rf*1.25));
         ctx.textAlign="right";ctx.font=`800 ${rf}px Lato, Arial`;ctx.fillStyle="#0A0082";ctx.fillText("≈ "+R.sol.duree+" min",x+cw-pad,cy-(R.sol.marche?rf*0.35:0));
