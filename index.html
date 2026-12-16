@@ -5182,7 +5182,9 @@ function drawDirBlock(y0,opt){
 }
 // logos des lignes dans les itinéraires : rond officiel pour le métro, carré arrondi RER / bus, bandeaux pour le tram
 function altLogoKey(e){if(altMode(e&&e.mode)!=="Métro")return null;let c=String(e.code||"").replace(/^m[ée]tro\s*/i,"").replace(/^M(?=\d)/,"").trim().toLowerCase();c=c.replace(/^(\d+)\s*b(is)?$/,"$1bis");return LINE_LOGOS[c]?c:null;}
-function altChipW(e,chipH,fs){const k=altLogoKey(e);if(k)return chipH;ctx.font=`900 ${fs}px Lato, Arial`;return Math.max(chipH,ctx.measureText(e.code||"?").width+18*SCALE);}
+function altPrefix(e){const md=altMode(e&&e.mode),pf=md==="Bus"?"BUS":md==="RER"?"RER":md==="Train"?"TRAIN":"";return pf&&!new RegExp("^"+pf,"i").test(String(e.code||""))?pf:"";}
+function altChipW(e,chipH,fs){const k=altLogoKey(e);if(k)return chipH;ctx.font=`900 ${fs}px Lato, Arial`;let w=ctx.measureText(e.code||"?").width+18*SCALE;
+  const pf=altPrefix(e);if(pf){ctx.font=`900 ${fs*0.58}px Lato, Arial`;w+=ctx.measureText(pf).width+7*SCALE;}return Math.max(chipH,w);}
 function drawAltChip(e,tx,cy,w,chipH,fs){
   const u=SCALE,k=altLogoKey(e),img=k&&_cachedLineLogos[k];
   if(img&&img.complete&&img.naturalWidth){ctx.save();ctx.beginPath();ctx.arc(tx+w/2,cy,chipH/2,0,Math.PI*2);ctx.clip();ctx.drawImage(img,tx+w/2-chipH/2,cy-chipH/2,chipH,chipH);ctx.restore();return;}
@@ -5191,7 +5193,13 @@ function drawAltChip(e,tx,cy,w,chipH,fs){
   if(k){ctx.beginPath();ctx.arc(tx+w/2,cy,chipH/2,0,Math.PI*2);ctx.fillStyle=hex;ctx.fill();ctx.fillStyle=inkOn(hex);}
   else if(md==="Tram"){ctx.fillStyle="#fff";ctx.fillRect(tx,cy-chipH/2,w,chipH);const b=chipH*0.15;ctx.fillStyle=hex;ctx.fillRect(tx,cy-chipH/2,w,b);ctx.fillRect(tx,cy+chipH/2-b,w,b);ctx.fillStyle="#1e2230";}
   else{rrect(tx,cy-chipH/2,w,chipH,(md==="Bus"?4:8)*u);ctx.fillStyle=hex;ctx.fill();ctx.fillStyle=inkOn(hex);}
-  ctx.fillText(e.code||"?",tx+w/2,cy+1*u);ctx.restore();
+  const pf=altPrefix(e);
+  if(pf){ // mode écrit en petit devant le numéro : « BUS 20 », « RER A »
+    ctx.font=`900 ${fs*0.58}px Lato, Arial`;const pw=ctx.measureText(pf).width;ctx.font=`900 ${fs}px Lato, Arial`;const cw=ctx.measureText(e.code||"?").width;
+    let lx=tx+(w-(pw+7*u+cw))/2;ctx.textAlign="left";ctx.font=`900 ${fs*0.58}px Lato, Arial`;ctx.fillText(pf,lx,cy+1*u);
+    ctx.font=`900 ${fs}px Lato, Arial`;ctx.fillText(e.code||"?",lx+pw+7*u,cy+1*u);
+  }else ctx.fillText(e.code||"?",tx+w/2,cy+1*u);
+  ctx.restore();
 }
 // ── Dessin du bloc « solutions alternatives » ──
 const altModeName=m=>{m=String(m||"").toLowerCase();return m.includes("bus")?"Bus":m.includes("rer")?"RER":m.includes("tram")?"Tram":m.includes("métro")||m.includes("metro")?"Métro":m.includes("train")||m.includes("transilien")?"Train":(m?m.charAt(0).toUpperCase()+m.slice(1):"");};
