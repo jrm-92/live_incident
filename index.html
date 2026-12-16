@@ -1302,6 +1302,7 @@
     .app-top .stepper button{padding:0 10px 0 6px;}
   }
   @media(max-width:600px){.app-top .stepper li:not(.cur) .lbl{display:none;}.app-top .stepper li:not(.cur) button{padding:0 4px;}.app-top .stepper li{flex:1 1 auto;min-width:auto;}.app-top .stepper li:first-child{flex:none;}.app-top .stepper li.cur .lbl{display:none;}.app-top .stepper li.cur .lbl-s{display:inline;}.app-top .stepper li+li::before{margin:0 4px;}}
+  #dockFoot{display:none !important;} /* mention « Aperçu réduit · fichier exporté » retirée */
 </style>
 </head>
 <body>
@@ -1552,7 +1553,6 @@
             <div class="draw-hint hidden" id="drawHint" role="status"><span id="drawHintTxt"></span><button class="btn small" id="drawCancel" type="button">Terminer</button></div>
             <label class="btn import-btn" for="userImgInput">＋ Importer mes images (QR code, schéma, photo…)</label>
             <input type="file" id="userImgInput" accept="image/*" multiple class="sr-only">
-            <p class="note" style="margin-top:6px">Les images importées restent sur cet appareil (dans le brouillon) et ne sont envoyées nulle part.</p>
             <div class="bank" id="bankGrid"></div>
             <button class="bank-item" id="dtTrack" data-t="track_path" type="button" aria-pressed="false" title="Dessiner une voie à main levée sur l'aperçu"><svg viewBox="0 0 96 46" width="92" height="44" aria-hidden="true"><path d="M4 38C22 38 26 10 48 10S74 34 92 30" fill="none" stroke="#6b7079" stroke-width="7" stroke-linecap="round"/><path d="M4 38C22 38 26 10 48 10S74 34 92 30" fill="none" stroke="#c9ccd2" stroke-width="2" stroke-dasharray="3 4"/></svg><span>Voie à main levée</span></button>
           </div>
@@ -1728,7 +1728,8 @@ const SCALE=2,W=1920*SCALE,H=1080*SCALE,NAVY="#000082",RED_SEG="#E2001A",HDR=124
 const TYPES_AVEC_INTER=["Service de sécurité","Service de sécurité sur ordre","Ralentissement provisoire"];
 const KNOWN=["ralentissement_provisoire.png","service_securite.png","service_securite_sur_ordre.png","interruption_trafic.png","station_fermee.png"];
 let currentLineId=null,STATIONS=[],LINE_COLOR="#B7E600";
-const assets={};let interstations=[];const selectedStations=new Set();let trafficSegs=[];let trafficVoie="both"; // "1" (gauche → droite), "2" (droite → gauche), "both"
+const assets={};let interstations=[];const selectedStations=new Set();let trafficSegs=[];let trafficVoie="both"; // "1" (gauche → droite), "2" (droite → gauche), "both" — dernier choix (voie par défaut d'un nouveau tronçon)
+let segVoie={}; // voie de chaque tronçon : clé « début|fin » (ordre de la ligne)
 let spPos={}; // SP : "avant" (avant gare) ou "apres" (après gare), par station
 let infoFmt={size:44,frame:""}; // taille des informations complémentaires
 let titleFmt={size:70,frame:""}; // taille / cadre du titre
@@ -2463,7 +2464,7 @@ function updateStep1UI(){
 }
 // changement d'incident : le visuel repart de zéro (on garde seulement la ligne)
 function resetForModel(){
-  resetEdits();lastAutoTitle="";trafficVoie="both";spPos={};infoFmt={size:44,frame:""};titleFmt={size:70,frame:""};
+  resetEdits();lastAutoTitle="";trafficVoie="both";segVoie={};spPos={};infoFmt={size:44,frame:""};titleFmt={size:70,frame:""};
   ALTS=null;ANN_ON=false;ALT_ON=false;ALT_OFF=false;ALT_KEY="";ALT_RES=null;altTok++;$("altRes").innerHTML="";altUI();
   setTitre(null);setInfos(null);syncInfoFmtUI();els.titre.value="";els.infos.value="";desiredInter="";
   clearSegs();if(typeof updateVoieUI==="function")updateVoieUI();
@@ -2546,7 +2547,7 @@ function buildThermo(){
       const vc=el("span","spchoice vchoice");vc.style.display="none";vc.setAttribute("aria-label","Voie concernée");
       [["1","Voie 1","→"],["2","Voie 2","←"],["both","Les deux","↔"]].forEach(([v,t,a])=>{const o=el("span","spopt",t+" ");o.appendChild(el("b",null,a));o.dataset.v=v;o.setAttribute("role","button");
         o.title=v==="both"?"Les deux voies sont concernées":"Voie "+v+" : sens de circulation "+(v==="1"?"de gauche à droite":"de droite à gauche");
-        o.addEventListener("click",e=>{e.stopPropagation();trafficVoie=v;updateThermo();afterChange();touchDraft();});vc.appendChild(o);});
+        o.addEventListener("click",e=>{e.stopPropagation();trafficVoie=v;const sg=sortedSegs().find(([a,b])=>a!==b&&a===name);if(sg)segVoie[segKey(sg)]=v;updateThermo();afterChange();touchDraft();});vc.appendChild(o);});
       b.appendChild(vc);
       b.addEventListener("click",()=>onStationTap(name));
       box.appendChild(b);
@@ -2582,7 +2583,7 @@ function updateThermo(){
   const{inc,redPairs}=computeInc();
   // voie concernée : choix affiché à côté de la première station du tronçon (sauf interruption : toujours les deux voies)
   const m0=curModel(),vSegs=m0&&m0.kind==="traffic"&&!isInter&&!pendingStart?sortedSegs().filter(([a,b])=>a!==b):[];
-  const voieRow=vSegs.length?vSegs[0][0]:null;
+  const voieRows=new Map(vSegs.map(sg=>[sg[0],voieOf(sg)])); // voie choisie à côté de la 1re station de chaque tronçon
   rows.forEach((r,name)=>{
     const isSel=sel.has(name);
     const shut=kind==="closed"?isSel:(kind==="served"?(sel.size>0&&!isSel):false);
@@ -2602,10 +2603,10 @@ function updateThermo(){
     else if(shut)tag="Fermée";
     else if(inc.has(name))tag=isInter?"":"Incluse";
     else if(r.term)tag="Terminus";
-    if(name===voieRow)tag="";
+    if(voieRows.has(name))tag="";
     r.tag.textContent=tag;r.tag.style.display=tag?"":"none";
-    r.vc.style.display=name===voieRow?"":"none";
-    if(name===voieRow)r.vc.querySelectorAll(".spopt").forEach(o=>o.classList.toggle("on",o.dataset.v===trafficVoie));
+    r.vc.style.display=voieRows.has(name)?"":"none";
+    if(voieRows.has(name))r.vc.querySelectorAll(".spopt").forEach(o=>o.classList.toggle("on",o.dataset.v===voieRows.get(name)));
     const showSP=isSel&&isInter&&kind==="traffic"&&!isPend&&!tag;
     r.spc.style.display=showSP?"":"none";
     if(showSP){const v=spPos[name]==="apres"?"apres":"avant";r.spc.querySelectorAll(".spopt").forEach(o=>o.classList.toggle("on",o.dataset.v===v));}
@@ -2675,8 +2676,12 @@ function updateStep2Texts(){
 // Voie concernée (incidents de trafic) : 1 = de gauche à droite sur le plan, 2 = de droite à gauche
 // L'interruption de trafic concerne toujours les deux sens
 function effVoie(){return els.type.value==="Interruption de trafic"?"both":trafficVoie;}
+// voie d'un tronçon (chaque tronçon a la sienne ; un nouveau tronçon prend le dernier choix)
+function segKey(seg){const ix=n=>STATIONS.indexOf(n),[a,b]=seg;return ix(a)<=ix(b)?a+"|"+b:b+"|"+a;}
+function voieOf(seg){if(els.type.value==="Interruption de trafic")return"both";const k=segKey(seg);if(!["1","2","both"].includes(segVoie[k]))segVoie[k]=trafficVoie;return segVoie[k];}
+function voieLbl(v){const e=lineEnds();return v==="1"?"Voie 1"+(e?" · direction "+e[1]:""):v==="2"?"Voie 2"+(e?" · direction "+e[0]:""):"";}
 function lineEnds(){const L=LINES[currentLineId];if(!L||L.fork)return null;const a=L.stations[0],b=L.stations[L.stations.length-1];return L.forkLeft?[b,a]:[a,b];}
-function voieTxt(){const e=lineEnds();return trafficVoie==="1"?" · Voie 1"+(e?" (direction "+e[1]+")":""):trafficVoie==="2"?" · Voie 2"+(e?" (direction "+e[0]+")":""):" · les deux voies";}
+function voieTxt(){const e=lineEnds(),L=sortedSegs().filter(([a,b])=>a!==b),v=L.length?voieOf(L[0]):trafficVoie;return v==="1"?" · Voie 1"+(e?" (direction "+e[1]+")":""):v==="2"?" · Voie 2"+(e?" (direction "+e[0]+")":""):" · les deux voies";}
 function updateVoieUI(){if(typeof updateThermo==="function")updateThermo();}
 $("pickMode").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
@@ -3096,14 +3101,14 @@ function autoTitle(){
   if(m&&m.kind==="closed")return selectedStations.size?(selectedStations.size===1?"Station fermée":"Stations fermées"):"";
   if(!m||m.kind!=="traffic"||selectedStations.size<2)return "";
   const head=m.v==="Interruption de trafic"?"Trafic interrompu":m.label;
-  const tv=effVoie(),arr=tv==="1"?" → ":tv==="2"?" ← ":" ↔ ";
   const flip=!!LINES[currentLineId].forkLeft; // plan inversé : on écrit les stations dans l'ordre affiché
-  const pair=([a,b])=>(flip?b+arr+a:a+arr+b);
-  let L=sortedSegs().filter(([a,b])=>a!==b);
-  if(!L.length){const s=[...selectedStations].sort((x,y)=>STATIONS.indexOf(x)-STATIONS.indexOf(y));L=[[s[0],s[s.length-1]]];}
-  const e=lineEnds();
-  const vl=tv==="1"?"Voie 1"+(e?" · direction "+e[1]:""):tv==="2"?"Voie 2"+(e?" · direction "+e[0]:""):"";
-  return head+"\n"+L.map(pair).join("\n")+(vl?"\n"+vl:"");
+  let L=sortedSegs().filter(([a,b])=>a!==b),seg=true;
+  if(!L.length){const s=[...selectedStations].sort((x,y)=>STATIONS.indexOf(x)-STATIONS.indexOf(y));L=[[s[0],s[s.length-1]]];seg=false;}
+  const V=L.map(sg=>seg?voieOf(sg):effVoie());
+  const pair=([a,b],v)=>{const arr=v==="1"?" → ":v==="2"?" ← ":" ↔ ";return flip?b+arr+a:a+arr+b;};
+  // même voie partout : une seule ligne « Voie … » à la fin ; voies différentes : la voie au bout de chaque tronçon
+  if(V.every(v=>v===V[0])){const vl=voieLbl(V[0]);return head+"\n"+L.map(sg=>pair(sg,V[0])).join("\n")+(vl?"\n"+vl:"");}
+  return head+"\n"+L.map((sg,i)=>pair(sg,V[i])+(V[i]==="both"?" · Les deux voies":" · "+voieLbl(V[i]))).join("\n");
 }
 function syncAutoTitle(){
   const t=autoTitle(),cur=els.titre.value.trim();
@@ -3135,8 +3140,9 @@ function renderRecap(){
   const add=(k,v)=>{dl.appendChild(el("dt",null,k));dl.appendChild(el("dd",null,v));};
   add("Modèle",m?m.label:"—");add("Ligne","Ligne "+currentLineId);
   const sorted=[...selectedStations].sort((a,b)=>STATIONS.indexOf(a)-STATIONS.indexOf(b));
-  if(m&&m.kind==="traffic")add("Voie",effVoie()==="1"?"Voie 1 (→)":effVoie()==="2"?"Voie 2 (←)":"Les deux voies");
-  if(m&&m.kind==="traffic"&&trafficSegs.length>1)add("Tronçons",sortedSegs().map(([a,b])=>a===b?a:a+" → "+b).join(" ; "));
+  const vN=v=>v==="1"?"Voie 1 (→)":v==="2"?"Voie 2 (←)":"Les deux voies",RS=sortedSegs().filter(([a,b])=>a!==b);
+  if(m&&m.kind==="traffic"&&RS.length<2)add("Voie",vN(RS.length?voieOf(RS[0]):effVoie()));
+  if(m&&m.kind==="traffic"&&trafficSegs.length>1)add("Tronçons",sortedSegs().map(sg=>sg[0]===sg[1]?sg[0]:sg[0]+" → "+sg[1]+(m.v==="Interruption de trafic"?"":" ("+vN(voieOf(sg))+")")).join(" ; "));
   else if(m&&m.kind!=="free")add(m.kind==="served"?"Desservies":"Stations",sorted.length?(sorted.length>6?sorted.slice(0,6).join(", ")+" … (+"+(sorted.length-6)+")":sorted.join(", ")):"Aucune");
   add("Titre",els.titre.value.trim()||"—");
   if(els.infos.value.trim())add("Infos",els.infos.value.trim());
@@ -3152,7 +3158,7 @@ function renderRecap(){
 
 /* ── Brouillons et visuels récents (stockage local de l'appareil) ─────── */
 function snapshot(){
-  return{lineId:currentLineId,type:els.type.value,titre:els.titre.value,infos:els.infos.value,stations:[...selectedStations],segs:trafficSegs.map(x=>[...x]),voie:trafficVoie,sp:{...spPos},ifmt:{...infoFmt},tfmt:{...titleFmt},ann:ANN_ON,alts:ALTS?JSON.parse(JSON.stringify(ALTS)):null,altOff:typeof ALT_OFF!=="undefined"&&ALT_OFF?true:undefined,titreRich:titleRich?JSON.parse(JSON.stringify(titleRich)):null,infosRich:infoRich?JSON.parse(JSON.stringify(infoRich)):null,inter:currentInterName()||desiredInter,
+  return{lineId:currentLineId,type:els.type.value,titre:els.titre.value,infos:els.infos.value,stations:[...selectedStations],segs:trafficSegs.map(x=>[...x]),voie:trafficVoie,segVoie:{...segVoie},sp:{...spPos},ifmt:{...infoFmt},tfmt:{...titleFmt},ann:ANN_ON,alts:ALTS?JSON.parse(JSON.stringify(ALTS)):null,altOff:typeof ALT_OFF!=="undefined"&&ALT_OFF?true:undefined,titreRich:titleRich?JSON.parse(JSON.stringify(titleRich)):null,infosRich:infoRich?JSON.parse(JSON.stringify(infoRich)):null,inter:currentInterName()||desiredInter,
     off:JSON.parse(JSON.stringify(OFF)),hidden:[...HIDDEN],textBoxes:textBoxes.map(b=>({...b})),
     strokes:strokes.map(s=>({color:s.color,w:s.w,pts:s.pts.map(p=>({x:Math.round(p.x),y:Math.round(p.y)}))})),stickers:stickers.map(s=>({...s})),live:typeof LIVE!=="undefined"&&LIVE.on?true:undefined,step,diff:DIFF?{...DIFF}:null};
 }
@@ -3196,7 +3202,7 @@ function newVisual(){
   /* un nouveau visuel n'est jamais rattaché à la diffusion du visuel précédent */
   clearTimeout(diffT);diffT=null;DIFF=null;diffUI("");
   resetEdits();
-  curDraftId=null;modelChosen=false;pickTouched=false;lastAutoTitle="";trafficVoie="both";spPos={};infoFmt={size:44,frame:""};titleFmt={size:70,frame:""};ALTS=null;ANN_ON=false;ALT_ON=false;ALT_OFF=false;ALT_KEY="";ALT_RES=null;altTok++;$("altRes").innerHTML="";altUI();setTitre(null);setInfos(null);syncInfoFmtUI();
+  curDraftId=null;modelChosen=false;pickTouched=false;lastAutoTitle="";trafficVoie="both";segVoie={};spPos={};infoFmt={size:44,frame:""};titleFmt={size:70,frame:""};ALTS=null;ANN_ON=false;ALT_ON=false;ALT_OFF=false;ALT_KEY="";ALT_RES=null;altTok++;$("altRes").innerHTML="";altUI();setTitre(null);setInfos(null);syncInfoFmtUI();
   els.type.value="";els.titre.value="";els.infos.value="";desiredInter="";
   currentLineId=null;STATIONS=[];clearSegs();rows.clear();els.zlist.innerHTML="";
   els.titre.placeholder="Titre du visuel";$("titreEd").dataset.placeholder="Titre du visuel";
@@ -3220,7 +3226,7 @@ function loadSnapshot(s,draftId,startStep){
   trafficSegs=(s.segs||[]).filter(x=>Array.isArray(x)&&STATIONS.includes(x[0])&&STATIONS.includes(x[1])).map(x=>[x[0],x[1]]);
   if(!trafficSegs.length&&m&&m.kind==="traffic"&&selectedStations.size===2)trafficSegs=[[...selectedStations]];
   if(trafficSegs.length)syncSelFromSegs();
-  trafficVoie=["1","2","both"].includes(s.voie)?s.voie:"both";spPos={...(s.sp||{})};infoFmt={size:(s.ifmt&&s.ifmt.size)||34,frame:(s.ifmt&&s.ifmt.frame)||""};titleFmt={size:(s.tfmt&&s.tfmt.size)||50,frame:(s.tfmt&&s.tfmt.frame)||""};
+  trafficVoie=["1","2","both"].includes(s.voie)?s.voie:"both";segVoie=s.segVoie&&typeof s.segVoie==="object"?{...s.segVoie}:{};spPos={...(s.sp||{})};infoFmt={size:(s.ifmt&&s.ifmt.size)||34,frame:(s.ifmt&&s.ifmt.frame)||""};titleFmt={size:(s.tfmt&&s.tfmt.size)||50,frame:(s.tfmt&&s.tfmt.frame)||""};
   {let r=Array.isArray(s.titreRich)?s.titreRich:plainToRich(s.titre||"");if(!s.titreRich&&s.bang!==false&&/\n|↔/.test(s.titre||""))r=withBang(r);setTitre(r);}
   {let r=Array.isArray(s.infosRich)?s.infosRich:plainToRich(s.infos||"");if(!s.infosRich&&s.ifmt)r=r.map(p=>p.map(x=>({...x,b:!!s.ifmt.b,i:!!s.ifmt.i,u:!!s.ifmt.u})));setInfos(r);}
   syncInfoFmtUI();
@@ -4935,8 +4941,12 @@ function drawTitleBlock(paras,yB,ts,maxW,measure){
   const plain=p=>p.map(x=>x.t).join("").replace(/\s+/g," ").trim();
   const rows=(paras||[]).filter(p=>plain(p)||p.some(x=>x.ico));
   if(!rows.length)return null;
-  const textRows=[];let segs=[],vRow=null;
-  rows.forEach((p,i)=>{const t=plain(p);if(SEP_RE.test(t)&&!p.some(x=>x.ico))segs.push(t);else if(i===rows.length-1&&rows.length>1&&/^voies?\b/i.test(t)&&!p.some(x=>x.ico))vRow=t;else textRows.push(p);});
+  const textRows=[];let segs=[],vRow=null,segV=[];
+  // tronçon avec sa propre voie : « A ← B · Voie 2 · direction X » (voies différentes selon les tronçons)
+  const vSplit=t=>{const m=t.match(/^(.*?)\s+·\s+((?:voies?\s*[0-9].*)|les deux voies)$/i);if(!m)return[t,null];
+    const v=m[2],mm=v.match(/^(voies?\s*[0-9]+)(.*)$/i);let rest=mm?mm[2].replace(/^\s*·\s*/,""):"";rest=rest?rest.charAt(0).toUpperCase()+rest.slice(1):"";
+    return[m[1],{tag:mm?mm[1]:"Les deux voies",rest}];};
+  rows.forEach((p,i)=>{const t=plain(p);if(SEP_RE.test(t)&&!p.some(x=>x.ico)){const [c,v]=vSplit(t);segs.push(c);segV.push(v);}else if(i===rows.length-1&&rows.length>1&&/^voies?\b/i.test(t)&&!p.some(x=>x.ico))vRow=t;else textRows.push(p);});
   let vTag="",vRest="";
   if(vRow){const m=vRow.match(/^(voies?\s*[0-9]+(?:\s*et\s*[0-9]+)?)(.*)$/i);vTag=m?m[1]:vRow;vRest=(m?m[2]:"").replace(/^\s*·\s*/,"");vRest=vRest?vRest.charAt(0).toUpperCase()+vRest.slice(1):"";}
   let k=ts*SCALE*((titleFmt.size||50)/50);
@@ -4953,7 +4963,10 @@ function drawTitleBlock(paras,yB,ts,maxW,measure){
       names.forEach((x,i)=>{w+=ctx.measureText(x).width+2*o.px;if(i<names.length-1)w+=(seps[i]==="↔"?o.etW:o.arW)+2*o.arG;});return w;});
     o.lw=Math.max(...o.segW,0);
     o.lh=segs.length?segs.length*o.ph+(segs.length-1)*o.rowG:(vRow?o.ph:0);
-    if(vRow){ctx.font=`800 ${o.vf}px Lato, Arial`;o.tagW=ctx.measureText(vTag).width+o.vf*1.1;ctx.font=`500 ${o.vf}px Lato, Arial`;o.restW=vRest?ctx.measureText(vRest).width+o.vf*0.7:0;o.rw=(segs.length?o.gap*2+3*k:0)+o.tagW+o.restW;}else o.rw=0;
+    if(vRow){ctx.font=`800 ${o.vf}px Lato, Arial`;o.tagW=ctx.measureText(vTag).width+o.vf*1.1;ctx.font=`500 ${o.vf}px Lato, Arial`;o.restW=vRest?ctx.measureText(vRest).width+o.vf*0.7:0;o.rw=(segs.length?o.gap*2+3*k:0)+o.tagW+o.restW;}
+    else if(segV.some(Boolean)){o.sv=segV.map(v=>{if(!v)return null;ctx.font=`800 ${o.vf}px Lato, Arial`;const tw=ctx.measureText(v.tag).width+o.vf*1.1;ctx.font=`500 ${o.vf}px Lato, Arial`;return{tw,rw:v.rest?ctx.measureText(v.rest).width+o.vf*0.7:0};});
+      o.rw=o.gap*2+3*k+Math.max(...o.sv.map(x=>x?x.tw+x.rw:0));}
+    else o.rw=0;
     o.r2w=o.lw+o.rw;
     o.cw=Math.max(o.hw,o.r2w);o.w=o.pad*2+o.cw;
     o.bh=o.F?o.F.lines.length*o.lhT:0;
@@ -4998,6 +5011,13 @@ function drawTitleBlock(paras,yB,ts,maxW,measure){
     const ph=o.vf*1.55;rrect(rx,cy-ph/2,o.tagW,ph,ph*0.22);ctx.fillStyle=INK;ctx.fill();
     ctx.font=`800 ${o.vf}px Lato, Arial`;ctx.fillStyle="#fff";ctx.textAlign="center";ctx.fillText(vTag,rx+o.tagW/2,cy+o.vf*0.04);
     if(vRest){ctx.font=`500 ${o.vf}px Lato, Arial`;ctx.fillStyle=INK;ctx.textAlign="left";ctx.fillText(vRest,rx+o.tagW+o.vf*0.7,cy+o.vf*0.04);}
+  }else if(o.sv){
+    // voie de chaque tronçon, alignée en colonne à droite des tronçons
+    let rx=lx+o.lw+o.gap;ctx.fillStyle="rgba(11,21,51,.18)";ctx.fillRect(rx,top+2*k,3*k,o.lh-4*k);rx+=3*k+o.gap;
+    segV.forEach((v,si)=>{if(!v)return;const yy=top+si*(o.ph+o.rowG)+o.ph/2,ph=o.vf*1.55,tw=o.sv[si].tw;
+      rrect(rx,yy-ph/2,tw,ph,ph*0.22);ctx.fillStyle=INK;ctx.fill();
+      ctx.font=`800 ${o.vf}px Lato, Arial`;ctx.fillStyle="#fff";ctx.textAlign="center";ctx.fillText(v.tag,rx+tw/2,yy+o.vf*0.04);
+      if(v.rest){ctx.font=`500 ${o.vf}px Lato, Arial`;ctx.fillStyle=INK;ctx.textAlign="left";ctx.fillText(v.rest,rx+tw+o.vf*0.7,yy+o.vf*0.04);}});
   }
   ctx.restore();ctx.textAlign="center";
   return{top:y0,bottom:y0+o.h,cw:o.cw,w:o.w,k,small:!!(o.F&&o.F.fs<o.hf*0.999)};
@@ -5062,14 +5082,15 @@ function annonceCols(){
     cols.push(mk(lo,flip?"→":"←",last[1],last[0],bR?bR.retour:[],hi));
     if(flip)cols.reverse();
   }else if(m.kind==="traffic"){
-    const segs=sortedSegs().filter(([a,b])=>a!==b);if(!segs.length)return null;
-    const entre=[];segs.forEach(([a,b],i)=>{if(i)entre.push(R(", ainsi qu'entre "));else entre.push(R("entre "));entre.push(S(a),R(" et "),S(b));});
+    const all=sortedSegs().filter(([a,b])=>a!==b);if(!all.length)return null;
     const verbe=m.v==="Ralentissement provisoire"?"le trafic est ralenti ":"ce train circule à vitesse réduite ";
-    const runs=[R("Mesdames et Messieurs, en raison d'un incident, "+verbe)].concat(entre,[R(". Nous vous prions de nous excuser pour la gêne occasionnée.")]);
-    const v=effVoie();
-    if(v==="1")cols.push({sens:flip?lo:hi,arrow:"→",runs,reports:[]});
-    else if(v==="2")cols.push({sens:flip?hi:lo,arrow:"←",runs,reports:[]});
-    else cols.push({sens:"Les deux sens",arrow:"↔",runs,reports:[]});
+    // une annonce par voie (chaque tronçon peut être sur une voie différente)
+    ["1","2","both"].forEach(v=>{const segs=all.filter(sg=>voieOf(sg)===v);if(!segs.length)return;
+      const entre=[];segs.forEach(([a,b],i)=>{if(i)entre.push(R(", ainsi qu'entre "));else entre.push(R("entre "));entre.push(S(a),R(" et "),S(b));});
+      const runs=[R("Mesdames et Messieurs, en raison d'un incident, "+verbe)].concat(entre,[R(". Nous vous prions de nous excuser pour la gêne occasionnée.")]);
+      if(v==="1")cols.push({sens:flip?lo:hi,arrow:"→",runs,reports:[]});
+      else if(v==="2")cols.push({sens:flip?hi:lo,arrow:"←",runs,reports:[]});
+      else cols.push({sens:"Les deux sens",arrow:"↔",runs,reports:[]});});
   }else if(m.kind==="closed"){
     const st=[...selectedStations].sort((a,b)=>STATIONS.indexOf(a)-STATIONS.indexOf(b));if(!st.length)return null;
     const runs=[R("Mesdames et Messieurs, ")];
