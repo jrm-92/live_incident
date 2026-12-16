@@ -522,6 +522,13 @@
   .danger-ghost:active{background:#fdecec;}
   #listClearAll[hidden]{display:none;}
 
+  /* barre du haut de l'éditeur : « Retour à l'accueil » (étape Modèle) + étapes */
+  .app-top{display:flex;align-items:stretch;gap:10px;margin:0 0 14px;}
+  .app-top .stepper{margin:0;flex:1 1 auto;min-width:0;}
+  .app-top .top-home{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:0 18px;white-space:nowrap;}
+  .app-top .top-home svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  @media(max-width:640px){.app-top .top-home{padding:0 14px;}.app-top .top-home span{display:none;}}
+  body.viewer .app-top{display:none !important;}
   /* ── Charte graphique RATP (modèle Groupe 2023) ──
      Bleu RATP #0A0082 · vert d'eau #00AA91 · rose #EBA0C8 · vert anis #C8D741 · jaune #F0AA00 · framboise #D72864
      Titres : Montserrat Bold ; texte : Parisine (police interne RATP, non diffusable) remplacée par Lato. */
@@ -1420,7 +1427,10 @@
 
 <!-- ── ÉDITEUR ── -->
 <section id="app" class="hidden">
-  <ol class="stepper" id="stepper" aria-label="Progression"></ol>
+  <div class="app-top">
+    <button class="btn back nav-home top-home hidden" id="btnHomeTop" type="button" aria-label="Retour à l'accueil" title="Retour à l'accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5"/></svg><span>Retour à l'accueil</span></button>
+    <ol class="stepper" id="stepper" aria-label="Progression"></ol>
+  </div>
 
   <div class="editor-grid">
     <div class="col-steps">
@@ -3032,7 +3042,9 @@ function renderStep(){
   });
   // boutons
   $("btnPrev").classList.toggle("hidden",step===1);
-  $("btnHome").classList.toggle("hidden",step===4); /* étape Diffusion : le bouton principal ramène déjà à l'accueil */
+  $("btnHome").classList.toggle("hidden",step===4||step===1); /* étape Diffusion : le bouton principal ramène déjà à l'accueil */
+  $("btnHomeTop").classList.toggle("hidden",step!==1);          /* étape Modèle : « Retour à l'accueil » en haut, à côté des étapes */
+  document.querySelector("#stepnav .row").classList.toggle("hidden",step===1);
   const nxt=$("btnNext");
   nxt.classList.toggle("hidden",step===1); /* étape Modèle : toucher une ligne fait passer à l'étape suivante */
   nxt.textContent=["Étape suivante ›","Diffusion ›","Diffusion ›","Retour à l'accueil"][step-1];
@@ -3395,7 +3407,7 @@ $("shShare").addEventListener("click",async()=>{
 /* ── Barre de navigation, accueil, historique ─────────────────────────── */
 $("btnPrev").addEventListener("click",()=>goStep(step-1));
 $("dlBtn").addEventListener("click",()=>{if(!exporting)exportImage();});
-$("btnHome").addEventListener("click",toHome);
+$("btnHome").addEventListener("click",toHome);$("btnHomeTop").addEventListener("click",toHome);
 $("btnNext").addEventListener("click",()=>{
   if(step===4){toHome();return;}
   goStep(step+1);
