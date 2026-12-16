@@ -3035,7 +3035,7 @@ function renderStep(){
   $("btnPrev").classList.toggle("hidden",step===1);
   $("btnHome").classList.toggle("hidden",step===4); /* étape Diffusion : le bouton principal ramène déjà à l'accueil */
   const nxt=$("btnNext");
-  nxt.textContent=["Stations et texte ›","Diffusion ›","Diffusion ›","Retour à l'accueil"][step-1];
+  nxt.textContent=["Étape suivante ›","Diffusion ›","Diffusion ›","Retour à l'accueil"][step-1];
   const v=step===2?{block:[...validate(2).block,...validate(3).block],warn:[]}:validate(step);
   nxt.disabled=step===4?false:(v.block.length>0||exporting);
   $("dlBtn").disabled=step===4&&(v.block.length>0||exporting);
