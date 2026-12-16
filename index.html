@@ -2366,7 +2366,7 @@ const MODELS=[
   {v:"Station(s) fermée(s)",kind:"closed",group:"Stations",slug:"stations-fermees",desc:"Croix rouge sur chaque station fermée"},
   {v:"Station(s) fermée(s) > 20",kind:"served",group:"Stations",slug:"stations-fermees-plus-20",desc:"Plus de 20 stations fermées : on choisit les stations desservies"},
   {v:"Circuit des avertisseurs d'alarmes HS",kind:"alarm",group:"Équipements",slug:"aahs",desc:"Pancarte AAHS au-dessus des stations concernées",ph:"Circuit des avertisseurs d'alarmes HS",defTitle:"Circuit des avertisseurs d'alarmes HS",defInfos:"Pour toute demande de mise hors tension, passer par le PAP ou le TETRA."},
-  {v:"",label:"Information générale",kind:"free",group:"Libre",slug:"information",desc:"Plan de ligne avec titre et texte libres"},
+  {v:"",label:"Autres incidents",kind:"free",group:"Libre",slug:"information",desc:"Plan de ligne avec titre et texte libres"},
 ];
 MODELS.forEach(m=>{if(!m.label)m.label=m.v;});
 const IMG_FOR={"Ralentissement provisoire":"ralentissement_provisoire.png","Service de sécurité":"service_securite.png","Service de sécurité sur ordre":"service_securite_sur_ordre.png","Interruption de trafic":"interruption_trafic.png","Station(s) fermée(s)":"station_fermee.png","Station(s) fermée(s) > 20":"station_fermee.png"};
@@ -2433,7 +2433,7 @@ function buildModelList(){
   MODELS.forEach(m=>{
     const o=document.createElement("option");o.value=m.v;o.textContent=m.label;els.type.appendChild(o);
     if(m.group!==lastG){lastG=m.group;
-      const sec=el("div","model-sec");const g=el("div","model-group",m.group==="Trafic"?"Incident de trafic":m.group==="Stations"?"Stations fermées":m.group==="Équipements"?"Équipements":"Information");
+      const sec=el("div","model-sec");const g=el("div","model-group",m.group==="Trafic"?"Incident de trafic":m.group==="Stations"?"Stations fermées":m.group==="Équipements"?"Énergie électrique":"Autres");
       set=el("div","model-set");sec.appendChild(g);sec.appendChild(set);box.appendChild(sec);}
     const b=el("button","model");b.type="button";b.setAttribute("role","radio");b.setAttribute("aria-checked","false");b.dataset.v=m.v;
     const r=el("span","rad");const t=el("span");t.appendChild(el("b",null,m.label));
@@ -2600,6 +2600,7 @@ function updateThermo(){
     else if(isSel&&kind==="closed")tag="Fermée";
     else if(isSel&&kind==="alarm")tag="AAHS";
     else if(isSel&&kind==="served")tag="Desservie";
+    else if(isSel&&kind==="free")tag="En évidence";
     else if(shut)tag="Fermée";
     else if(inc.has(name))tag=isInter?"":"Incluse";
     else if(r.term)tag="Terminus";
@@ -2628,13 +2629,15 @@ function updateStatus(inc){
     txt=sel.size?sel.size+" station(s) fermée(s)":"Aucune station sélectionnée.";warn=!sel.size;
   }else if(kind==="alarm"){
     txt=sel.size?sel.size+" station(s) avec la pancarte AAHS : "+sorted.join(", "):"Aucune station sélectionnée. Touchez la ou les stations concernée(s).";warn=!sel.size;
+  }else if(kind==="free"){
+    txt=sel.size?sel.size+" station(s) mise(s) en évidence sur le plan":"";
   }else if(kind==="served"){
     txt=sel.size?sel.size+" station(s) desservie(s) · "+(STATIONS.length-sel.size)+" fermée(s) (croix rouge)":"Aucune station desservie sélectionnée.";warn=!sel.size;
   }
   box.textContent=txt;box.classList.toggle("warn",warn);box.classList.toggle("hidden",!warn); // seuls les messages d'aide restent
 }
 function onStationTap(name){
-  const kind=kindOf();if(!kind||kind==="free")return;
+  const kind=kindOf();if(!kind)return;
   if(pickMode==="troncon"&&kind==="traffic"){
     if(pendingStart===null){
       const si=segIndexOf(name);
@@ -2667,11 +2670,11 @@ function updateStep2Texts(){
     closed:pickMode==="troncon"?"Touchez la première et la dernière d'une suite de stations fermées.":"Touchez chaque station fermée.",
     served:pickMode==="troncon"?"Touchez la première et la dernière d'une suite de stations desservies.":"Touchez les stations desservies. Les autres seront barrées d'une croix rouge.",
     alarm:pickMode==="troncon"?"Touchez la première et la dernière d'une suite de stations concernées.":"Touchez chaque station concernée : la pancarte AAHS s'affiche au-dessus.",
-    free:""
+    free:pickMode==="troncon"?"Facultatif : touchez la première et la dernière station d'un tronçon pour le mettre en évidence sur le plan.":"Facultatif : touchez les stations à mettre en évidence sur le plan."
   }[k];
   $("step2Hint").textContent=hint;$("step2Hint").classList.toggle("hidden",!hint);
-  $("thermoBox").classList.toggle("hidden",k==="free");
-  $("freeNote").classList.toggle("hidden",k!=="free");
+  $("thermoBox").classList.remove("hidden");
+  $("freeNote").classList.add("hidden");
 }
 // Voie concernée (incidents de trafic) : 1 = de gauche à droite sur le plan, 2 = de droite à gauche
 // L'interruption de trafic concerne toujours les deux sens
@@ -3143,7 +3146,7 @@ function renderRecap(){
   const vN=v=>v==="1"?"Voie 1 (→)":v==="2"?"Voie 2 (←)":"Les deux voies",RS=sortedSegs().filter(([a,b])=>a!==b);
   if(m&&m.kind==="traffic"&&RS.length<2)add("Voie",vN(RS.length?voieOf(RS[0]):effVoie()));
   if(m&&m.kind==="traffic"&&trafficSegs.length>1)add("Tronçons",sortedSegs().map(sg=>sg[0]===sg[1]?sg[0]:sg[0]+" → "+sg[1]+(m.v==="Interruption de trafic"?"":" ("+vN(voieOf(sg))+")")).join(" ; "));
-  else if(m&&m.kind!=="free")add(m.kind==="served"?"Desservies":"Stations",sorted.length?(sorted.length>6?sorted.slice(0,6).join(", ")+" … (+"+(sorted.length-6)+")":sorted.join(", ")):"Aucune");
+  else if(m&&(m.kind!=="free"||sorted.length))add(m.kind==="free"?"En évidence":m.kind==="served"?"Desservies":"Stations",sorted.length?(sorted.length>6?sorted.slice(0,6).join(", ")+" … (+"+(sorted.length-6)+")":sorted.join(", ")):"Aucune");
   add("Titre",els.titre.value.trim()||"—");
   if(els.infos.value.trim())add("Infos",els.infos.value.trim());
   if(stickers.length)add("Schéma",stickers.length+" image(s) ajoutée(s)");
@@ -3272,7 +3275,7 @@ function renderList(kind){
     const th=el("div","thumb");if(s.thumb)th.style.backgroundImage="url("+s.thumb+")";th.setAttribute("role","img");th.setAttribute("aria-label","Miniature");
     const meta=el("div","meta");
     meta.appendChild(el("b",null,s.titre&&s.titre.trim()?s.titre:"(sans titre)"));
-    meta.appendChild(el("span",null,"Ligne "+s.lineId+" · "+(m?m.label:"Information générale")));
+    meta.appendChild(el("span",null,"Ligne "+s.lineId+" · "+(m?m.label:"Autres incidents")));
     meta.appendChild(el("span",null,(drafts?"Modifié le ":"Généré le ")+fmtDate(s.updated||s.exported)));
     const acts=el("div","acts");
     const main=el("button","btn small primary",drafts?"Reprendre":"Dupliquer");main.type="button";
@@ -4748,7 +4751,7 @@ const TERM_BG="#0A0082";
 function splitName(name){return WRAP[name]||[name];}
 function rrect(x,y,w,h,r){r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 const BIG_LABEL=1.6; // stations bornes d'une interruption : nom agrandi
-function drawLabel(name,x,yLine,isTerm,below,extra,big){
+function drawLabel(name,x,yLine,isTerm,below,extra,big,plate){
   const parts=splitName(name),n=parts.length;
   const baseFs=_lf*(big?BIG_LABEL:1),smallCount=WRAP_SMALL[name]||0;
   const fsFor=i=>(i<smallCount?baseFs*0.6:baseFs);
@@ -4761,11 +4764,11 @@ function drawLabel(name,x,yLine,isTerm,below,extra,big){
   let totalH=g*(n-1);hs.forEach(h=>totalH+=h);
   const near=2*SCALE,topY=below?near:(-near-totalH);
   const cy=[];{let acc=topY;for(let i=0;i<n;i++){cy.push(acc+hs[i]/2);acc+=hs[i]+g;}}
-  if(isTerm){
+  if(isTerm||plate){
     let maxW=0;for(let i=0;i<n;i++){ctx.font=`800 ${fsFor(i)}px Lato, Arial`;maxW=Math.max(maxW,ctx.measureText(parts[i]).width);}
     const padX=11*SCALE,padY=7*SCALE,tx0=below?dx-maxW:dx;
     rrect(tx0-padX,topY-padY,maxW+2*padX,totalH+2*padY,6*SCALE);
-    ctx.fillStyle=TERM_BG;ctx.fill();
+    ctx.fillStyle=plate||TERM_BG;ctx.fill();
     ctx.fillStyle="#fff";
     ctx.textAlign="center";for(let i=0;i<n;i++){ctx.font=`800 ${fsFor(i)}px Lato, Arial`;ctx.fillText(parts[i],tx0+maxW/2,cy[i]);} // lignes centrées dans la plaque
   }else{
@@ -5398,12 +5401,16 @@ function _drawPass(){
       ctx.strokeStyle=RED_SEG;ctx.lineWidth=plan.lineW;ctx.lineCap="round";ctx.lineJoin="round";
       edges.forEach(([u,v],ei)=>{if(redSet.has(ei)){const a=pos[u],b=pos[v];ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}});
     }
+    // Autres incidents : stations choisies mises en évidence (trait et plaques turquoise)
+    const _hl=kindOf()==="free"?selectedStations:null,HL="#00A88F";
+    if(_hl&&_hl.size){ctx.strokeStyle=HL;ctx.lineWidth=plan.lineW*1.35;ctx.lineCap="round";
+      edges.forEach(([u,v])=>{if(_hl.has(u)&&_hl.has(v)){const a=pos[u],b=pos[v];ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}});}
     const redDeg={};redSet.forEach(ei=>{const[u,v]=edges[ei];redDeg[u]=(redDeg[u]||0)+1;redDeg[v]=(redDeg[v]||0)+1;});
     const _isInt=typeLow==="interruption de trafic";
     Object.keys(pos).forEach(name=>{const p=pos[name];
       // station SP (limite du tronçon interrompu) : desservie → même rond que les stations ouvertes
       if(_isInt&&selectedStations.has(name)&&(redDeg[name]||0)===1){drawStationMarker(p.x,p.y,p.isTerm,null);return;}
-      drawStationMarker(p.x,p.y,p.isTerm,(redDeg[name]||0)>0?RED_SEG:null);});
+      drawStationMarker(p.x,p.y,p.isTerm,_hl&&_hl.has(name)?HL:(redDeg[name]||0)>0?RED_SEG:null);});
     // croix rouges sur les stations sélectionnées (taille liée au marqueur)
     const xr=Math.max(5*SCALE,_mR*1.05);
     Object.keys(pos).forEach(name=>{const p=pos[name];
@@ -5417,7 +5424,7 @@ function _drawPass(){
         ctx.strokeStyle="#fff";ctx.lineWidth=lw+3*SCALE;cr();ctx.strokeStyle="#E2001A";ctx.lineWidth=lw;cr();}
       });
     const _isAahs=typeLow==="circuit des avertisseurs d'alarmes hs";
-    Object.keys(pos).forEach(name=>{const p=pos[name];drawLabel(name,p.x,p.y,p.isTerm,p.below,LIVE.on?_mR*3.2:0,false);});
+    Object.keys(pos).forEach(name=>{const p=pos[name];drawLabel(name,p.x,p.y,p.isTerm,p.below,LIVE.on?_mR*3.2:0,false,_hl&&_hl.has(name)?HL:null);});
     if(_isAahs){
       // plaques AAHS : même taille pour toutes ; si des stations voisines sont proches, plaque réduite, puis écrite sur deux lignes
       const L=Object.keys(pos).filter(n=>selectedStations.has(n)).map(n=>pos[n]).sort((a,b)=>a.x-b.x);
