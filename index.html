@@ -3154,7 +3154,7 @@ function renderRecap(){
 function snapshot(){
   return{lineId:currentLineId,type:els.type.value,titre:els.titre.value,infos:els.infos.value,stations:[...selectedStations],segs:trafficSegs.map(x=>[...x]),voie:trafficVoie,sp:{...spPos},ifmt:{...infoFmt},tfmt:{...titleFmt},ann:ANN_ON,alts:ALTS?JSON.parse(JSON.stringify(ALTS)):null,altOff:typeof ALT_OFF!=="undefined"&&ALT_OFF?true:undefined,titreRich:titleRich?JSON.parse(JSON.stringify(titleRich)):null,infosRich:infoRich?JSON.parse(JSON.stringify(infoRich)):null,inter:currentInterName()||desiredInter,
     off:JSON.parse(JSON.stringify(OFF)),hidden:[...HIDDEN],textBoxes:textBoxes.map(b=>({...b})),
-    strokes:strokes.map(s=>({color:s.color,w:s.w,pts:s.pts.map(p=>({x:Math.round(p.x),y:Math.round(p.y)}))})),stickers:stickers.map(s=>({...s})),step,diff:DIFF?{...DIFF}:null};
+    strokes:strokes.map(s=>({color:s.color,w:s.w,pts:s.pts.map(p=>({x:Math.round(p.x),y:Math.round(p.y)}))})),stickers:stickers.map(s=>({...s})),live:typeof LIVE!=="undefined"&&LIVE.on?true:undefined,step,diff:DIFF?{...DIFF}:null};
 }
 function thumbOf(srcCanvas){
   try{const c=document.createElement("canvas");c.width=480;c.height=270;c.getContext("2d").drawImage(srcCanvas||els.canvas,0,0,480,270);return c.toDataURL("image/jpeg",.7);}catch(e){return"";}
@@ -3227,6 +3227,8 @@ function loadSnapshot(s,draftId,startStep){
   els.titre.value=s.titre||"";els.infos.value=s.infos||"";lastAutoTitle=autoTitle()===els.titre.value.trim()?els.titre.value.trim():"";desiredInter=s.inter||"";
   applyModelUI();updateStep1UI();updateTextHints();
   ANN_ON=false;
+  // « Trafic en direct » : on reprend le choix enregistré avec le visuel (rames affichées seulement s'il était activé)
+  if(typeof LIVE!=="undefined"&&!!s.live!==LIVE.on)liveToggle(!!s.live);
   ALTS=s.alts&&Array.isArray(s.alts.blocs)?JSON.parse(JSON.stringify(s.alts)):null;if(typeof ALT_ON!=="undefined"){ALT_ON=!!ALTS;ALT_OFF=!!s.altOff;ALT_KEY="";altTok++;ALT_RES=null;$("altRes").innerHTML="";}if(typeof altUI==="function")altUI();
   // itinéraire déjà choisi : on relance la recherche pour réafficher les trajets (en gardant ceux choisis)
   if(ALTS&&typeof altSearch==="function"&&!(typeof VIEWER!=="undefined"&&VIEWER)){const keep=ALTS;setTimeout(()=>{if(ALT_ON&&!ALT_RES&&RELAIS_PRIM&&sortedSegs().some(([a,b])=>a!==b))altSearch(keep);},0);}
@@ -3716,7 +3718,7 @@ function viewerPager(){const p=$("viewerPager"),n=VIEW_INC.length;p.classList.to
   $("vpTxt").textContent="Incident "+(VIEW_I+1)+" / "+n;const d=$("vpDots");d.innerHTML="";VIEW_INC.forEach((_,i)=>d.appendChild(el("i",i===VIEW_I?"on":null)));
   const pr=$("vpProg");pr.style.setProperty("--vp",VIEW_ROT_MS/1000+"s");pr.classList.remove("run");void pr.offsetWidth;pr.classList.add("run");}
 function viewerShow(){const it=VIEW_INC[VIEW_I];if(!it)return;const k=it.id+":"+it.maj;viewerMaj=it.maj;
-  if(k!==viewerKey){viewerKey=k;loadSnapshot(it.visuel,null,4);viewerMsg("");if(!LIVE.on)liveToggle(true);}viewerPager();}
+  if(k!==viewerKey){viewerKey=k;loadSnapshot(it.visuel,null,4);viewerMsg("");}viewerPager();}
 function viewerNext(){if(VIEW_INC.length<2)return;VIEW_I=(VIEW_I+1)%VIEW_INC.length;viewerShow();clearInterval(viewerRot);viewerRot=setInterval(viewerNext,VIEW_ROT_MS);}
 const viewerCount=()=>VIEW_INC.length>1?VIEW_INC.length+" incidents en cours · ":"";
 function viewerMsg(t,sub){$("viewerMsg").classList.toggle("hidden",!t);$("viewerMsgTxt").textContent=t||"";$("viewerMsgSub").textContent=sub||"";}
@@ -3739,7 +3741,7 @@ async function viewerPoll(){
     if(r.status===404){viewerMsg("Diffusion introuvable","Le lien est peut-être incomplet ou la diffusion a expiré.");viewerBar("Diffusion introuvable",true);return;}
     if(!r.ok||d.erreur)throw new Error(d.erreur||("HTTP "+r.status));
     if(d.fin){viewerMsg("Diffusion terminée","Ce visuel n'est plus diffusé.");viewerBar("Diffusion terminée",true);LIVE.on&&liveToggle(false);return;}
-    if(d.maj!==viewerMaj&&d.visuel){viewerMaj=d.maj;loadSnapshot(d.visuel,null,4);viewerMsg("");if(!LIVE.on)liveToggle(true);}
+    if(d.maj!==viewerMaj&&d.visuel){viewerMaj=d.maj;loadSnapshot(d.visuel,null,4);viewerMsg("");}
     viewerBar("En direct · visuel mis à jour à "+hhmmss(d.maj).slice(0,5)+(LIVE.data?" · rames "+hhmmss(LIVE.data.ts):""));
   }catch(e){viewerBar("Connexion perdue, nouvel essai dans 30 s… ("+(e.message||e)+")",true);}
 }
@@ -3758,12 +3760,12 @@ function calmSnapshot(id){
   const off=!!(INFO.data&&INFO.data.lignes[id]&&INFO.data.lignes[id].length);
   const t=off?"Info trafic en cours":"Aucun incident en cours";
   return{lineId:id,type:"",titre:t,infos:"",stations:[],segs:[],voie:"both",
-    titreRich:[[{t,b:false,i:false,u:false,c:off?"#E8650F":"#00A650"}]],infosRich:null,tfmt:{size:44,frame:""},ifmt:{size:34,frame:""},step:4};
+    titreRich:[[{t,b:false,i:false,u:false,c:off?"#E8650F":"#00A650"}]],infosRich:null,tfmt:{size:44,frame:""},ifmt:{size:34,frame:""},live:true,step:4};
 }
 function calmShow(){
   if(!VIEW_LINE)return;
   const k="aucun"+(INFO.data&&INFO.data.lignes[VIEW_LINE]&&INFO.data.lignes[VIEW_LINE].length?"+info":"");
-  if(viewerMaj!==k){viewerMaj=k;loadSnapshot(calmSnapshot(VIEW_LINE),null,4);viewerMsg("");if(!LIVE.on)liveToggle(true);}
+  if(viewerMaj!==k){viewerMaj=k;loadSnapshot(calmSnapshot(VIEW_LINE),null,4);viewerMsg("");}
 }
 
 // ── Info trafic officielle (API Messages Info Trafic via le relais) ──
