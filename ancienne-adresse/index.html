@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Live Incident a changé d'adresse</title>
+<script>
+  // Renvoie vers la nouvelle adresse en gardant la fin du lien (?direct=9, ?voir=…)
+  location.replace("https://live-incident.github.io/" + location.search + location.hash);
+</script>
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0A0082;color:#fff;font:600 18px/1.5 Arial,sans-serif;text-align:center;padding:24px;box-sizing:border-box;}
+  a{color:#7fe0d0;}
+</style>
+</head>
+<body>
+  <p>Live Incident a changé d'adresse.<br><a id="lien" href="https://live-incident.github.io/">Ouvrir https://live-incident.github.io/</a></p>
+  <script>document.getElementById("lien").href="https://live-incident.github.io/"+location.search+location.hash;</script>
+</body>
+</html>

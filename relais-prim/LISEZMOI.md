@@ -21,7 +21,7 @@ Ensuite, donner cette adresse à Claude. Il la renseigne dans `index.html` (cons
 
 ## Bon à savoir
 
-- Le relais n'accepte que les appels venant de `https://jrm-92.github.io` (liste `ORIGINES` dans `worker.js`).
+- Le relais n'accepte que les appels venant de `https://live-incident.github.io` (et de l'ancienne adresse `https://jrm-92.github.io`) : liste `ORIGINES` dans `worker.js`.
 - Les réponses sont gardées en mémoire 20 secondes, pour limiter le nombre d'appels à PRIM.
 - Les positions affichées sont **estimées** à partir des temps d'attente annoncés en station. Ce ne sont pas des positions GPS.
 
@@ -37,9 +37,9 @@ Le relais mémorise les visuels diffusés dans un stockage Cloudflare **KV** (gr
    - Cliquer sur **Add binding** (ou Deploy).
 3. **Edit code** : recoller la dernière version de `worker.js`, puis **Deploy**.
 
-Lien général (toutes les lignes) : `https://jrm-92.github.io/live_incident/?direct` ; direct d'une ligne : `?direct=9`. Une ligne peut avoir plusieurs incidents diffusés en même temps : le direct de la ligne les affiche à tour de rôle (15 s chacun, « Incident 1 / 2 » en haut) ; arrêter l'un ne fait pas disparaître les autres.
+Lien général (toutes les lignes) : `https://live-incident.github.io/?direct` ; direct d'une ligne : `?direct=9`. Une ligne peut avoir plusieurs incidents diffusés en même temps : le direct de la ligne les affiche à tour de rôle (15 s chacun, « Incident 1 / 2 » en haut) ; arrêter l'un ne fait pas disparaître les autres.
 
-Le lien de consultation d'une diffusion précise a la forme `https://jrm-92.github.io/live_incident/?voir=XXXXXXXXXX`. Une diffusion sans mise à jour pendant 30 jours est effacée automatiquement.
+Le lien de consultation d'une diffusion précise a la forme `https://live-incident.github.io/?voir=XXXXXXXXXX`. Une diffusion sans mise à jour pendant 30 jours est effacée automatiquement.
 Chaque écran ouvert interroge le relais toutes les 30 secondes. L'offre gratuite de Cloudflare suffit pour plusieurs dizaines d'écrans.
 
 ## Code équipe (plusieurs personnes sur une même diffusion)

@@ -12,7 +12,7 @@ Application web statique (un seul fichier `index.html`, JavaScript natif) qui g�
 Les brouillons et les visuels récents sont mémorisés **sur l'appareil** (stockage local du navigateur).
 
 ## Déploiement (GitHub Pages)
-Settings → Pages → *Deploy from a branch* → `main` / `(root)`. Site : https://jrm-92.github.io/live_incident/
+Settings → Pages → *Deploy from a branch* → `main` / `(root)`. Site : https://live-incident.github.io/ (ancienne adresse https://jrm-92.github.io/live_incident/ : redirection, voir `ancienne-adresse/`)
 
 ## Fichiers utilisés par le site
 - `live_incident.png` (fond blanc, utilisé dans le visuel exporté), `live_incident_clair.png` (transparent, texte clair pour fonds sombres : accueil et barre du haut), `live_incident_transparent.png` (transparent, couleurs d'origine, pour fonds clairs), `logo_ligne9.png` : logos.

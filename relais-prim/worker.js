@@ -21,7 +21,7 @@ const LIGNES = {
   "9": "C01379", "10": "C01380", "11": "C01381", "12": "C01382", "13": "C01383", "14": "C01384"
 };
 // Sites autorisés à interroger le relais
-const ORIGINES = ["https://jrm-92.github.io", "http://localhost:8765"];
+const ORIGINES = ["https://live-incident.github.io", "https://jrm-92.github.io", "http://localhost:8765"];
 const DUREE_CACHE = 20000; // 20 s : limite le nombre d'appels à PRIM
 const cache = new Map();
 const TAILLE_MAX = 4 * 1024 * 1024; // 4 Mo par visuel
