@@ -3653,6 +3653,8 @@ function diffKill(d){
   fetch(RELAIS_PRIM.replace(/\/$/,"")+"/diffusion/"+d.id,{method:"DELETE",headers:Object.assign({},d.cle?{"X-Cle":d.cle}:{},teamCode()?{"X-Equipe":teamCode()}:{})}).catch(()=>{});
 }
 function diffActive(maj){return !!maj&&Date.now()-maj<DIFF_MAX_AGE;}
+// diffusions réellement en cours d'une ligne (le relais peut encore lister d'anciennes diffusions expirées)
+function lineActive(L){return L?(Array.isArray(L.items)&&L.items.length?L.items:[{id:L.id,maj:L.maj,titre:L.titre}]).filter(x=>x&&x.id&&diffActive(x.maj)):[];}
 // tant que l'éditeur est ouvert, la diffusion est confirmée toutes les 30 min
 setInterval(()=>{if(DIFF&&!VIEWER)diffPush(true);},30*60*1000);
 // arrêt depuis un autre poste : vérifié chaque minute tant que la page est affichée
@@ -3823,7 +3825,7 @@ async function directList(){
   infoStart(()=>draw(last));
   draw(null);
   const poll=async()=>{try{const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/direct",{cache:"no-store"});const d=await r.json();if(!r.ok||d.erreur)throw new Error(d.erreur||r.status);
-      const actifs={};for(const k in (d.lignes||{}))if(diffActive(d.lignes[k].maj))actifs[k]=d.lignes[k];
+      const actifs={};for(const k in (d.lignes||{})){const it=lineActive(d.lignes[k]);if(it.length)actifs[k]={...d.lignes[k],n:it.length,items:it,titre:it[it.length-1].titre};}
       draw(actifs);const n=Object.keys(actifs).length;$("dlFoot").textContent=(n?n+" ligne(s) avec un incident diffusé":"Aucun incident diffusé pour le moment")+" · actualisé à "+hhmmss(Date.now()).slice(0,5);}
     catch(e){$("dlFoot").textContent="Connexion impossible, nouvel essai dans 30 s… ("+(e.message||e)+")";}};
   poll();setInterval(poll,30000);
@@ -3834,9 +3836,9 @@ async function homeLive(){
   if(document.body.classList.contains("viewer")||document.body.classList.contains("direct-list"))return;
   try{
     const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/direct",{cache:"no-store"});const d=await r.json();if(!r.ok||d.erreur)throw new Error();
-    const ids=LINE_ORDER.filter(k=>d.lignes&&d.lignes[k]&&diffActive(d.lignes[k].maj));
-    const n=ids.reduce((t,k)=>t+(d.lignes[k].n||1),0);
-    homeDiffs(ids.flatMap(k=>{const L=d.lignes[k];return (Array.isArray(L.items)&&L.items.length?L.items:[{id:L.id,maj:L.maj,titre:L.titre}]).filter(x=>x.id&&diffActive(x.maj)).map(x=>Object.assign({ligne:k},x));}));
+    const all=LINE_ORDER.flatMap(k=>lineActive(d.lignes&&d.lignes[k]).map(x=>Object.assign({ligne:k},x)));
+    const n=all.length;
+    homeDiffs(all);
     if(!n){box.hidden=true;box.innerHTML="";return;}
     box.innerHTML="";box.className="hm-live-st alert";
     box.insertAdjacentHTML("beforeend",n?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.4v.1"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>');
