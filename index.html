@@ -3218,7 +3218,7 @@ function loadSnapshot(s,draftId,startStep){
   (s.hidden||[]).forEach(h=>HIDDEN.add(h));
   textBoxes=(s.textBoxes||[]).map(b=>({...b}));
   (s.strokes||[]).forEach(x=>strokes.push(x));
-  stickers=(s.stickers||[]).map(x=>{const m=MANSIG_OLD[x.k];if(!m)return x;const b=bankItem(m[0]);return {...x,k:m[0],st:m[1],w:x.h*b.w/b.h};}).filter(x=>x.k==="custom"?!!x.src:(isDrawn(x.k)||bankItem(x.k))).map(x=>({...x}));stickers.forEach(x=>ensureBankImg(x.k));stkSel=-1;selIdx.clear();renderStkList();
+  stickers=(s.stickers||[]).map(x=>{if((x.k==="esp4"||x.k==="esp4c")&&x.st==="jaune2")x={...x,st:"doublejaune"};const m=MANSIG_OLD[x.k];if(!m)return x;const b=bankItem(m[0]);return {...x,k:m[0],st:m[1],w:x.h*b.w/b.h};}).filter(x=>x.k==="custom"?!!x.src:(isDrawn(x.k)||bankItem(x.k))).map(x=>({...x}));stickers.forEach(x=>ensureBankImg(x.k));stkSel=-1;selIdx.clear();renderStkList();
   const m=MODELS.find(x=>x.v===s.type);
   els.type.value=m?m.v:"";modelChosen=true;pickTouched=false;
   setLine(s.lineId);
@@ -3931,7 +3931,7 @@ function drawTrackRun(x,y,w,th){
 // « Douteux » : plusieurs feux allumés à la fois, au choix.
 const SIGCOL={rouge:"#ff1f1f",orange:"#ff9800",jaune:"#f5b800",jaune2:"#f5b800",vert:"#1fd11f"};
 const sigDefault=k=>MANSIG[k].def||(MANSIG[k].st.some(x=>x[0]==="eteint")?"eteint":MANSIG[k].st[0][0]);
-const SIGNOM={rouge:"Rouge",orange:"Orange",jaune:"Jaune",jaune2:"Jaune (bas)",vert:"Vert"};
+const SIGNOM={rouge:"Rouge",orange:"Orange",jaune:"Jaune",jaune2:"Jaune (haut)",vert:"Vert"};
 const MANSIG={
   man2:{v:false,lamps:["rouge","vert"],DW:120,DH:104,st:[["rouge","Rouge (feu de gauche)"],["vert","Vert (feu de droite)"],["eteint","Éteint"],["douteux","Douteux (plusieurs feux)"]]},
   man3:{v:false,lamps:["rouge","orange","vert"],DW:162,DH:104,st:[["rouge","Rouge (feu de gauche)"],["orange","Orange (feu du milieu)"],["vert","Vert (feu de droite)"],["eteint","Éteint"],["douteux","Douteux (plusieurs feux)"]]},
@@ -3941,14 +3941,15 @@ const MANSIG={
   indic:{ind:true,lamps:[],DW:86,DH:80,def:"depart",st:[["depart","« Départ » allumé"],["quai1","« Quai 1 » allumé"],["deux","Les deux allumés"],["eteint","Éteint"]]},
   lant:{lant:true,lamps:["jaune","vert"],DW:100,DH:120,st:[["jaune","Jaune fixe"],["jauneclig","Jaune clignotant"],["vert","Vert"]]},
   esp3:{v:true,lamps:["vert","jaune","rouge"],DW:72,DH:154,st:[["rouge","Rouge (feu du bas)"],["jaune","Jaune (feu du milieu)"],["rougejaune","Rouge et jaune"],["vert","Vert (feu du haut)"],["eteint","Éteint"],["douteux","Douteux (plusieurs feux)"]]},
-  esp4:{v:true,lamps:["vert","jaune","rouge","jaune2"],DW:72,DH:188,st:[["rouge","Rouge (3e feu)"],["jaune","Jaune (2e feu)"],["jaune2","Jaune (feu du bas)"],["vert","Vert (feu du haut)"],["eteint","Éteint"],["douteux","Douteux (plusieurs feux)"]]}};
+  // 4 feux, de haut en bas : jaune, vert, jaune, rouge ; « double jaune » = feu du haut + 3e feu
+  esp4:{v:true,lamps:["jaune2","vert","jaune","rouge"],DW:72,DH:188,st:[["rouge","Rouge (feu du bas)"],["jaune","Jaune (3e feu)"],["doublejaune","Double jaune (1er et 3e feux)"],["vert","Vert (2e feu)"],["eteint","Éteint"],["douteux","Douteux (plusieurs feux)"]]}};
 // signalisation classique : mêmes signaux, sans la croix ni la plaque numérotée
 [["man2",100],["man3",138],["esp2",48],["esp3",48],["esp4",48]].forEach(([k,dw])=>{MANSIG[k+"c"]={...MANSIG[k],DW:dw,plain:true};});
 const MANSIG_OLD={indicateur_croix:["trac","alim"],indicateur_barre:["trac","nonalim"],signal_ferme:["man2","eteint"],signal_ouvert:["man2","vert"],signal_manoeuvre_rouge:["man2","rouge"],signal_manoeuvre_triple:["man3","eteint"],signal_manoeuvre_3feux_rouge:["man3","rouge"],
   signal_espacement_ferme:["esp2","eteint"],signal_vert:["esp2","vert"],signal_rouge:["esp3","rouge"],signal_rouge_jaune:["esp3","rougejaune"],
   plaque_sp_apres:["psp","avant"],plaque_sp_avant:["psp","apres"],depart:["indic","depart"],quai1:["indic","quai1"],lanterne_fixe:["lant","jaune"],lanterne_clignotante:["lant","jauneclig"],signal_avertissement:["lant","jaune"],signal_reprise:["lant","vert"]};
 function sigLit(k,st,lit){const d=MANSIG[k];if(st==="douteux")return (lit&&lit.length?lit:d.lamps).filter(c=>d.lamps.includes(c));
-  if(st==="eteint")return [];if(st==="rougejaune")return ["rouge","jaune"];
+  if(st==="eteint")return [];if(st==="rougejaune")return ["rouge","jaune"];if(st==="doublejaune")return ["jaune2","jaune"];
   if(st==="jauneclig")return (typeof BLINK_ON==="undefined"||BLINK_ON||exporting||_sigThumb)?["jaune"]:[];return d.lamps.includes(st)?[st]:[];}
 let _sigThumb=false;
 function rrectC(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
