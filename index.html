@@ -3479,11 +3479,27 @@ function resetEdits(){
   $("textBoxOverlay").style.display="none";hideFloatTextPanel();$("floatDrawPanel").style.display="none";
   if(editMode)$("masterQuitBtn").click();
 }
-/* « Ajouter à Live Incident » depuis une info trafic : modèle libre, ligne, titre et texte pré-remplis, ouverture à l'étape 2 */
+/* « Ajouter à Live Incident » depuis une info trafic : ligne, titre et texte pré-remplis, ouverture à l'étape 2.
+   Le modèle est déduit du texte : « non desservi / fermé » + station(s) citée(s) → Station(s) fermée(s) (croix rouge) ;
+   « interrompu entre A et B » → Interruption de trafic (tronçon A–B) ; sinon Autres incidents. */
+const normTxt=t=>" "+String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()+" ";
+function infoGuess(ligne,titre,texte){
+  const L=LINES[ligne],all=titre+" . "+texte,n=normTxt(all);
+  // stations de la ligne citées dans le texte (dans l'ordre d'apparition), sans doublon
+  const found=[...new Set(L.stations)].map(st=>({st,i:n.indexOf(normTxt(st))})).filter(x=>x.i>=0).sort((a,b)=>a.i-b.i).map(x=>x.st);
+  const m=/interrompu\w*\s+entre\s+(.+?)\s+et\s+(.+?)(?:[.,;]|\s+en raison|\s+suite|$)/i.exec(all);
+  if(m){const A=found.find(st=>normTxt(m[1]).includes(normTxt(st))),B=found.find(st=>normTxt(m[2]).includes(normTxt(st)));
+    if(A&&B&&A!==B)return{type:"Interruption de trafic",stations:[A,B],segs:[[A,B]]};}
+  if(found.length&&/non desservi|pas desservi|ferm[ée]/i.test(all))return{type:"Station(s) fermée(s)",stations:found,segs:[]};
+  return{type:"",stations:[],segs:[]}; // texte libre : stations citées non mises en évidence (souvent des directions)
+}
 function startFromInfo(pf){
-  loadSnapshot({lineId:pf.ligne,type:"",titre:pf.titre||"",infos:pf.texte||"",stations:[],segs:[],voie:"both",
+  const g=infoGuess(pf.ligne,pf.titre||"",pf.texte||"");
+  loadSnapshot({lineId:pf.ligne,type:g.type,titre:pf.titre||"",infos:pf.texte||"",stations:g.stations,segs:g.segs,voie:"both",
     tfmt:{size:70,frame:""},ifmt:{size:44,frame:""},live:LIVE.on},null,2);
-  toast("Info trafic reprise : vérifiez le texte et les stations, puis diffusez.");
+  toast(g.type==="Station(s) fermée(s)"?"Info trafic reprise : "+g.stations.join(", ")+(g.stations.length>1?" barrées":" barrée")+". Vérifiez, puis diffusez."
+    :g.type?"Info trafic reprise : tronçon "+g.stations.join(" – ")+" en rouge. Vérifiez, puis diffusez."
+    :"Info trafic reprise : vérifiez le texte et les stations, puis diffusez.");
 }
 function newVisual(){
   flushDraft();
