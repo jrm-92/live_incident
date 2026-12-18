@@ -802,7 +802,7 @@
     .dl-selcard{flex:1;min-width:0;}}
   body.embed #viewerBar,body.embed #viewerBack{display:none !important;}
   .dl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:14px;padding-bottom:40px;}
-  .dl-card{display:grid;grid-template-columns:52px minmax(0,1fr) 20px;column-gap:16px;align-items:start;padding:16px 18px;border-radius:16px;
+  .dl-card{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:16px;align-items:start;padding:16px 18px;border-radius:16px;
     border:1px solid var(--dl-line);background:#fff;color:var(--dl-ink);text-decoration:none;transition:border-color .15s,box-shadow .15s;}
   .dl-card .disc-img,.dl-card .disc{width:52px;height:52px;font-size:21px;}
   .dl-main{min-width:0;}
@@ -813,8 +813,6 @@
   .dl-badge.off{color:var(--dl-amber);background:var(--dl-amber-soft);}
   .dl-badge.li{color:#fff;background:var(--dl-red);}
   .dl-badge.li::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;animation:hmBlink 1.6s ease-in-out infinite;}
-  .dl-go{align-self:center;width:20px;height:20px;color:#A3ABBD;transition:transform .15s,color .15s;}
-  .dl-go svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
   .dl-inc,.dl-fi{margin-top:12px;padding:11px 14px;border-radius:11px;}
   .dl-inc{background:var(--dl-red-soft);}
   .dl-inc b{display:block;font-size:15.5px;line-height:1.3;color:#8E0F25;}
@@ -824,11 +822,14 @@
   .dl-fi b{display:block;font-size:15px;line-height:1.3;color:var(--dl-ink);}
   .dl-fi span{display:block;margin-top:4px;font-size:14px;line-height:1.45;color:#3A4256;}
   .dl-fi small{display:block;margin-top:6px;font-size:12.5px;color:var(--dl-muted);}
+  .dl-add{display:inline-flex;align-items:center;gap:7px;margin-top:10px;min-height:36px;padding:0 14px;border-radius:999px;border:0;background:var(--dl-teal);color:#fff;
+    font:800 13.5px/1 var(--sans);cursor:pointer;box-shadow:0 2px 8px rgba(0,170,145,.25);}
+  .dl-add svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;}
+  @media(hover:hover){.dl-add:hover{background:var(--dl-teal-ink);}}
+  .dl-add:focus-visible{outline:3px solid var(--ratp-yellow,#FFCD00);outline-offset:2px;}
   .dl-card.inc{border-color:#F1A7B3;box-shadow:inset 5px 0 0 var(--dl-red);}
   .dl-card.offc{box-shadow:inset 5px 0 0 #F28E00;}
   .dl-card:focus-visible{outline:3px solid var(--ratp-yellow,#FFCD00);outline-offset:2px;}
-  @media(hover:hover){.dl-card:hover{border-color:#B9C3D6;box-shadow:0 4px 14px rgba(16,16,120,.08);}.dl-card.inc:hover{box-shadow:inset 5px 0 0 var(--dl-red),0 4px 14px rgba(16,16,120,.08);}
-    .dl-card.offc:hover{box-shadow:inset 5px 0 0 #F28E00,0 4px 14px rgba(16,16,120,.08);}.dl-card:hover .dl-go{transform:translateX(3px);color:var(--dl-navy);}}
   /* Rien à signaler */
   .dl-empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:10px;padding:48px 20px;border-radius:18px;border:1px solid var(--dl-line);background:#fff;text-align:center;}
   .dl-empty svg{width:56px;height:56px;padding:12px;border-radius:50%;background:#E6F4EC;fill:none;stroke:var(--dl-ok);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;}
@@ -838,7 +839,7 @@
   .dl-empty.pick svg{background:#E8E8F6;stroke:var(--dl-navy);}
   @media(min-width:1560px){.dl-in{padding:0 24px;}.dl-head{padding:14px 24px;}}
   @media(max-width:600px){.dl-head{padding:10px 16px;}.dl-logo{height:40px;}.dl-hero{padding:18px 0 58px;}.dl-tag{font-size:22px;}.dl-body{margin-top:-40px;}
-    .dl-card{grid-template-columns:42px minmax(0,1fr) 16px;column-gap:12px;padding:13px 14px;}.dl-card .disc-img,.dl-card .disc{width:42px;height:42px;font-size:18px;}
+    .dl-card{grid-template-columns:42px minmax(0,1fr);column-gap:12px;padding:13px 14px;}.dl-card .disc-img,.dl-card .disc{width:42px;height:42px;font-size:18px;}
     .dl-net{margin-bottom:18px;}.dl-empty{padding:32px 16px;}.dl-empty b{font-size:19px;}}
 
 
@@ -3478,6 +3479,12 @@ function resetEdits(){
   $("textBoxOverlay").style.display="none";hideFloatTextPanel();$("floatDrawPanel").style.display="none";
   if(editMode)$("masterQuitBtn").click();
 }
+/* « Ajouter à Live Incident » depuis une info trafic : modèle libre, ligne, titre et texte pré-remplis, ouverture à l'étape 2 */
+function startFromInfo(pf){
+  loadSnapshot({lineId:pf.ligne,type:"",titre:pf.titre||"",infos:pf.texte||"",stations:[],segs:[],voie:"both",
+    tfmt:{size:70,frame:""},ifmt:{size:44,frame:""},live:LIVE.on},null,2);
+  toast("Info trafic reprise : vérifiez le texte et les stations, puis diffusez.");
+}
 function newVisual(){
   flushDraft();
   /* un nouveau visuel n'est jamais rattaché à la diffusion du visuel précédent */
@@ -4101,7 +4108,7 @@ async function directList(){
   const logoOf=id=>{const L=LINES[id];let logo;if(LINE_LOGOS[id]){logo=el("img","disc-img");logo.src=LINE_LOGOS[id];logo.alt="";}else{logo=el("div","disc",id);logo.style.background=L.color;logo.style.color=inkOn(L.color);logo.setAttribute("aria-hidden","true");}return logo;};
   // carte détaillée d'une ligne (incident diffusé, info trafic, ou trafic normal si la ligne est sélectionnée)
   const card=(id,inc,off)=>{const L=LINES[id];
-    const a=el("a","dl-card"+(inc?" inc":off?" offc":" okc"));a.href="?direct="+encodeURIComponent(id);a.style.setProperty("--lc",L.color);
+    const a=el("div","dl-card"+(inc?" inc":off?" offc":" okc"));a.style.setProperty("--lc",L.color);
     const nInc=inc?(inc.n||1):0,main=el("div","dl-main"),row=el("div","dl-row");
     row.appendChild(el("b","dl-name","Ligne "+id));
     if(inc)row.appendChild(el("span","dl-badge li",nInc>1?nInc+" incidents diffusés":"Incident diffusé"));
@@ -4111,15 +4118,22 @@ async function directList(){
     // incident(s) diffusé(s) par Live Incident
     if(inc){const box=el("div","dl-inc"),its=Array.isArray(inc.items)&&inc.items.length?inc.items:[inc];
       its.slice(0,3).forEach(x=>box.appendChild(el("b",null,x.titre||"Incident")));
-      box.appendChild(el("small",null,its.length>3?"+ "+(its.length-3)+" autre(s) · Voir les visuels":(its.length>1?"Voir les visuels":"Voir le visuel")));main.appendChild(box);}
+      if(its.length>3)box.appendChild(el("small",null,"+ "+(its.length-3)+" autre(s)"));main.appendChild(box);}
     // fil d'information officiel (Île-de-France Mobilités)
     if(off)off.forEach(pp=>{const it=el("div","dl-fi");
         it.appendChild(el("b",null,infoTitre(pp.titre)));
         if(pp.texte){const t=pp.texte.replace(/\s+/g," ");it.appendChild(el("span",null,t.length>400?t.slice(0,397)+"…":t));}
-        const f=infoFin(pp.fin);if(f)it.appendChild(el("small",null,f));main.appendChild(it);});
+        const f=infoFin(pp.fin);if(f)it.appendChild(el("small",null,f));
+        // reprendre cette info trafic dans l'outil (titre et texte pré-remplis) — appareils connectés uniquement
+        if(teamCode()){const b=el("button","dl-add");b.type="button";
+          b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter à Live Incident';
+          b.setAttribute("aria-label","Ajouter à Live Incident : "+infoTitre(pp.titre));
+          b.addEventListener("click",()=>{try{localStorage.setItem("li.depuis.info",JSON.stringify({ligne:id,titre:infoTitre(pp.titre),texte:String(pp.texte||"").replace(/\s+/g," ").trim(),ts:Date.now()}));}catch(e){}
+            location.href=location.pathname;});
+          it.appendChild(b);}
+        main.appendChild(it);});
     if(!inc&&!off)main.appendChild(el("p","dl-none",INFO.data?"Aucun incident diffusé et aucune info trafic officielle sur cette ligne.":"Aucun incident diffusé sur cette ligne."));
-    const go=el("span","dl-go");go.setAttribute("aria-hidden","true");go.innerHTML='<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
-    a.appendChild(logoOf(id));a.appendChild(main);a.appendChild(go);return a;};
+    a.appendChild(logoOf(id));a.appendChild(main);return a;};
   const draw=(lignes,focusId)=>{last=lignes;grid.innerHTML="";net.innerHTML="";
     const st={},incs=[],offs=[];
     net.classList.toggle("has-sel",!!sel);
@@ -4207,7 +4221,9 @@ function initApp(){
    else if(rp&&/^[a-z0-9]{6,20}$/.test(rp)){if(teamCode())diffTakeover(rp,"");else{PENDING_TAKE=[rp,""];toast("Connectez-vous pour reprendre cette diffusion.");}}
    else if(v&&/^[a-z0-9]{6,20}$/.test(v))startViewer(v);
    else if(dl&&LINES[dl]){if(q.has("embed"))document.body.classList.add("embed");startDirectLine(dl);}
-   else if(q.has("direct"))directList();}
+   else if(q.has("direct"))directList();
+   else if(teamCode()){let pf=null;try{pf=JSON.parse(localStorage.getItem("li.depuis.info")||"null");localStorage.removeItem("li.depuis.info");}catch(e){}
+     if(pf&&LINES[pf.ligne]&&Date.now()-(pf.ts||0)<10*60*1000)startFromInfo(pf);}}
   diffUI();teamUI();resUI();
 }
 
