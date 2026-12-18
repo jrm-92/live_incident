@@ -777,7 +777,20 @@
   .dl-badge.ok{color:var(--dl-ok);background:#E6F4EC;}
   .dl-none{margin:12px 0 0;padding:11px 14px;border-radius:11px;background:#EEF7F2;font-size:14.5px;color:#245B43;}
   .dl-card.okc{box-shadow:inset 5px 0 0 var(--dl-ok);}
-  .dl-grid.one{grid-template-columns:minmax(0,760px);}
+  /* ligne sélectionnée : visuel en cours (écran de la ligne intégré) + détail */
+  .dl-acts{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;}
+  .dl-acts .dl-all{margin-left:0;}
+  .dl-fs{display:inline-flex;align-items:center;gap:7px;background:var(--dl-navy);border-color:var(--dl-navy);color:#fff;}
+  .dl-fs svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;}
+  @media(hover:hover){.dl-fs:hover{background:#1C1C9E;border-color:#1C1C9E;}}
+  .dl-sel{display:flex;flex-direction:column;gap:14px;padding-bottom:20px;}
+  .dl-sel[hidden]{display:none;}
+  .dl-stage{width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;border:1px solid var(--dl-line);background:#fff;box-shadow:0 6px 20px rgba(16,16,120,.08);}
+  .dl-stage iframe{display:block;width:100%;height:100%;border:0;}
+  @media(min-width:1000px){.dl-sel{flex-direction:row;align-items:flex-start;}
+    .dl-stage{flex:none;width:min(calc(100% - 376px),calc((100dvh - 350px)*16/9));min-width:min(560px,calc(100% - 376px));}
+    .dl-selcard{flex:1;min-width:0;}}
+  body.embed #viewerBar,body.embed #viewerBack{display:none !important;}
   .dl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:14px;padding-bottom:40px;}
   .dl-card{display:grid;grid-template-columns:52px minmax(0,1fr) 20px;column-gap:16px;align-items:start;padding:16px 18px;border-radius:16px;
     border:1px solid var(--dl-line);background:#fff;color:var(--dl-ink);text-decoration:none;transition:border-color .15s,box-shadow .15s;}
@@ -1480,6 +1493,7 @@
       <ul class="dl-key" aria-label="Légende"><li class="k-li">Incident diffusé par Live Incident</li><li class="k-off">Info trafic officielle</li><li class="k-ok">Trafic normal</li></ul></div>
     <nav class="dl-net" id="dlNet" aria-label="État des lignes"></nav>
     <h2 class="dl-h" id="dlH" hidden>À signaler</h2>
+    <div class="dl-sel" id="dlSel" hidden><div class="dl-stage" id="dlStage"></div><div class="dl-selcard" id="dlSelCard"></div></div>
     <div class="dl-grid" id="dlGrid"></div>
   </div>
 </section>
@@ -3072,7 +3086,7 @@ function pushNav(){
 }
 function showView(name,opts){
   opts=opts||{};
-  if(name!=="home"&&!teamCode())name="home"; /* outil verrouillé sans code de connexion */
+  if(name!=="home"&&!teamCode()&&!document.body.classList.contains("viewer"))name="home"; /* outil verrouillé sans code de connexion (sauf consultation d'un visuel diffusé) */
   view=name;
   els.home.classList.toggle("hidden",name!=="home");
   els.listView.classList.toggle("hidden",name!=="list");
@@ -4075,7 +4089,7 @@ async function directList(){
     if(!inc&&!off)main.appendChild(el("p","dl-none",INFO.data?"Aucun incident diffusé et aucune info trafic officielle sur cette ligne.":"Aucun incident diffusé sur cette ligne."));
     const go=el("span","dl-go");go.setAttribute("aria-hidden","true");go.innerHTML='<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
     a.appendChild(logoOf(id));a.appendChild(main);a.appendChild(go);return a;};
-  const draw=(lignes,focusId)=>{last=lignes;grid.innerHTML="";net.innerHTML="";grid.classList.toggle("one",!!sel);
+  const draw=(lignes,focusId)=>{last=lignes;grid.innerHTML="";net.innerHTML="";
     const st={},incs=[],offs=[];
     net.classList.toggle("has-sel",!!sel);
     LINE_ORDER.forEach(id=>{const inc=lignes&&lignes[id],o=INFO.data&&INFO.data.lignes[id],off=o&&o.length?o:null;
@@ -4089,9 +4103,19 @@ async function directList(){
       net.appendChild(t);if(focusId===id)setTimeout(()=>t.focus(),0);});
     head.innerHTML="";
     // une ligne sélectionnée : uniquement elle
-    if(sel&&LINES[sel]){head.hidden=false;head.appendChild(document.createTextNode("Ligne sélectionnée"));
-      const all=el("button","dl-all","Afficher toutes les lignes");all.type="button";all.addEventListener("click",()=>{const f=sel;sel=null;draw(last,f);});head.appendChild(all);
-      grid.appendChild(card(sel,st[sel].inc,st[sel].off));return;}
+    const selBox=$("dlSel"),stage=$("dlStage");
+    if(sel&&LINES[sel]){head.hidden=false;head.appendChild(document.createTextNode("Ligne "+sel));
+      const acts=el("span","dl-acts");
+      const fs=el("button","dl-all dl-fs");fs.type="button";fs.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Plein écran';
+      fs.addEventListener("click",()=>{const f=stage.querySelector("iframe"),url="?direct="+encodeURIComponent(sel);
+        if(f&&f.requestFullscreen)f.requestFullscreen().catch(()=>{location.href=url;});else location.href=url;});
+      const all=el("button","dl-all","Toutes les lignes");all.type="button";all.addEventListener("click",()=>{const f=sel;sel=null;draw(last,f);});
+      acts.appendChild(fs);acts.appendChild(all);head.appendChild(acts);
+      // visuel en cours de la ligne (même écran que « ?direct=ligne »), chargé une seule fois par ligne
+      if(stage.dataset.id!==sel){stage.dataset.id=sel;stage.innerHTML="";
+        const f=el("iframe");f.src="?direct="+encodeURIComponent(sel)+"&embed";f.title="Visuel en direct de la ligne "+sel;f.allow="fullscreen";f.setAttribute("allowfullscreen","");stage.appendChild(f);}
+      $("dlSelCard").innerHTML="";$("dlSelCard").appendChild(card(sel,st[sel].inc,st[sel].off));selBox.hidden=false;return;}
+    selBox.hidden=true;$("dlSelCard").innerHTML="";if(stage.dataset.id){stage.dataset.id="";stage.innerHTML="";}
     // sinon : lignes concernées, incidents diffusés d'abord, puis info trafic officielle
     const list=incs.concat(offs),n=list.length;
     head.hidden=true;
@@ -4157,7 +4181,7 @@ function initApp(){
    if(g&&/^[a-z0-9]{6,20}$/.test(g)&&/^[A-Za-z0-9_-]{8,64}$/.test(gk)){if(teamCode())diffTakeover(g,gk);else{PENDING_TAKE=[g,gk];toast("Connectez-vous pour reprendre cette diffusion.");}}
    else if(rp&&/^[a-z0-9]{6,20}$/.test(rp)){if(teamCode())diffTakeover(rp,"");else{PENDING_TAKE=[rp,""];toast("Connectez-vous pour reprendre cette diffusion.");}}
    else if(v&&/^[a-z0-9]{6,20}$/.test(v))startViewer(v);
-   else if(dl&&LINES[dl])startDirectLine(dl);
+   else if(dl&&LINES[dl]){if(q.has("embed"))document.body.classList.add("embed");startDirectLine(dl);}
    else if(q.has("direct"))directList();}
   diffUI();teamUI();resUI();
 }
