@@ -4092,9 +4092,9 @@ async function directList(){
     if(sel&&LINES[sel]){head.hidden=false;head.appendChild(document.createTextNode("Ligne sélectionnée"));
       const all=el("button","dl-all","Afficher toutes les lignes");all.type="button";all.addEventListener("click",()=>{const f=sel;sel=null;draw(last,f);});head.appendChild(all);
       grid.appendChild(card(sel,st[sel].inc,st[sel].off));return;}
-    // sinon : lignes à signaler, incidents diffusés d'abord, puis info trafic officielle
+    // sinon : lignes concernées, incidents diffusés d'abord, puis info trafic officielle
     const list=incs.concat(offs),n=list.length;
-    head.hidden=!n;if(n){head.appendChild(document.createTextNode("À signaler"));head.appendChild(el("small",null,n+(n>1?" lignes":" ligne")));}
+    head.hidden=true;
     if(!n){const e=el("div","dl-empty"+(INFO.data?"":" wait"));
       e.insertAdjacentHTML("beforeend",INFO.data?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 2"/></svg>');
       e.appendChild(el("b",null,INFO.data?"Trafic normal sur l'ensemble du réseau":"Aucun incident diffusé pour le moment"));
