@@ -791,10 +791,15 @@
   @media(hover:hover){.dl-fs:hover{background:#1C1C9E;border-color:#1C1C9E;}}
   .dl-sel{display:flex;flex-direction:column;gap:14px;padding-bottom:20px;}
   .dl-sel[hidden]{display:none;}
-  .dl-stage{width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;border:1px solid var(--dl-line);background:#fff;box-shadow:0 6px 20px rgba(16,16,120,.08);}
+  .dl-vis{width:100%;border-radius:14px;overflow:hidden;border:1px solid var(--dl-line);background:#fff;box-shadow:0 6px 20px rgba(16,16,120,.08);}
+  .dl-vis-bar{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;background:#F6F8FB;border-bottom:1px solid var(--dl-line);}
+  .dl-vis-lbl{display:flex;align-items:center;gap:8px;font:800 13px/1 var(--title);letter-spacing:.04em;text-transform:uppercase;color:var(--dl-navy);}
+  .dl-vis-lbl::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dl-red);animation:hmBlink 1.6s ease-in-out infinite;}
+  .dl-vis-bar .dl-fs{margin-left:auto;}
+  .dl-stage{width:100%;aspect-ratio:16/9;background:#fff;}
   .dl-stage iframe{display:block;width:100%;height:100%;border:0;}
   @media(min-width:1000px){.dl-sel{flex-direction:row;align-items:flex-start;}
-    .dl-stage{flex:none;width:min(calc(100% - 376px),calc((100dvh - 410px)*16/9));min-width:min(560px,calc(100% - 376px));}
+    .dl-vis{flex:none;width:min(calc(100% - 376px),calc((100dvh - 412px)*16/9));min-width:min(560px,calc(100% - 376px));}
     .dl-selcard{flex:1;min-width:0;}}
   body.embed #viewerBar,body.embed #viewerBack{display:none !important;}
   .dl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:14px;padding-bottom:40px;}
@@ -1503,7 +1508,7 @@
   <div class="dl-in dl-body">
     <nav class="dl-net" id="dlNet" aria-label="État des lignes"></nav>
     <h2 class="dl-h" id="dlH" hidden>À signaler</h2>
-    <div class="dl-sel" id="dlSel" hidden><div class="dl-stage" id="dlStage"></div><div class="dl-selcard" id="dlSelCard"></div></div>
+    <div class="dl-sel" id="dlSel" hidden><div class="dl-vis"><div class="dl-vis-bar"><span class="dl-vis-lbl">Visuel en direct</span><button type="button" class="dl-all dl-fs" id="dlFs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Plein écran</button></div><div class="dl-stage" id="dlStage"></div></div><div class="dl-selcard" id="dlSelCard"></div></div>
     <div class="dl-grid" id="dlGrid"></div>
   </div>
 </section>
@@ -4084,6 +4089,9 @@ async function directList(){
   document.body.classList.add("direct-list");document.title="Live Incident — en direct";
   const grid=$("dlGrid"),net=$("dlNet"),head=$("dlH");
   let last=null,sel=null;
+  // plein écran : uniquement le visuel de la ligne sélectionnée (repli : ouverture de l'écran de la ligne)
+  $("dlFs").addEventListener("click",()=>{if(!sel)return;const f=$("dlStage").querySelector("iframe"),url="?direct="+encodeURIComponent(sel);
+    if(f&&f.requestFullscreen)f.requestFullscreen().catch(()=>{location.href=url;});else location.href=url;});
   const logoOf=id=>{const L=LINES[id];let logo;if(LINE_LOGOS[id]){logo=el("img","disc-img");logo.src=LINE_LOGOS[id];logo.alt="";}else{logo=el("div","disc",id);logo.style.background=L.color;logo.style.color=inkOn(L.color);logo.setAttribute("aria-hidden","true");}return logo;};
   // carte détaillée d'une ligne (incident diffusé, info trafic, ou trafic normal si la ligne est sélectionnée)
   const card=(id,inc,off)=>{const L=LINES[id];
@@ -4121,12 +4129,7 @@ async function directList(){
     head.innerHTML="";
     // une ligne sélectionnée : uniquement elle
     const selBox=$("dlSel"),stage=$("dlStage");
-    if(sel&&LINES[sel]){head.hidden=false;head.appendChild(document.createTextNode("Ligne "+sel));
-      const acts=el("span","dl-acts");
-      const fs=el("button","dl-all dl-fs");fs.type="button";fs.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Plein écran';
-      fs.addEventListener("click",()=>{const f=stage.querySelector("iframe"),url="?direct="+encodeURIComponent(sel);
-        if(f&&f.requestFullscreen)f.requestFullscreen().catch(()=>{location.href=url;});else location.href=url;});
-      acts.appendChild(fs);head.appendChild(acts);
+    if(sel&&LINES[sel]){head.hidden=true;$("dlFs").setAttribute("aria-label","Afficher le visuel de la ligne "+sel+" en plein écran");
       // visuel en cours de la ligne (même écran que « ?direct=ligne »), chargé une seule fois par ligne
       if(stage.dataset.id!==sel){stage.dataset.id=sel;stage.innerHTML="";
         const f=el("iframe");f.src="?direct="+encodeURIComponent(sel)+"&embed";f.title="Visuel en direct de la ligne "+sel;f.allow="fullscreen";f.setAttribute("allowfullscreen","");stage.appendChild(f);}
