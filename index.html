@@ -1116,12 +1116,14 @@
   /* côté écrans + bon à savoir */
   .ab-more{display:grid;gap:18px;}
   .ab-more h4{display:flex;align-items:center;gap:10px;margin-bottom:6px;font:800 15px/1.3 var(--title);color:var(--ab-navy);}
-  .ab-cdg{padding:16px;border-radius:12px;background:var(--ab-bg);}
-  .ab-cdg .ab-ic{background:#fff;}
+  /* deux encadrés identiques, même hauteur, rangées alignées */
+  .ab-cdg,.ab-tips{display:flex;flex-direction:column;padding:16px;border-radius:12px;background:var(--ab-bg);}
+  .ab-cdg .ab-ic,.ab-tips .ab-ic{background:#fff;}
+  .ab-more h4{margin-bottom:4px;}
   .ab-list{list-style:none;margin:0;padding:0;display:grid;}
   .ab-list li{display:flex;gap:12px;align-items:flex-start;padding:11px 0;}
   .ab-list li+li{border-top:1px solid var(--ab-line);}
-  .ab-cdg .ab-list li+li{border-top-color:#d9dfe9;}
+  .ab-more .ab-list li+li{border-top-color:#d9dfe9;}
   .ab-list li:last-child{padding-bottom:0;}
   .li-ic{flex:none;margin-top:1px;color:var(--ab-teal-ink);}
   .li-ic svg{width:20px;height:20px;}
@@ -1131,13 +1133,16 @@
     .ab-intro{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px;align-items:center;}
     .ab-lead{font-size:24px;}
     .ab-h{font-size:18px;}
-    .ab-more{grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);gap:32px;align-items:start;}
-    .ab-cdg{padding:18px 20px;}
-    .ab-tips{padding-top:18px;}
-    .ab-tips .ab-list{grid-template-columns:1fr 1fr;column-gap:32px;}
-    .ab-tips .ab-list li{padding:11px 0;}
+    /* titres et rangées alignés d'un encadré à l'autre (sous-grille), sans vide en bas */
+    .ab-more{grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-rows:auto auto auto;column-gap:20px;row-gap:0;}
+    .ab-cdg,.ab-tips{display:grid;grid-row:span 3;grid-template-rows:subgrid;align-content:start;padding:18px 22px 8px;}
+    .ab-tips{grid-template-columns:1fr 1fr;column-gap:32px;}
+    .ab-tips h4{grid-column:1/-1;}
+    .ab-more h4{align-self:center;margin-bottom:2px;}
+    .ab-more .ab-list{display:contents;}
+    .ab-more .ab-list li,.ab-more .ab-list li:last-child{padding:12px 0;}
     .ab-tips .ab-list li+li{border-top:0;}
-    .ab-tips .ab-list li:nth-child(n+3){border-top:1px solid var(--ab-line);}
+    .ab-tips .ab-list li:nth-child(n+3){border-top:1px solid #d9dfe9;}
   }
 
   /* connexion équipe : carte discrète ; une fois connecté, elle passe en turquoise */
