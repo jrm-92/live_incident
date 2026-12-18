@@ -702,21 +702,8 @@
 
   /* lien général « En direct » : choix de la ligne */
   #directList{display:none;}
-  body.direct-list #directList{display:block;max-width:1100px;margin:0 auto;padding:20px 16px 60px;}
+  body.direct-list #directList{display:block;}
   body.direct-list>*:not(#directList):not(script):not(.toast){display:none !important;}
-  .dl-head{display:flex;align-items:center;gap:16px;margin-bottom:18px;}
-  .dl-logo{height:56px;width:auto;}
-  .dl-head h1{margin:0;font-size:26px;color:var(--night);}
-  .dl-head p{margin:2px 0 0;color:var(--muted);font-size:15px;}
-  .dl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;}
-  .dl-card{display:flex;align-items:center;gap:12px;min-height:72px;padding:10px 14px;border-radius:14px;border:1.5px solid var(--border-strong);background:#fff;color:var(--ink);text-decoration:none;position:relative;}
-  .dl-card:hover{border-color:var(--night);}
-  .dl-card .st{font-size:13px;color:var(--muted);line-height:1.3;}
-  .dl-card .st b{display:block;font-size:15px;color:var(--ink);}
-  .dl-card.inc{border-color:#E2001A;background:#fff5f6;}
-  .dl-card.inc .st b{color:#E2001A;}
-  .dl-card.inc .st b::before{content:"● ";}
-  .dl-foot{margin-top:16px;font-size:13px;color:var(--muted);}
   /* consultation avec le code équipe : bouton « Modifier » discret en bas à droite */
   #viewerBar a{color:#0A0082;font-weight:800;text-decoration:none;margin-right:6px;}
   /* info trafic officielle (PRIM) */
@@ -739,17 +726,61 @@
   .ip-item b{display:block;font-size:16px;color:#0A0082;}
   .ip-item span{display:block;font-size:14px;color:#1e2230;line-height:1.35;}
   .ip-item small{display:block;font-size:12px;color:#5b6478;margin-top:2px;}
-  .dl-card{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;}
-  .dl-hd{display:flex;align-items:center;gap:12px;}
-  .dl-hd .st{min-width:0;}
-  .dl-fil{flex-basis:100%;border-top:1px solid var(--border);padding-top:6px;margin-top:2px;}
-  .dl-fi{border-left:4px solid var(--c,#EF662F);padding:2px 0 2px 8px;margin:4px 0;}
-  .dl-fi b{display:block;font-size:13px;color:#0A0082;line-height:1.25;}
-  .dl-fi span{display:block;font-size:12px;color:#1e2230;line-height:1.3;margin-top:2px;}
-  .dl-fi small{display:block;font-size:11px;color:#5b6478;margin-top:2px;}
-  .dl-ok{font-size:12px;font-weight:700;color:#00A650;}
-  .dl-card.offc{border-color:#F28E00;background:#fffaf2;}
   #viewerMsg small{font-weight:600;font-size:15px;color:#5b6478;}
+
+  /* ══ Liste des lignes en direct (?direct) ══════════════════════════════════
+     En-tête blanc (logo + accroche), état du direct et légende, puis une liste
+     compacte : une ligne par rangée, état lisible d'un coup d'œil. */
+  html:has(body.direct-list),body.direct-list{background:#F1F4F8 !important;}
+  #directList{--dl-navy:#101078;--dl-teal:#079F91;--dl-teal-ink:#00766B;--dl-red:#D71936;--dl-red-soft:#FDEEF0;
+    --dl-amber:#B45309;--dl-amber-soft:#FFF4E5;--dl-ok:#0B7A4F;--dl-line:#DCE2EC;--dl-ink:#1F2640;--dl-muted:#5A6479;}
+  .dl-top{background:#fff;border-bottom:1px solid var(--dl-line);}
+  .dl-in{max-width:1144px;margin:0 auto;padding:0 16px;}
+  .dl-head{display:flex;align-items:center;gap:20px;padding:18px 16px;}
+  .dl-logo{flex:none;height:52px;width:auto;}
+  .dl-tag{margin:0;padding-left:20px;border-left:1px solid var(--dl-line);font:700 17px/1.35 var(--title);color:var(--dl-navy);text-wrap:balance;}
+  .dl-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding:18px 0 14px;}
+  .dl-foot{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:700;color:var(--dl-ink);}
+  .dl-foot::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--dl-teal);box-shadow:0 0 0 4px rgba(7,159,145,.16);}
+  .dl-foot.err{color:var(--dl-amber);}.dl-foot.err::before{background:var(--dl-amber);box-shadow:0 0 0 4px rgba(180,83,9,.14);}
+  .dl-key{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--dl-muted);}
+  .dl-key li{display:flex;align-items:center;gap:7px;}
+  .dl-key li::before{content:"";width:10px;height:10px;border-radius:3px;}
+  .dl-key .k-li::before{background:var(--dl-red);}
+  .dl-key .k-off::before{background:#EF8A17;}
+  .dl-key .k-ok::before{background:var(--dl-ok);}
+  .dl-grid{columns:1;column-gap:16px;padding-bottom:48px;}
+  .dl-grid>.dl-card{break-inside:avoid;margin-bottom:10px;}
+  @media(min-width:820px){.dl-grid{columns:2;}.dl-grid>.dl-card{margin-bottom:12px;}}
+  .dl-card{display:grid;grid-template-columns:44px minmax(0,1fr) 20px;column-gap:14px;align-items:start;padding:14px 16px;border-radius:14px;
+    border:1px solid var(--dl-line);background:#fff;color:var(--dl-ink);text-decoration:none;transition:border-color .15s,box-shadow .15s;}
+  .dl-card .disc-img,.dl-card .disc{width:44px;height:44px;font-size:18px;}
+  .dl-main{min-width:0;}
+  .dl-row{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;min-height:22px;}
+  .dl-name{font:800 16px/1.2 var(--title);color:var(--dl-navy);}
+  .dl-term{display:block;margin-top:2px;font-size:13.5px;line-height:1.35;color:var(--dl-muted);}
+  .dl-badge{display:inline-flex;align-items:center;gap:5px;margin-left:auto;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:800;line-height:1.2;white-space:nowrap;}
+  .dl-badge.ok{color:var(--dl-ok);background:#E6F4EC;}
+  .dl-badge.off{color:var(--dl-amber);background:var(--dl-amber-soft);}
+  .dl-badge.li{color:#fff;background:var(--dl-red);}
+  .dl-badge.li::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;animation:hmBlink 1.6s ease-in-out infinite;}
+  .dl-go{align-self:center;width:20px;height:20px;color:#A3ABBD;transition:transform .15s,color .15s;}
+  .dl-go svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
+  .dl-inc,.dl-fi{margin-top:10px;padding:9px 12px;border-radius:10px;}
+  .dl-inc{background:var(--dl-red-soft);}
+  .dl-inc b{display:block;font-size:14px;line-height:1.3;color:#8E0F25;}
+  .dl-inc b+b{margin-top:3px;}
+  .dl-inc small{display:block;margin-top:5px;font-size:12.5px;font-weight:800;color:var(--dl-red);}
+  .dl-fi{background:var(--dl-amber-soft);}
+  .dl-fi b{display:block;font-size:13.5px;line-height:1.3;color:var(--dl-ink);}
+  .dl-fi span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:3px;font-size:13px;line-height:1.4;color:#3A4256;}
+  .dl-fi small{display:block;margin-top:4px;font-size:12px;color:var(--dl-muted);}
+  .dl-card.inc{border-color:#F1A7B3;box-shadow:inset 4px 0 0 var(--dl-red);}
+  .dl-card:focus-visible{outline:3px solid var(--ratp-yellow,#FFCD00);outline-offset:2px;}
+  @media(hover:hover){.dl-card:hover{border-color:#B9C3D6;box-shadow:0 4px 14px rgba(16,16,120,.08);}.dl-card.inc:hover{box-shadow:inset 4px 0 0 var(--dl-red),0 4px 14px rgba(16,16,120,.08);}
+    .dl-card:hover .dl-go{transform:translateX(3px);color:var(--dl-navy);}}
+  @media(max-width:600px){.dl-head{flex-direction:column;align-items:flex-start;gap:10px;padding:14px 16px;}.dl-logo{height:44px;}.dl-tag{padding-left:0;border-left:0;font-size:15.5px;}
+    .dl-card{grid-template-columns:40px minmax(0,1fr) 16px;column-gap:12px;padding:12px 14px;}.dl-card .disc-img,.dl-card .disc{width:40px;height:40px;}}
 
 
   /* ══ ACCUEIL ══════════════════════════════════════════════════════════════
@@ -1408,9 +1439,12 @@
 <a class="sr-only" href="#main">Aller au contenu</a>
 <div id="viewerBar" role="status" aria-live="polite"><a href="?direct" id="viewerBack" class="hidden">‹ Lignes</a><span class="dot"></span><span id="viewerTxt">Connexion…</span></div>
 <section id="directList" aria-labelledby="directTitle">
-  <div class="dl-head"><img src="live_incident_transparent.png" alt="Live Incident" class="dl-logo"><div><h1 id="directTitle">En direct</h1><p>Choisissez votre ligne</p></div></div>
-  <div class="dl-grid" id="dlGrid"></div>
-  <p class="dl-foot" id="dlFoot">Chargement…</p>
+  <header class="dl-top"><div class="dl-in dl-head"><img src="live_incident_transparent.png" alt="Live Incident" class="dl-logo"><h1 id="directTitle" class="dl-tag">Un outil pour optimiser la circulation de l'information lors d'un incident en cours.</h1></div></header>
+  <div class="dl-in">
+    <div class="dl-bar"><p class="dl-foot" id="dlFoot" role="status" aria-live="polite">Chargement…</p>
+      <ul class="dl-key" aria-label="Légende"><li class="k-li">Incident diffusé par Live Incident</li><li class="k-off">Info trafic officielle</li><li class="k-ok">Trafic normal</li></ul></div>
+    <div class="dl-grid" id="dlGrid"></div>
+  </div>
 </section>
 <aside id="infoPanel" class="hidden" aria-label="Info trafic officielle"><div class="ip-head">Info trafic officielle · Île-de-France Mobilités</div><div id="ipList"></div></aside>
 <div id="vTop"><div id="viewerPager" class="viewer-pager hidden" role="status" aria-live="polite" title="Toucher pour passer à l'incident suivant"><span id="vpTxt"></span><span class="vp-dots" id="vpDots"></span><i class="vp-prog" id="vpProg"></i></div><div id="infoPill" class="hidden" role="status" aria-label="Info trafic officielle"><b>ⓘ Info trafic</b><span class="ip-win"><span class="ip-tk" id="infoPillTx"></span></span></div></div>
@@ -3984,26 +4018,33 @@ async function directList(){
   let last=null;
   const draw=lignes=>{last=lignes;grid.innerHTML="";
     LINE_ORDER.forEach(id=>{const L=LINES[id],inc=lignes&&lignes[id],off=INFO.data&&INFO.data.lignes[id];
-      const a=el("a","dl-card"+(inc?" inc":off?" offc":""));a.href="?direct="+encodeURIComponent(id);a.style.setProperty("--lc",L.color);
-      let logo;if(LINE_LOGOS[id]){logo=el("img","disc-img");logo.src=LINE_LOGOS[id];logo.alt="Ligne "+id;}else{logo=el("div","disc",id);logo.style.background=L.color;logo.style.color=inkOn(L.color);}
-      const st=el("div","st");const nInc=inc?(inc.n||1):0,incT=inc?(Array.isArray(inc.items)&&inc.items.length>1?inc.items.map(x=>x.titre||"Incident").join(" · "):(inc.titre||"Voir le détail")):"";
-      st.appendChild(el("b",null,nInc>1?nInc+" incidents en cours":inc?"Incident en cours":"Ligne "+id));st.appendChild(document.createTextNode(inc?incT:termsText(id)));
-      const hd=el("div","dl-hd");hd.appendChild(logo);hd.appendChild(st);a.appendChild(hd);
-      // fil d'information officiel (Île-de-France Mobilités) sous la ligne
-      const fil=el("div","dl-fil");
-      if(INFO.data){if(off&&off.length)off.forEach(pp=>{const it=el("div","dl-fi");it.style.setProperty("--c",pp.couleur||"#EF662F");
+      const offs=off&&off.length?off:null;
+      const a=el("a","dl-card"+(inc?" inc":offs?" offc":""));a.href="?direct="+encodeURIComponent(id);a.style.setProperty("--lc",L.color);
+      let logo;if(LINE_LOGOS[id]){logo=el("img","disc-img");logo.src=LINE_LOGOS[id];logo.alt="";}else{logo=el("div","disc",id);logo.style.background=L.color;logo.style.color=inkOn(L.color);logo.setAttribute("aria-hidden","true");}
+      const nInc=inc?(inc.n||1):0,main=el("div","dl-main"),row=el("div","dl-row");
+      row.appendChild(el("b","dl-name","Ligne "+id));
+      if(inc)row.appendChild(el("span","dl-badge li",nInc>1?nInc+" incidents diffusés":"Incident diffusé"));
+      else if(offs)row.appendChild(el("span","dl-badge off","Info trafic"));
+      else if(INFO.data)row.appendChild(el("span","dl-badge ok","✓ Trafic normal"));
+      main.appendChild(row);main.appendChild(el("span","dl-term",termsText(id)));
+      // incident(s) diffusé(s) par Live Incident
+      if(inc){const box=el("div","dl-inc"),its=Array.isArray(inc.items)&&inc.items.length?inc.items:[inc];
+        its.slice(0,3).forEach(x=>box.appendChild(el("b",null,x.titre||"Incident")));
+        box.appendChild(el("small",null,its.length>3?"+ "+(its.length-3)+" autre(s) · Voir les visuels":"Voir le visuel"));main.appendChild(box);}
+      // fil d'information officiel (Île-de-France Mobilités)
+      if(offs)offs.forEach(pp=>{const it=el("div","dl-fi");
           it.appendChild(el("b",null,infoTitre(pp.titre)));
           if(pp.texte){const t=pp.texte.replace(/\s+/g," ");it.appendChild(el("span",null,t.length>220?t.slice(0,217)+"…":t));}
-          const f=infoFin(pp.fin);if(f)it.appendChild(el("small",null,f));fil.appendChild(it);});
-        else fil.appendChild(el("div","dl-ok","✓ Trafic normal (info officielle)"));}
-      a.appendChild(fil);
+          const f=infoFin(pp.fin);if(f)it.appendChild(el("small",null,f));main.appendChild(it);});
+      const go=el("span","dl-go");go.setAttribute("aria-hidden","true");go.innerHTML='<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
+      a.appendChild(logo);a.appendChild(main);a.appendChild(go);
       grid.appendChild(a);});};
   infoStart(()=>draw(last));
   draw(null);
   const poll=async()=>{try{const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/direct",{cache:"no-store"});const d=await r.json();if(!r.ok||d.erreur)throw new Error(d.erreur||r.status);
       const actifs={};for(const k in (d.lignes||{})){const it=lineActive(d.lignes[k]);if(it.length)actifs[k]={...d.lignes[k],n:it.length,items:it,titre:it[it.length-1].titre};}
-      draw(actifs);const n=Object.keys(actifs).length;$("dlFoot").textContent=(n?n+" ligne(s) avec un incident diffusé":"Aucun incident diffusé pour le moment")+" · actualisé à "+hhmmss(Date.now()).slice(0,5);}
-    catch(e){$("dlFoot").textContent="Connexion impossible, nouvel essai dans 30 s… ("+(e.message||e)+")";}};
+      draw(actifs);const n=Object.keys(actifs).length;$("dlFoot").classList.remove("err");$("dlFoot").textContent=(n?n+(n>1?" lignes avec un incident diffusé":" ligne avec un incident diffusé"):"Aucun incident diffusé pour le moment")+" · actualisé à "+hhmmss(Date.now()).slice(0,5);}
+    catch(e){$("dlFoot").classList.add("err");$("dlFoot").textContent="Connexion impossible, nouvel essai dans 30 s… ("+(e.message||e)+")";}};
   poll();setInterval(poll,30000);
 }
 /* Accueil : état du direct (incidents diffusés), actualisé toutes les minutes tant que l'accueil est affiché */
