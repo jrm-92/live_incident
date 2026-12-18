@@ -825,6 +825,7 @@
   .dl-empty b{font:800 22px/1.25 var(--title);color:var(--dl-navy);}
   .dl-empty span{font-size:15px;color:var(--dl-muted);}
   .dl-empty.wait svg{background:#EEF1F6;stroke:var(--dl-muted);}
+  .dl-empty.pick svg{background:#E8E8F6;stroke:var(--dl-navy);}
   @media(min-width:1560px){.dl-in{padding:0 24px;}.dl-head{padding:18px 24px;}}
   @media(max-width:600px){.dl-head{flex-direction:column;align-items:flex-start;gap:10px;padding:14px 16px;}.dl-logo{height:44px;}.dl-tag{padding-left:0;border-left:0;font-size:15.5px;}
     .dl-card{grid-template-columns:42px minmax(0,1fr) 16px;column-gap:12px;padding:13px 14px;}.dl-card .disc-img,.dl-card .disc{width:42px;height:42px;font-size:18px;}
@@ -4115,15 +4116,15 @@ async function directList(){
         const f=el("iframe");f.src="?direct="+encodeURIComponent(sel)+"&embed";f.title="Visuel en direct de la ligne "+sel;f.allow="fullscreen";f.setAttribute("allowfullscreen","");stage.appendChild(f);}
       $("dlSelCard").innerHTML="";$("dlSelCard").appendChild(card(sel,st[sel].inc,st[sel].off));selBox.hidden=false;return;}
     selBox.hidden=true;$("dlSelCard").innerHTML="";if(stage.dataset.id){stage.dataset.id="";stage.innerHTML="";}
-    // sinon : lignes concernées, incidents diffusés d'abord, puis info trafic officielle
-    const list=incs.concat(offs),n=list.length;
+    // sinon : pas de liste, invitation à choisir une ligne (avec un résumé de l'état du réseau)
     head.hidden=true;
-    if(!n){const e=el("div","dl-empty"+(INFO.data?"":" wait"));
-      e.insertAdjacentHTML("beforeend",INFO.data?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 2"/></svg>');
-      e.appendChild(el("b",null,INFO.data?"Trafic normal sur l'ensemble du réseau":"Aucun incident diffusé pour le moment"));
-      e.appendChild(el("span",null,INFO.data?"Aucun incident diffusé par Live Incident et aucune info trafic officielle en cours.":"Info trafic officielle en cours de chargement…"));
-      grid.appendChild(e);return;}
-    list.forEach(id=>grid.appendChild(card(id,st[id].inc,st[id].off)));};
+    const ni=incs.length,no=offs.length,e=el("div","dl-empty pick");
+    e.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/></svg>');
+    e.appendChild(el("b",null,"Sélectionnez une ligne pour afficher son visuel en direct"));
+    e.appendChild(el("span",null,!INFO.data&&!ni?"Aucun incident diffusé pour le moment.":
+      ni||no?[ni?ni+(ni>1?" lignes avec un incident diffusé":" ligne avec un incident diffusé"):"",no?no+(no>1?" lignes avec une info trafic":" ligne avec une info trafic"):""].filter(Boolean).join(" · ")+".":
+      "Trafic normal sur l'ensemble du réseau."));
+    grid.appendChild(e);};
   infoStart(()=>draw(last));
   draw(null);
   const poll=async()=>{try{const r=await fetch(RELAIS_PRIM.replace(/\/$/,"")+"/direct",{cache:"no-store"});const d=await r.json();if(!r.ok||d.erreur)throw new Error(d.erreur||r.status);
