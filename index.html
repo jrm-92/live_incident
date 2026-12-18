@@ -4093,6 +4093,8 @@ async function directList(){
   document.body.classList.add("direct-list");document.title="Live Incident — en direct";
   const grid=$("dlGrid"),net=$("dlNet"),head=$("dlH");
   let last=null,sel=null;
+  // le visuel intégré est rechargé à chaque ouverture de la page (pas de vieille version gardée en cache par le navigateur)
+  const DL_V=Date.now().toString(36);
   // plein écran : uniquement le visuel de la ligne sélectionnée (repli : ouverture de l'écran de la ligne)
   $("dlFs").addEventListener("click",()=>{if(!sel)return;const f=$("dlStage").querySelector("iframe"),url="?direct="+encodeURIComponent(sel);
     if(f&&f.requestFullscreen)f.requestFullscreen().catch(()=>{location.href=url;});else location.href=url;});
@@ -4136,7 +4138,7 @@ async function directList(){
     if(sel&&LINES[sel]){head.hidden=true;$("dlFs").setAttribute("aria-label","Afficher le visuel de la ligne "+sel+" en plein écran");
       // visuel en cours de la ligne (même écran que « ?direct=ligne »), chargé une seule fois par ligne
       if(stage.dataset.id!==sel){stage.dataset.id=sel;stage.innerHTML="";
-        const f=el("iframe");f.src="?direct="+encodeURIComponent(sel)+"&embed";f.title="Visuel en direct de la ligne "+sel;f.allow="fullscreen";f.setAttribute("allowfullscreen","");stage.appendChild(f);}
+        const f=el("iframe");f.src="?direct="+encodeURIComponent(sel)+"&embed&v="+DL_V;f.title="Visuel en direct de la ligne "+sel;f.allow="fullscreen";f.setAttribute("allowfullscreen","");stage.appendChild(f);}
       $("dlSelCard").innerHTML="";$("dlSelCard").appendChild(card(sel,st[sel].inc,st[sel].off));selBox.hidden=false;return;}
     selBox.hidden=true;$("dlSelCard").innerHTML="";if(stage.dataset.id){stage.dataset.id="";stage.innerHTML="";}
     // sinon : pas de liste, invitation à choisir une ligne (avec un résumé de l'état du réseau)
