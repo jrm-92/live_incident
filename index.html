@@ -797,15 +797,7 @@
   .dl-vis-bar .dl-fs{margin-left:auto;}
   .dl-stage{width:100%;aspect-ratio:16/9;background:#fff;}
   .dl-stage iframe{display:block;width:100%;height:100%;border:0;}
-  @media(min-width:1000px){.dl-sel{flex-direction:row;align-items:stretch;}
-    .dl-selcard{display:flex;}.dl-selcard>.dl-card{flex:1;padding:22px 24px;grid-template-columns:64px minmax(0,1fr) 22px;column-gap:20px;}
-    .dl-selcard .disc-img,.dl-selcard .disc{width:64px;height:64px;font-size:26px;}
-    .dl-selcard .dl-name{font-size:24px;}.dl-selcard .dl-term{font-size:16px;margin-top:4px;}
-    .dl-selcard .dl-badge{font-size:14px;padding:5px 12px;}
-    .dl-selcard .dl-inc,.dl-selcard .dl-fi,.dl-selcard .dl-none{margin-top:16px;padding:14px 18px;border-radius:12px;}
-    .dl-selcard .dl-inc b{font-size:18px;}.dl-selcard .dl-inc small{font-size:14.5px;margin-top:8px;}
-    .dl-selcard .dl-fi b{font-size:17px;}.dl-selcard .dl-fi span{font-size:15.5px;margin-top:6px;}.dl-selcard .dl-fi small{font-size:13.5px;}
-    .dl-selcard .dl-none{font-size:16px;}
+  @media(min-width:1000px){.dl-sel{flex-direction:row;align-items:flex-start;}
     .dl-vis{flex:none;width:min(calc(100% - 376px),calc((100dvh - 412px)*16/9));min-width:min(560px,calc(100% - 376px));}
     .dl-selcard{flex:1;min-width:0;}}
   body.embed #viewerBar,body.embed #viewerBack{display:none !important;}
@@ -4054,14 +4046,14 @@ function startViewer(id){
 }
 // visuel d'une ligne sans incident diffusé : « Aucun incident en cours » (vert) ou « Info trafic en cours » (orange) s'il y a une perturbation officielle
 function calmSnapshot(id){
-  const off=!!(INFO.data&&INFO.data.lignes[id]&&INFO.data.lignes[id].length);
-  const t=off?"Info trafic en cours":"Aucun incident en cours";
+  // aucun incident diffusé avec Live Incident : toujours « Aucun incident en cours » (l'info officielle reste dans la pastille orange)
+  const t="Aucun incident en cours";
   return{lineId:id,type:"",titre:t,infos:"",stations:[],segs:[],voie:"both",
-    titreRich:[[{t,b:false,i:false,u:false,c:off?"#E8650F":"#00A650"}]],infosRich:null,tfmt:{size:44,frame:""},ifmt:{size:34,frame:""},live:true,step:4};
+    titreRich:[[{t,b:false,i:false,u:false,c:"#00A650"}]],infosRich:null,tfmt:{size:44,frame:""},ifmt:{size:34,frame:""},live:true,step:4};
 }
 function calmShow(){
   if(!VIEW_LINE)return;
-  const k="aucun"+(INFO.data&&INFO.data.lignes[VIEW_LINE]&&INFO.data.lignes[VIEW_LINE].length?"+info":"");
+  const k="aucun";
   if(viewerMaj!==k){viewerMaj=k;loadSnapshot(calmSnapshot(VIEW_LINE),null,4);viewerMsg("");}
 }
 
