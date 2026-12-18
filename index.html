@@ -4109,8 +4109,7 @@ async function directList(){
       const fs=el("button","dl-all dl-fs");fs.type="button";fs.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Plein écran';
       fs.addEventListener("click",()=>{const f=stage.querySelector("iframe"),url="?direct="+encodeURIComponent(sel);
         if(f&&f.requestFullscreen)f.requestFullscreen().catch(()=>{location.href=url;});else location.href=url;});
-      const all=el("button","dl-all","Toutes les lignes");all.type="button";all.addEventListener("click",()=>{const f=sel;sel=null;draw(last,f);});
-      acts.appendChild(fs);acts.appendChild(all);head.appendChild(acts);
+      acts.appendChild(fs);head.appendChild(acts);
       // visuel en cours de la ligne (même écran que « ?direct=ligne »), chargé une seule fois par ligne
       if(stage.dataset.id!==sel){stage.dataset.id=sel;stage.innerHTML="";
         const f=el("iframe");f.src="?direct="+encodeURIComponent(sel)+"&embed";f.title="Visuel en direct de la ligne "+sel;f.allow="fullscreen";f.setAttribute("allowfullscreen","");stage.appendChild(f);}
